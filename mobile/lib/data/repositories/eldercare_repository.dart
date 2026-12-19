@@ -58,7 +58,7 @@ class EldercareRepository extends Repository {
       };
     });
     if (force == null) return r;
-    return Loaded({...r.data, 'state': force}, live: r.live);
+    return Loaded({...r.data, 'state': force}, live: r.live, savedAt: r.savedAt);
   }
 
   static final Json demoHome = {

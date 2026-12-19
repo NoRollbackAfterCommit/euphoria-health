@@ -710,7 +710,13 @@ class Loader<T> extends StatefulWidget {
 class _LoaderState<T> extends State<Loader<T>> {
   late Future<Loaded<T>> _f = widget.load();
 
-  void _reload() => setState(() => _f = widget.load());
+  /// Pull-to-refresh and "try again": send what waits on the phone first, then read.
+  void _reload() => setState(() => _f = _syncThenLoad());
+
+  Future<Loaded<T>> _syncThenLoad() async {
+    await syncService.sync(force: true);
+    return widget.load();
+  }
 
   @override
   Widget build(BuildContext context) => FutureBuilder<Loaded<T>>(
@@ -719,7 +725,51 @@ class _LoaderState<T> extends State<Loader<T>> {
           if (!snap.hasData) {
             return const Scaffold(body: Center(child: CircularProgressIndicator()));
           }
-          return widget.builder(context, snap.data!.data, snap.data!.live, _reload);
+          final page = widget.builder(context, snap.data!.data, snap.data!.live, _reload);
+          return Stack(children: [
+            page,
+            Positioned(
+              top: MediaQuery.paddingOf(context).top + 6,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(child: Center(child: OfflinePill(savedAt: snap.data!.savedAt))),
+            ),
+          ]);
+        },
+      );
+}
+
+/// Small pill at the top of a screen: "Saved copy 10:42" when the server could
+/// not be reached, and "N waiting to send" while the outbox holds actions.
+/// Shows nothing when everything is live and sent.
+class OfflinePill extends StatelessWidget {
+  const OfflinePill({super.key, this.savedAt});
+  final DateTime? savedAt;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: appState.outbox,
+        builder: (context, _) {
+          final waiting = appState.outbox.items.length;
+          final saved = savedAt;
+          if (saved == null && waiting == 0) return const SizedBox.shrink();
+          final parts = [
+            if (saved != null)
+              '${context.tr('Saved copy', 'সংরক্ষিত কপি', 'सहेजी कॉपी')} ${saved.hour.toString().padLeft(2, '0')}:${saved.minute.toString().padLeft(2, '0')}',
+            if (waiting > 0) '${context.n(waiting)} ${context.tr('waiting to send', 'পাঠানোর অপেক্ষায়', 'भेजने बाकी')}',
+          ];
+          return Material(
+            color: EhColors.midnight.withValues(alpha: 0.82),
+            shape: const StadiumBorder(),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(saved != null ? Icons.cloud_off_rounded : Icons.cloud_upload_rounded, size: 14, color: EhColors.aqua),
+                const SizedBox(width: 6),
+                Text(parts.join(' · '), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.white)),
+              ]),
+            ),
+          );
         },
       );
 }

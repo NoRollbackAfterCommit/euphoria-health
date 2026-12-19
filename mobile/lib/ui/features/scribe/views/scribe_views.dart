@@ -326,7 +326,7 @@ class _ScribeOfflineScreenState extends State<ScribeOfflineScreen> {
   Future<void> _retry() async {
     setState(() => trying = true);
     final ok = await widget.repo.ping();
-    final sent = ok ? await appState.outbox.flush() : 0;
+    final sent = ok ? await syncService.sync(force: true) : 0;
     if (!mounted) return;
     setState(() {
       trying = false;

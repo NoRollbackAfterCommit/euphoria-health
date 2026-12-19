@@ -16,10 +16,14 @@ class PhysioExercise {
 class PhysioSession {
   PhysioSession(this.exercises);
   final List<PhysioExercise> exercises;
+  /// Server id, once the server has created the session.
   String? id;
+
+  /// Set when the session was created offline: the outbox creates it later and
+  /// its sets refer to it as `@ref:<localRef>` until then.
+  String? localRef;
   int index = 0, setNo = 1, repsCounted = 0, repsPlanned = 0, bestAngle = 0;
   final DateTime started = DateTime.now();
-  final pending = <Json>[];
 
   PhysioExercise get current => exercises[index];
   bool get lastSet => setNo >= current.sets;
@@ -107,11 +111,22 @@ class PhysioRepository extends Repository {
       ],
     };
     if (s.id == null) {
-      // No session on the server (offline demo): keep the numbers on the phone.
-      s.pending.add(body);
+      // No session on the server yet: queue the session, then this set after it.
+      await outbox.queue('POST', '${await _offlineSessionPath(s)}/sets', body, 'Exercise set');
       return false;
     }
     return outbox.send('POST', '/physio/me/sessions/${s.id}/sets', body, label: 'Exercise set');
+  }
+
+  /// Queues "create session" once (with the time it really started) and
+  /// returns the session path the later outbox items use.
+  Future<String> _offlineSessionPath(PhysioSession s) async {
+    if (s.localRef == null) {
+      s.localRef = 'physio-session-${s.started.microsecondsSinceEpoch}';
+      await outbox.queue('POST', '/physio/me/sessions', {'started_at': s.started.toUtc().toIso8601String()}, 'Exercise session',
+          localRef: s.localRef);
+    }
+    return '/physio/me/sessions/@ref:${s.localRef}';
   }
 
   /// Moves to the next set or exercise. Returns false when everything is done.
@@ -132,8 +147,14 @@ class PhysioRepository extends Repository {
     final s = session;
     final body = {'pain_score': pain, 'difficulty': difficulty, 'status': status};
     session = null;
-    if (s?.id == null) return false;
-    return outbox.send('POST', '/physio/me/sessions/${s!.id}/done', body, label: 'Session done');
+    if (s == null) return false;
+    if (s.id == null) {
+      // Nothing recorded offline means there is nothing to report.
+      if (s.localRef == null) return false;
+      await outbox.queue('POST', '${await _offlineSessionPath(s)}/done', body, 'Session done');
+      return false;
+    }
+    return outbox.send('POST', '/physio/me/sessions/${s.id}/done', body, label: 'Session done');
   }
 
   // ------------------------------------------------------------------ A07

@@ -8,11 +8,15 @@ import '../repositories/reports_repository.dart';
 import '../repositories/scribe_repository.dart';
 import 'api_client.dart';
 import 'app_state.dart';
+import 'local_store.dart';
+import 'sync_service.dart';
 
 /// One place that builds the services and repositories. Views receive
 /// repositories through their constructors and default to these.
 final api = ApiClient();
-final appState = AppState(api);
+final LocalStore localStore = openLocalStore();
+final appState = AppState(api, localStore);
+final syncService = SyncService(appState.outbox);
 
 final repos = Repos._();
 

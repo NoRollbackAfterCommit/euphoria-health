@@ -3,6 +3,7 @@ import 'package:euphoria_health/data/repositories/infection_repository.dart';
 import 'package:euphoria_health/data/repositories/physio_repository.dart';
 import 'package:euphoria_health/data/repositories/scribe_repository.dart';
 import 'package:euphoria_health/data/services/api_client.dart';
+import 'package:euphoria_health/data/services/memory_local_store.dart';
 import 'package:euphoria_health/data/services/outbox.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,7 +13,7 @@ void main() {
 
   test('without a session, repositories return bundled demo data', () async {
     final api = ApiClient();
-    final outbox = Outbox(api);
+    final outbox = Outbox(api, MemoryLocalStore());
     final scribe = await ScribeRepository(api, outbox).today();
     expect(scribe.live, isFalse);
     expect((scribe.data['items'] as List), isNotEmpty);
@@ -24,12 +25,13 @@ void main() {
 
   test('offline actions wait in the outbox and survive a restart', () async {
     final api = ApiClient();
-    final outbox = Outbox(api);
+    final store = MemoryLocalStore();
+    final outbox = Outbox(api, store);
     final ok = await InfectionRepository(api, outbox).decide('cl-4b', 'confirm', ['shared_bay'], '');
     expect(ok, isFalse);
     expect(outbox.items.single.path, '/infection/clusters/cl-4b/decision');
 
-    final again = Outbox(api);
+    final again = Outbox(api, store);
     await again.load();
     expect(again.items.single.label, 'Cluster confirmed');
     await again.clear();
@@ -38,7 +40,7 @@ void main() {
 
   test('a physio session walks sets, then exercises, then ends', () async {
     final api = ApiClient();
-    final repo = PhysioRepository(api, Outbox(api));
+    final repo = PhysioRepository(api, Outbox(api, MemoryLocalStore()));
     final ex = (PhysioRepository.demoToday()['exercises'] as List).cast<PhysioExercise>();
     final s = await repo.startSession(ex);
     expect(s.current.changed, isTrue); // demo starts on the changed exercise

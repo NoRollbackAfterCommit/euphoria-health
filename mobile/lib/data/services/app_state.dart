@@ -6,12 +6,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../domain/models/user.dart';
 import 'api_client.dart';
+import 'local_store.dart';
 import 'outbox.dart';
 
 /// App-wide state: language, text size, app lock, and the signed-in person.
 class AppState extends ChangeNotifier {
-  AppState(this.api) : outbox = Outbox(api);
+  AppState(this.api, this.store) : outbox = Outbox(api, store);
   final ApiClient api;
+  final LocalStore store;
   final Outbox outbox;
 
   Locale locale = const Locale('bn');
@@ -135,5 +137,7 @@ class AppState extends ChangeNotifier {
     final p = await SharedPreferences.getInstance();
     await p.remove('eh.user');
     await p.remove('eh.token');
+    // Saved server answers belong to this person; the next one must not see them.
+    await store.clearResponses();
   }
 }

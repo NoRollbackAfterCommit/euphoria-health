@@ -1,13 +1,17 @@
 import '../services/api_client.dart';
+import '../services/local_store.dart';
 import '../services/outbox.dart';
 
 typedef Json = Map<String, dynamic>;
 
 /// Data plus where it came from: the hospital server (live) or bundled sample data.
+/// [savedAt] is set when the data is the phone's saved copy of an earlier
+/// server answer (the server could not be reached just now).
 class Loaded<T> {
-  const Loaded(this.data, {this.live = false});
+  const Loaded(this.data, {this.live = false, this.savedAt});
   final T data;
   final bool live;
+  final DateTime? savedAt;
 }
 
 /// Base for the module repositories. Every read falls back to bundled demo data
@@ -19,13 +23,38 @@ abstract class Repository {
 
   bool get online => api.token != null;
 
+  /// GET [path]. The answer is saved on the phone; when the server cannot be
+  /// reached the last saved answer is shown, and only then the bundled demo data.
   Future<Loaded<T>> fetch<T>(String path, T demo, {T Function(dynamic json)? parse, Map<String, String>? query}) async {
     if (!online) return Loaded(demo);
+    final key = responseKey(path, query);
     try {
       final j = await api.get(path, query: query);
       if (j == null) return Loaded(demo);
       final T data = parse == null ? j as T : parse(j);
+      await _save(key, j);
       return Loaded(data, live: true);
+    } on ApiException catch (e) {
+      // The server answered (for example 403 or 422): its answer wins over a saved copy.
+      if (!e.isNetwork && e.status < 500) return Loaded(demo);
+      return _saved(key, demo, parse);
+    } catch (_) {
+      return _saved(key, demo, parse);
+    }
+  }
+
+  Future<void> _save(String key, dynamic json) async {
+    try {
+      await outbox.store.putResponse(key, json);
+    } catch (_) {/* saving is best effort */}
+  }
+
+  Future<Loaded<T>> _saved<T>(String key, T demo, T Function(dynamic json)? parse) async {
+    try {
+      final c = await outbox.store.response(key);
+      if (c == null) return Loaded(demo);
+      final T data = parse == null ? c.json as T : parse(c.json);
+      return Loaded(data, live: true, savedAt: c.fetchedAt);
     } catch (_) {
       return Loaded(demo);
     }

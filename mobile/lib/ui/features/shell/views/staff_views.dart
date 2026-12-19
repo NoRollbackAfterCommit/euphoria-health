@@ -187,7 +187,8 @@ class StaffWorkScreen extends StatelessWidget {
   }
 }
 
-/// Shows what waits on the phone to be sent, with "Send now".
+/// Shows what waits on the phone to be sent ("N waiting to send"), with "Send now".
+/// Items the server refused, or that ran out of tries, are marked and can be removed.
 class OutboxCard extends StatelessWidget {
   const OutboxCard({super.key});
 
@@ -195,29 +196,37 @@ class OutboxCard extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: appState.outbox,
         builder: (context, _) {
-          final items = appState.outbox.items;
+          final outbox = appState.outbox;
+          final items = outbox.items;
+          final waiting = outbox.waiting, failed = outbox.failedCount;
+          String hm(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
           return EhCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 ProgressRing(
                   value: items.isEmpty ? 1 : 0.35,
-                  color: items.isEmpty ? EhColors.good : EhColors.aqua,
+                  color: items.isEmpty ? EhColors.good : (failed > 0 ? EhColors.amber : EhColors.aqua),
                   size: 52,
                   stroke: 6,
-                  center: Icon(items.isEmpty ? Icons.cloud_done_rounded : Icons.cloud_upload_rounded, color: items.isEmpty ? EhColors.good : EhColors.aqua),
+                  center: Icon(items.isEmpty ? Icons.cloud_done_rounded : Icons.cloud_upload_rounded,
+                      color: items.isEmpty ? EhColors.good : (failed > 0 ? EhColors.amber : EhColors.aqua)),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(context.tr('Waiting on this phone', 'ফোনে অপেক্ষায়', 'फ़ोन पर इंतज़ार'), style: ehHeading(17)),
-                    StatusChip(items.isEmpty ? context.tr('All sent', 'সব পাঠানো', 'सब भेजा') : '${context.n(items.length)} ${context.tr('waiting', 'বাকি', 'बाकी')}',
-                        tone: items.isEmpty ? Tone.good : Tone.watch),
+                    Wrap(spacing: 6, runSpacing: 4, children: [
+                      if (items.isEmpty) StatusChip(context.tr('All sent', 'সব পাঠানো', 'सब भेजा'), tone: Tone.good),
+                      if (waiting > 0)
+                        StatusChip('${context.n(waiting)} ${context.tr('waiting to send', 'পাঠানোর অপেক্ষায়', 'भेजने बाकी')}', tone: Tone.watch),
+                      if (failed > 0) StatusChip('${context.n(failed)} ${context.tr('not sent', 'যায়নি', 'नहीं गया')}', tone: Tone.critical),
+                    ]),
                   ]),
                 ),
                 if (items.isNotEmpty)
                   TextButton.icon(
                     onPressed: () async {
-                      final n = await appState.outbox.flush();
+                      final n = await syncService.sync(force: true);
                       if (context.mounted) toast(context, '${context.n(n)} ${context.tr('sent', 'পাঠানো হল', 'भेजे गए')}');
                     },
                     icon: const Icon(Icons.send_rounded),
@@ -228,11 +237,27 @@ class OutboxCard extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Row(children: [
-                    const Icon(Icons.schedule_send_rounded, size: 18, color: EhColors.text3),
+                    Icon(i.failed ? Icons.error_outline_rounded : Icons.schedule_send_rounded, size: 18, color: i.failed ? EhColors.critical : EhColors.text3),
                     const SizedBox(width: 8),
-                    Expanded(child: Text(i.label, style: const TextStyle(color: EhColors.midnight, fontWeight: FontWeight.w600))),
-                    Text('${i.createdAt.hour.toString().padLeft(2, '0')}:${i.createdAt.minute.toString().padLeft(2, '0')}',
-                        style: const TextStyle(color: EhColors.text3)),
+                    Expanded(
+                      child: Tooltip(
+                        message: i.lastError ?? '${i.method} ${i.path}',
+                        child: Text(i.label.isEmpty ? i.path : i.label, style: const TextStyle(color: EhColors.midnight, fontWeight: FontWeight.w600)),
+                      ),
+                    ),
+                    if (i.attempts > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: Text('×${context.n(i.attempts)}', style: const TextStyle(color: EhColors.text3)),
+                      ),
+                    Text(hm(i.createdAt), style: const TextStyle(color: EhColors.text3)),
+                    if (i.failed)
+                      IconButton(
+                        tooltip: context.tr('Remove', 'সরান', 'हटाएँ'),
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () => outbox.remove(i.id),
+                        icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                      ),
                   ]),
                 ),
             ]),
