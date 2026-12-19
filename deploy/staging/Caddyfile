@@ -1,0 +1,11 @@
+# Portal + API on one domain (API under /api). HTTPS certificates are automatic.
+{$SITE_ADDRESS} {
+  encode gzip
+  reverse_proxy web:80
+}
+
+# Optional: API on its own subdomain for phone app builds (set API_ADDRESS in .env).
+{$API_ADDRESS:http://:8081} {
+  encode gzip
+  reverse_proxy api:8000
+}

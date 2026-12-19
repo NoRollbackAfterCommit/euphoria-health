@@ -88,3 +88,12 @@ ollama pull gemma3:4b
 EH_AI_BACKEND=ollama EH_OLLAMA_MODEL=gemma3:4b .venv/bin/uvicorn app.main:app --port 8000
 ```
 If the model server is down, drafts fall back to the stub and `/api/health` reports `degraded`.
+
+## Staging on Google Cloud
+In Google Cloud Shell (signed in, project with billing):
+```bash
+bash deploy/gcp/create-vm.sh <PROJECT_ID>          # Mumbai e2-standard-2 VM, static IP, ports 80/443
+bash deploy/gcp/deploy.sh euphoria-health.bundle     # builds and starts on the VM; re-run to update
+```
+DNS: A record `staging.euphoriainfotech.com` → VM IP (optional `staging-api`, `staging-app`).
+No DNS yet: `bash deploy/gcp/deploy.sh euphoria-health.bundle asia-south1-a sslip`.

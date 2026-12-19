@@ -1,0 +1,37 @@
+# Staging: Postgres (private), API, web portal, and Caddy for automatic HTTPS.
+# Run from the repo root:  docker compose -f deploy/staging/docker-compose.yml --env-file deploy/staging/.env up -d --build
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: euphoria
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in deploy/staging/.env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "postgres"], interval: 3s, retries: 30 }
+  api:
+    build: { context: ../.., dockerfile: backend/Dockerfile }
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      EH_DATABASE_URL: postgresql+psycopg://postgres:${DB_PASSWORD}@db:5432/euphoria
+    depends_on: { db: { condition: service_healthy } }
+    # Load schema + sample data on first start only; later restarts keep the data.
+    command: >
+      sh -c "python -c 'from sqlalchemy import text; from app.db import engine;
+      import sys; c=engine.connect(); sys.exit(0 if c.execute(text(\"select to_regclass(\x27core.organisation\x27)\")).scalar() else 1)'
+      || python -m seeds.run; exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2 --proxy-headers"
+  web:
+    build: ../../web
+    restart: unless-stopped
+    depends_on: [api]
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      SITE_ADDRESS: "${SITE_ADDRESS:?set SITE_ADDRESS in deploy/staging/.env}"
+      API_ADDRESS: "${API_ADDRESS:-}"
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, caddy_data:/data]
+    depends_on: [web]
+volumes: { pgdata: {}, caddy_data: {} }

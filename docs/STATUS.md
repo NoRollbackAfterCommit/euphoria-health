@@ -19,3 +19,4 @@
 - Done since: mobile app (60 screens), role-based access (72 backend tests), 61 Playwright e2e tests, CI workflow.
 - Done since: Ollama gateway with fallback, SQLite offline outbox on mobile, Claims "add a document", SMS sign-in codes (console/MSG91/Twilio; 123456 only in dev). 84 backend tests, 61 e2e, 24 mobile.
 - Next: GitHub push, real local models (OCR, speech, pose), native Android/iOS builds, telephony for Aftercare.
+- Staging deploy: `deploy/gcp/create-vm.sh` + `deploy/gcp/deploy.sh` (Cloud Shell), Docker Compose + Caddy HTTPS on staging.euphoriainfotech.com.
