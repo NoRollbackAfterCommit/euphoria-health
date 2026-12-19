@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../data/repositories/platform_repository.dart';
 import '../../../../data/repositories/repository.dart';
 import '../../../../data/services/locator.dart';
+import '../../../../data/services/outbox.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../core/i18n.dart';
 import '../../../core/module_links.dart';
@@ -188,6 +189,7 @@ class StaffWorkScreen extends StatelessWidget {
 
 /// Shows what waits on the phone to be sent ("N waiting to send"), with "Send now".
 /// Items the server refused, or that ran out of tries, are marked and can be removed.
+/// Items from before the update (no owner) wait until someone chooses "Send as me" or "Discard".
 class OutboxCard extends StatelessWidget {
   const OutboxCard({super.key});
 
@@ -247,9 +249,76 @@ class OutboxCard extends StatelessWidget {
                         visualDensity: VisualDensity.compact,
                         onPressed: () => outbox.remove(i.id),
                         icon: const Icon(Icons.delete_outline_rounded, size: 18))
-                ]))
+                ])),
+          if (outbox.legacy.isNotEmpty) _LegacyItems(outbox, hm)
         ]));
       });
+}
+
+/// "From before the update: N" — never sent on their own; send as the signed-in person, or discard.
+class _LegacyItems extends StatelessWidget {
+  const _LegacyItems(this.outbox, this.hm);
+  final Outbox outbox;
+  final String Function(DateTime) hm;
+
+  Future<void> _send(BuildContext context, [int? id]) async {
+    await outbox.adoptLegacy(id);
+    final n = await syncService.sync(force: true);
+    if (context.mounted) toast(context, '${context.n(n)} ${context.tr('sent', 'পাঠানো হল', 'भेजे गए')}');
+  }
+
+  Future<void> _discard(BuildContext context, [int? id]) async {
+    final n = id == null ? outbox.legacy.length : 1;
+    final ok = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+              title: Text('${context.tr('Discard', 'বাদ দিন', 'हटाएँ')} ${context.n(n)}?'),
+              content: Text(context.tr('They will never be sent.', 'এগুলো আর পাঠানো হবে না।', 'ये कभी नहीं भेजे जाएँगे।')),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(c, false), child: Text(context.tr('Keep', 'রাখুন', 'रखें'))),
+                FilledButton(
+                    style: FilledButton.styleFrom(backgroundColor: EhColors.critical),
+                    onPressed: () => Navigator.pop(c, true),
+                    child: Text(context.tr('Discard', 'বাদ দিন', 'हटाएँ')))
+              ],
+            ));
+    if (ok == true) await outbox.discardLegacy(id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sendAs = context.tr('Send as me', 'আমার নামে পাঠান', 'मेरे नाम से भेजें');
+    final discard = context.tr('Discard', 'বাদ দিন', 'हटाएँ');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Divider(height: 24),
+      StatusChip('${context.tr('From before the update', 'আপডেটের আগের', 'अपडेट से पहले के')}: ${context.n(outbox.legacy.length)}',
+          tone: Tone.watch, icon: Icons.history_rounded),
+      Wrap(spacing: 4, children: [
+        TextButton.icon(onPressed: () => _send(context), icon: const Icon(Icons.person_rounded), label: Text(sendAs)),
+        TextButton.icon(onPressed: () => _discard(context), icon: const Icon(Icons.delete_sweep_rounded), label: Text(discard))
+      ]),
+      for (final i in outbox.legacy)
+        Row(children: [
+          const Icon(Icons.history_rounded, size: 18, color: EhColors.text3),
+          const SizedBox(width: 8),
+          Expanded(
+              child: Tooltip(
+                  message: '${i.method} ${i.path}',
+                  child: Text(i.label.isEmpty ? i.path : i.label, style: const TextStyle(color: EhColors.midnight, fontWeight: FontWeight.w600)))),
+          Text(hm(i.createdAt), style: const TextStyle(color: EhColors.text3)),
+          IconButton(
+              tooltip: sendAs,
+              visualDensity: VisualDensity.compact,
+              onPressed: () => _send(context, i.id),
+              icon: const Icon(Icons.send_rounded, size: 18)),
+          IconButton(
+              tooltip: discard,
+              visualDensity: VisualDensity.compact,
+              onPressed: () => _discard(context, i.id),
+              icon: const Icon(Icons.delete_outline_rounded, size: 18))
+        ])
+    ]);
+  }
 }
 
 /// A05 Alerts: grouped Today and Earlier; unread and urgent marked in words.

@@ -45,6 +45,18 @@ class MemoryLocalStore implements LocalStore {
   }
 
   @override
+  Future<bool> claimOutbox(int id, DateTime leaseUntil, {required DateTime now, bool includeFailed = false}) async {
+    final r = _outbox[id];
+    if (r == null) return false;
+    final free = r.status == OutboxStatus.pending ||
+        (includeFailed && r.failed) ||
+        (r.status == OutboxStatus.sending && (r.nextAttemptAt?.isBefore(now) ?? true));
+    if (!free) return false;
+    _outbox[id] = r.copyWith(status: OutboxStatus.sending, nextAttemptAt: leaseUntil);
+    return true;
+  }
+
+  @override
   Future<void> deleteOutbox(int id) async => _outbox.remove(id);
 
   @override

@@ -24,6 +24,11 @@ abstract class LocalStore {
   /// Everything waiting, oldest first.
   Future<List<OutboxRecord>> outbox();
   Future<void> updateOutbox(OutboxRecord r);
+
+  /// Atomically claim an item for sending until [leaseUntil]. Returns false if
+  /// another sync run (the app or the background task) already holds it, so an
+  /// item is never sent twice. A failed item is claimable only when [includeFailed].
+  Future<bool> claimOutbox(int id, DateTime leaseUntil, {required DateTime now, bool includeFailed = false});
   Future<void> deleteOutbox(int id);
   Future<void> clearOutbox();
 

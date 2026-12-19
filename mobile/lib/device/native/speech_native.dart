@@ -5,8 +5,8 @@ import '../speech.dart';
 
 /// The phone's speech recogniser in on-device mode. The recogniser stops after
 /// a pause, so it is restarted until [stop]; each final result is one segment.
-/// It cannot tell speakers apart, so segments are marked `other` and the
-/// doctor sorts them on the note.
+/// It cannot tell speakers apart: each segment gets the speaker the doctor
+/// selected on the toggle ([SpeechCapture.speaker]).
 class OnDeviceSpeech extends SpeechBase {
   final _stt = SpeechToText();
   bool _on = false;

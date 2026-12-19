@@ -60,7 +60,21 @@ class DriftLocalStore implements LocalStore {
         lastError: Value(r.lastError),
         status: Value(r.status),
         nextAttemptAt: Value(r.nextAttemptAt),
+        userId: Value(r.userId),
       ));
+
+  @override
+  Future<bool> claimOutbox(int id, DateTime leaseUntil, {required DateTime now, bool includeFailed = false}) async {
+    // One UPDATE is atomic in SQLite, across isolates sharing the database file.
+    final n = await (db.update(db.outboxEntries)
+          ..where((t) =>
+              t.id.equals(id) &
+              (t.status.equals(OutboxStatus.pending) |
+                  (includeFailed ? t.status.equals(OutboxStatus.failed) : const Constant(false)) |
+                  (t.status.equals(OutboxStatus.sending) & t.nextAttemptAt.isSmallerThanValue(now)))))
+        .write(OutboxEntriesCompanion(status: const Value(OutboxStatus.sending), nextAttemptAt: Value(leaseUntil)));
+    return n == 1;
+  }
 
   @override
   Future<void> deleteOutbox(int id) => (db.delete(db.outboxEntries)..where((t) => t.id.equals(id))).go();

@@ -10,6 +10,7 @@ import '../repositories/reports_repository.dart';
 import '../repositories/scribe_repository.dart';
 import 'api_client.dart';
 import 'app_state.dart';
+import 'background_sync.dart';
 import 'device_registration.dart';
 import 'local_store.dart';
 import 'sync_service.dart';
@@ -20,6 +21,9 @@ final api = ApiClient();
 final LocalStore localStore = openLocalStore();
 final appState = AppState(api, localStore);
 final syncService = SyncService(appState.outbox);
+
+/// Sends the outbox while the app is closed (workmanager on Android/iOS; nothing on web and in tests).
+final BackgroundSync backgroundSync = createBackgroundSync();
 
 /// Camera, pose, speech, push and app lock: real on Android/iOS, simulated on web and in tests.
 final Devices devices = createDevices();

@@ -109,3 +109,40 @@ def test_templates_formulary_quality_settings(client):
     assert {d["state"] for d in s["doctors"]} >= {"paired", "update", "invited"}
     assert client.put("/api/scribe/settings", headers=h, json={"audio_keep_days": 5, "consent_wording": s["consent_wording"]}).status_code == 422
     assert client.post("/api/scribe/settings/test-note", headers=h).json()["ok"] is True
+
+
+def _start(client, h):
+    pid = client.get("/api/scribe/today", headers=h).json()["items"][-1]["patient"]["id"]
+    return client.post("/api/scribe/consultations", headers=h, json={"patient_id": pid, "agreed": True, "language": "en"}).json()["id"]
+
+
+def _speakers(client, h, cid, segs):
+    client.post(f"/api/scribe/consultations/{cid}/segments", headers=h, json={"segments": segs})
+    client.post(f"/api/scribe/consultations/{cid}/recording", headers=h, json={"action": "stop"})
+    return {t["seq"]: t["speaker"] for t in client.get(f"/api/scribe/consultations/{cid}", headers=h).json()["transcript"]}
+
+
+def test_unknown_speakers_labelled_on_draft(client):
+    """Stub: questions and examination phrases are the doctor's, the rest the patient's; phone labels are kept."""
+    h = login(client, DOCTOR)
+    segs = [{"seq": 1, "speaker": "other", "text": "Any fever at night?"},
+            {"seq": 2, "speaker": "other", "text": "Yes, for three days, and my head hurts."},
+            {"seq": 3, "speaker": "other", "text": "Blood pressure is 150 over 96."},
+            {"seq": 4, "speaker": "patient", "text": "Is it serious?"}]
+    assert _speakers(client, h, _start(client, h), segs) == {1: "doctor", 2: "patient", 3: "doctor", 4: "patient"}
+
+
+def test_unknown_speakers_from_model(client, monkeypatch):
+    from app.modules import scribe
+
+    real = scribe.generate_json
+
+    def fake(prompt, schema, fallback, **kw):
+        if schema is scribe.SpeakerLabels:  # the model's answer; seq 2 left out falls back to the rule
+            return type("R", (), {"value": schema(labels=[{"seq": 1, "speaker": "patient"}, {"seq": 9, "speaker": "doctor"}])})()
+        return real(prompt, schema, fallback, **kw)
+
+    monkeypatch.setattr(scribe, "generate_json", fake)
+    h = login(client, DOCTOR)
+    segs = [{"seq": 1, "speaker": "other", "text": "Any fever at night?"}, {"seq": 2, "speaker": "other", "text": "How long?"}]
+    assert _speakers(client, h, _start(client, h), segs) == {1: "patient", 2: "doctor"}

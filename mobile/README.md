@@ -22,7 +22,7 @@ export PATH=/opt/flutter/bin:$PATH
 cd mobile
 flutter pub get            # also generates lib/l10n/app_localizations*.dart (generate: true)
 flutter analyze            # no issues (strict casts/raw types, avoid_dynamic_calls, unawaited_futures, const lints)
-flutter test               # 45 tests
+flutter test               # 50 tests
 # Web (used for screenshots):
 flutter build web --no-web-resources-cdn --dart-define=API_BASE=http://localhost:8005/api
 python3 -m http.server 8095 -d build/web
@@ -115,10 +115,11 @@ The phone keeps its own SQLite database (`euphoria_health.sqlite` in the app sup
   - other 4xx → marked **failed** (shown in red with the error; "Send now" retries it, the bin removes it);
   - 8 tries → marked failed.
 - **When it syncs** (`SyncService`, started in `main.dart`): when connectivity comes back (`connectivity_plus`), when the app returns to the foreground, every minute while open (only items whose back-off has passed), and on pull-to-refresh or "Send now" (these skip the back-off).
-- **Shared phones**: each item is tagged with the id of the person who queued it (`user_id`, schema v2). It is only shown and sent while that person is signed in; on sign-out it stays on the phone (never sent under someone else) and goes out when they sign in again. Items from before v2 (no user id) go with whoever is signed in.
+- **While the app is closed** (`BackgroundSync`, `lib/data/services/background_sync*.dart`, package `workmanager`): Android runs a periodic WorkManager job every 15 min (the minimum) when a network is connected; iOS runs a `BGAppRefreshTask` (`health.euphoria.euphoriaHealth.outboxSync`, listed in `Info.plist` `BGTaskSchedulerPermittedIdentifiers` with background modes `fetch` + `processing`, and registered in `AppDelegate.swift`; iOS decides when it actually runs). The background isolate opens the same drift database, reads the stored sign-in (`eh.token`, `eh.user`) and calls the normal `Outbox.flush` for that person only (`backgroundFlush`; back-off respected). Web and tests use `NoBackgroundSync`. The app and the background task can run at the same moment: each item is claimed with one atomic SQLite update (`claimOutbox`, status `sending`, 2-minute lease) before it is sent, so it is never sent twice; a claim left by a crashed sender is picked up after the lease ends.
+- **Shared phones**: each item is tagged with the id of the person who queued it (`user_id`, schema v2). It is only shown and sent while that person is signed in; on sign-out it stays on the phone (never sent under someone else) and goes out when they sign in again. Items from before v2 (no user id) are **never sent on their own**: the Outbox card shows them as "From before the update: N" with "Send as me" (tags them with the signed-in person, then they sync normally) and "Discard" (after a confirm), for each item or all at once (`Outbox.legacy`, `adoptLegacy`, `discardLegacy`).
 - **Indicator**: the Outbox card (Work and Me) shows "N waiting to send" and "N not sent", and every screen shows a small "N waiting to send" pill while anything waits.
 - **Physio offline**: a session started offline queues "create session" first; its sets and "done" are queued with the path `/physio/me/sessions/@ref:<local ref>`. When the session is created, the server's id replaces the token and the sets follow, in order.
-- **Migration**: on first start, any outbox entries from the old shared_preferences version (`eh.outbox`) are moved into SQLite and the old key is removed.
+- **Migration**: on first start, any outbox entries from the old shared_preferences version (`eh.outbox`) are moved into SQLite (untagged, so they show as "From before the update") and the old key is removed.
 - **Web build** (demo/screenshots) and widget tests use `MemoryLocalStore` (same interface, nothing kept after reload). The conditional import is in `local_store.dart`.
 - `sqlite3_flutter_libs` is not needed: it is end-of-life, and `sqlite3` 3.x (used by drift 2.36) bundles SQLite for Android/iOS through build hooks.
 - After changing tables: `dart run build_runner build` (regenerates `app_database.g.dart`; `build.yaml` limits drift to `lib/data/local`), bump `schemaVersion` and add a migration.
@@ -130,7 +131,7 @@ Each feature is one interface in `lib/device/`. `createDevices()` (`devices.dart
 | Feature | Android / iOS | Web build and tests |
 |---|---|---|
 | Physio pose (A03, A04, A09) | Front camera (`camera`) → `google_mlkit_pose_detection` on the phone. Landmarks → joint angle per exercise (`Joint.forExercise(key)`: knee, hip, shoulder, elbow, ankle; side from the programme or the better-seen side) → `RepCounter` (smoothing + hysteresis: a rep starts at 85 % of the target angle, counts on return below 35 %; peak and hold per rep). "In view" = needed landmarks seen with ≥ 0.5 confidence inside the frame; 3 s out of view stops counting and opens A09. Aqua lines are drawn from the landmarks. Only numbers are uploaded. | `SimulatedPoseTracker` moves the measured joint of a drawn seated figure through the same maths |
-| Scribe speech (A03) | `speech_to_text` with `onDevice: true` (never falls back to a cloud recogniser, so "Runs on this phone" stays true); live caption, one segment per final result (speaker `other`), Bengali / English / Hindi chosen on screen. Segments (text only) go to `/scribe/consultations/{id}/segments` on stop, or the `upload` outbox item offline. If the phone has no offline model for the language the screen says so. | `SimulatedSpeech` plays the sample lines |
+| Scribe speech (A03) | `speech_to_text` with `onDevice: true` (never falls back to a cloud recogniser, so "Runs on this phone" stays true); live caption, one segment per final result, tagged with the speaker chosen on the big **Doctor / Patient** toggle (default Doctor; tap anywhere on it to switch — no typing), Bengali / English / Hindi chosen on screen. Segments (text only) go to `/scribe/consultations/{id}/segments` on stop, or the `upload` outbox item offline. If the phone has no offline model for the language the screen says so. | `SimulatedSpeech` plays the sample lines (same toggle) |
 | Claims photo (A02, A03, A07) | Back camera photo, then a phone check on a 320 px grey copy: Laplacian variance (blur), mean brightness (light), bright page with a dark margin on all sides (edges). Failing → A07 with the failed checks; passing → A03, then the real JPEG is uploaded (the server checks again). | Drawn stand-in; tap the picture to switch good/bad |
 | Push (Elder Care fall alerts) | `firebase_messaging` when Firebase config is present; fall alerts (`data: {module: eldercare, kind: fall, alert_id}`) show as urgent local notifications (`flutter_local_notifications`, channel `fall_alerts`), also from a closed app; a tap opens `/eldercare/alert/{id}` (or `data.route`). `DeviceRegistration` sends `POST /platform/devices {platform, push_token, app_version, app_lock_enabled}` on sign-in, token refresh and app-lock change (through the outbox when offline; a new token's device replaces the old one) and `DELETE /platform/devices/{id}` on sign-out. | Off |
 | App lock (A06/A07 switch) | `local_auth` (fingerprint, face, or the phone PIN) on start and after 2 min in the background, while the setting is on and someone is signed in. | Never locks |
@@ -142,7 +143,7 @@ Each feature is one interface in `lib/device/`. `createDevices()` (`devices.dart
 Needs the Android SDK / Xcode (not on the build machine used so far, so native builds have not been run here).
 
 - **Android**: minSdk 24 (ML Kit, local_auth), core library desugaring (local notifications), `MainActivity` is a `FlutterFragmentActivity` (local_auth). Permissions in `AndroidManifest.xml`: `CAMERA`, `RECORD_AUDIO`, `POST_NOTIFICATIONS`, `USE_BIOMETRIC`.
-- **iOS**: deployment target 15.5 (ML Kit). `Info.plist` has camera, microphone, speech recognition and Face ID usage strings, and the `remote-notification` background mode. Run `pod install` in `ios/` after `flutter pub get`.
+- **iOS**: deployment target 15.5 (ML Kit). `Info.plist` has camera, microphone, speech recognition and Face ID usage strings, the `remote-notification`, `fetch` and `processing` background modes, and the background sync task id. Test background sync in Xcode with `e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"health.euphoria.euphoriaHealth.outboxSync"]`. Run `pod install` in `ios/` after `flutter pub get`.
 - **Firebase (push)** — optional; without it the app runs with push off:
   1. Create a Firebase project, add the Android app `health.euphoria.euphoria_health` and the iOS bundle id.
   2. Put `google-services.json` in `android/app/` (the Gradle file applies the Google services plugin only when this file exists).
@@ -152,5 +153,5 @@ Needs the Android SDK / Xcode (not on the build machine used so far, so native b
 
 ## Next steps
 
-- Offline storage: typed tables for the 51 "Synced to app" tables, a background sync worker (WorkManager/BGTaskScheduler) for when the app is closed. Claims photos taken offline are queued without the image (the outbox holds JSON only).
+- Offline storage: typed tables for the 51 "Synced to app" tables. Claims photos taken offline are queued without the image (the outbox holds JSON only).
 - Real phone dialling on web uses `tel:`.

@@ -20,6 +20,10 @@ abstract class SpeechCapture {
   /// Finished segments, numbered from 1.
   Stream<HeardSegment> get segments;
 
+  /// Who is speaking now, 'doctor' or 'patient' (the doctor's toggle on A03).
+  /// Each finished segment gets the speaker selected when it ends.
+  abstract String speaker;
+
   /// Starts listening in 'bn', 'en' or 'hi'. Returns an error message, or null.
   Future<String?> start(String language);
   Future<void> pause();
@@ -34,13 +38,15 @@ abstract class SpeechBase implements SpeechCapture {
   final clock = Stopwatch();
   int _seq = 0, _segStart = 0;
   String language = 'bn';
+  @override
+  String speaker = 'doctor';
 
   @override
   Stream<String> get caption => captionCtrl.stream;
   @override
   Stream<HeardSegment> get segments => segmentCtrl.stream;
 
-  void emit(String text, {String speaker = 'other', String? lang}) {
+  void emit(String text, {String? lang}) {
     final end = clock.elapsedMilliseconds;
     if (text.trim().isNotEmpty) {
       segmentCtrl.add(HeardSegment(seq: ++_seq, speaker: speaker, language: lang ?? language, startMs: _segStart, endMs: end, text: text.trim()));
@@ -53,16 +59,16 @@ abstract class SpeechBase implements SpeechCapture {
 class SimulatedSpeech extends SpeechBase {
   SimulatedSpeech(this.lines, {this.every = const Duration(seconds: 6)});
 
-  /// (speaker, language, text)
-  final List<(String, String, String)> lines;
+  /// (language, text); each gets the selected [speaker], as on the phone.
+  final List<(String, String)> lines;
   final Duration every;
   Timer? _t;
   int _i = 0;
 
   void _play() {
-    final (speaker, lang, text) = lines[_i++ % lines.length];
+    final (lang, text) = lines[_i++ % lines.length];
     captionCtrl.add(text);
-    emit(text, speaker: speaker, lang: lang);
+    emit(text, lang: lang);
   }
 
   @override

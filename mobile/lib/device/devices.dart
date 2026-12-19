@@ -25,7 +25,7 @@ class Devices {
   final PoseTracker Function(Joint joint, double target) pose;
 
   /// A recogniser for one consultation; [lines] are the sample lines the simulation plays.
-  final SpeechCapture Function(List<(String, String, String)> lines) speech;
+  final SpeechCapture Function(List<(String, String)> lines) speech;
   final DocumentCamera documentCamera;
   final PushService push;
   final AppLock lock;

@@ -7,6 +7,8 @@ abstract final class OutboxStatus {
 
   /// The server refused it, or it ran out of retries. "Send now" tries again.
   static const failed = 'failed';
+  /// Claimed by one sync run (app or background); nextAttemptAt holds the lease expiry.
+  static const sending = 'sending';
 }
 
 /// One action waiting in the outbox.
@@ -41,7 +43,7 @@ class OutboxRecord {
 
   bool get failed => status == OutboxStatus.failed;
 
-  OutboxRecord copyWith({int? attempts, String? lastError, String? status, DateTime? nextAttemptAt, bool clearNext = false}) => OutboxRecord(
+  OutboxRecord copyWith({int? attempts, String? lastError, String? status, DateTime? nextAttemptAt, bool clearNext = false, String? userId}) => OutboxRecord(
         id: id,
         module: module,
         method: method,
@@ -54,7 +56,7 @@ class OutboxRecord {
         status: status ?? this.status,
         nextAttemptAt: clearNext ? null : (nextAttemptAt ?? this.nextAttemptAt),
         localRef: localRef,
-        userId: userId,
+        userId: userId ?? this.userId,
       );
 
   static Map<String, dynamic> decodeBody(String s) {

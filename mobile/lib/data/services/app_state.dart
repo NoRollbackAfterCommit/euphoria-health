@@ -26,6 +26,15 @@ class AppState extends ChangeNotifier {
 
   bool get signedIn => user != null;
 
+  /// Where the sign-in token and person are kept (also read by the background sync).
+  static const tokenKey = 'eh.token', userKey = 'eh.user';
+
+  /// The stored token and the signed-in person's id (both null when signed out).
+  static (String?, String?) storedSession(SharedPreferences p) {
+    final u = p.getString(userKey);
+    return (p.getString(tokenKey), u == null ? null : AppUser.fromJson(jsonDecode(u) as Map<String, dynamic>).id);
+  }
+
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();
     final lang = p.getString('eh.lang');
@@ -35,8 +44,8 @@ class AppState extends ChangeNotifier {
     }
     textScale = p.getDouble('eh.textScale') ?? 1.0;
     appLock = p.getBool('eh.appLock') ?? true;
-    api.token = p.getString('eh.token');
-    final u = p.getString('eh.user');
+    api.token = p.getString(tokenKey);
+    final u = p.getString(userKey);
     if (u != null) user = AppUser.fromJson(jsonDecode(u) as Map<String, dynamic>);
     offlineSession = p.getBool('eh.offline') ?? false;
     outbox.userId = user?.id;
@@ -123,12 +132,12 @@ class AppState extends ChangeNotifier {
     await outbox.setUser(u.id);
     notifyListeners();
     final p = await SharedPreferences.getInstance();
-    await p.setString('eh.user', jsonEncode(u.toJson()));
+    await p.setString(userKey, jsonEncode(u.toJson()));
     await p.setBool('eh.offline', offline);
     if (api.token != null) {
-      await p.setString('eh.token', api.token!);
+      await p.setString(tokenKey, api.token!);
     } else {
-      await p.remove('eh.token');
+      await p.remove(tokenKey);
     }
   }
 
@@ -147,8 +156,8 @@ class AppState extends ChangeNotifier {
     await outbox.setUser(null);
     notifyListeners();
     final p = await SharedPreferences.getInstance();
-    await p.remove('eh.user');
-    await p.remove('eh.token');
+    await p.remove(userKey);
+    await p.remove(tokenKey);
     // Saved server answers belong to this person; the next one must not see them.
     await store.clearResponses();
   }

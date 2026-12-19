@@ -13,7 +13,7 @@ Nothing is printed, sent or exported until `POST /notes/{id}/sign`. Strengths st
 | 📱 GET | `/app/today` | A01 phone list (same items, compact) | `{doctor, counts, items}` |
 | 📱 POST | `/consultations` `{encounter_id\|patient_id, agreed, language, method: spoken\|tap\|signed, given_by, device_id}` | A02 consent + start. `agreed:false` → `{status:'declined', id:null}` and an audit row | `{id, status:"recording", consent_id}` |
 | 📱 GET | `/consultations/{cid}` | Live view: transcript segments + draft sections | `{id, status, patient, elapsed_s, segments:[Segment], sections:[Section]}` |
-| 📱 POST | `/consultations/{cid}/segments` `{segments:[{seq, speaker, language, start_ms, end_ms, text}]}` | Stream transcript lines (idempotent by `seq`; body `{segments:[...]}`) | `{added}` |
+| 📱 POST | `/consultations/{cid}/segments` `{segments:[{seq, speaker, language, start_ms, end_ms, text}]}` | Stream transcript lines (idempotent by `seq`; body `{segments:[...]}`). The phone sets `speaker` from its Doctor / Patient toggle; `other` is labelled doctor/patient by local AI when the note is drafted | `{added}` |
 | 📱 POST | `/consultations/{cid}/recording` `{action: pause\|resume\|stop, duration_s, stored_on}` | Stop drafts the note + prescription on local AI | `{status, note_id}` (pause/resume → `{status}`) |
 | 📱 POST | `/consultations/{cid}/upload` `{segments[], duration_s, sha256, stop}` | A07 offline replay after a dead zone | `{added, status, note_id}` |
 | 📱 GET | `/app/sync-status` | A07 ping while offline | `{server, time, retry_every_s, open_recordings}` |

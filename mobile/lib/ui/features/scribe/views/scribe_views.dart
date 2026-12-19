@@ -202,7 +202,7 @@ class _RecordingScreenState extends State<RecordingScreen> {
   String caption = '';
   String? error;
   final heard = <HeardSegment>[];
-  late final speech = devices.speech([for (final h in ScribeRepository.demoHeard) (h.$1, h.$2, h.$3)]);
+  late final speech = devices.speech([for (final h in ScribeRepository.demoHeard) (h.$2, h.$3)]);
   final subs = <StreamSubscription<Object>>[];
   late final Timer timer = Timer.periodic(const Duration(seconds: 1), (_) {
     if (!paused && mounted) seconds.value++;
@@ -278,6 +278,8 @@ class _RecordingScreenState extends State<RecordingScreen> {
               const SizedBox(height: 16),
               Waveform(color: paused ? EhColors.amber : EhColors.aqua, active: !paused, height: 64, bars: 40),
               const Spacer(),
+              SpeakerToggle(speaker: speech.speaker, onChanged: (s) => setState(() => speech.speaker = s)),
+              const SizedBox(height: 10),
               Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(14),
@@ -286,7 +288,7 @@ class _RecordingScreenState extends State<RecordingScreen> {
                     Row(children: [
                       const Expanded(
                           child: Text('Heard just now', style: TextStyle(color: Colors.white60, fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis)),
-                      if (last != null && last.speaker != 'other') ...[
+                      if (last != null) ...[
                         ColorChip(last.speaker == 'patient' ? 'Patient' : 'Doctor', color: last.speaker == 'patient' ? EhColors.pink : EhColors.sky),
                         const SizedBox(width: 6)
                       ],
@@ -340,6 +342,47 @@ class _RecordingScreenState extends State<RecordingScreen> {
                         label: const Text('Stop and draft the note')))
               ])
             ])));
+  }
+}
+
+/// Big two-way "Doctor / Patient" switch: tap anywhere on it to flip (no keyboard, no aiming).
+/// The selected speaker goes on every segment heard from then on.
+class SpeakerToggle extends StatelessWidget {
+  const SpeakerToggle({super.key, required this.speaker, required this.onChanged});
+  final String speaker;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final patient = speaker == 'patient';
+    Widget half(String label, IconData icon, Color color, bool on) => Expanded(
+        child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: on ? color : Colors.transparent, borderRadius: BorderRadius.circular(32)),
+            child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(icon, color: on ? Colors.white : Colors.white54, size: 26),
+                  const SizedBox(width: 8),
+                  Text(label, style: ehHeading(20, color: on ? Colors.white : Colors.white54, weight: FontWeight.w700))
+                ]))));
+    return Semantics(
+        button: true,
+        toggled: patient,
+        label: 'Speaker: ${patient ? 'Patient' : 'Doctor'}. Tap to switch.',
+        excludeSemantics: true,
+        child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onChanged(patient ? 'doctor' : 'patient'),
+            child: Container(
+                height: 64,
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(36)),
+                child: Row(children: [
+                  half('Doctor', Icons.medical_services_rounded, EhColors.sky, !patient),
+                  half('Patient', Icons.person_rounded, EhColors.pink, patient)
+                ]))));
   }
 }
 

@@ -48,6 +48,38 @@ void main() {
   Outbox outboxFor(ApiClient api) => Outbox(api, store, clock: () => now)..userId = 'u1';
 
   group('outbox flush', () {
+    test('app and background flushing at once send each item exactly once', () async {
+      final slow = FakeServer();
+      final api = ApiClient(
+        baseUrl: 'http://server/api',
+        client: MockClient((r) async {
+          slow.requests.add('${r.method} ${r.url.path.replaceFirst('/api', '')}');
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          return http.Response('{}', 200);
+        }),
+      )..token = 't';
+      final app = outboxFor(api);
+      final background = outboxFor(api); // a second runner on the same database
+      await app.queue('POST', '/claims/a', {}, 'a');
+      await app.queue('POST', '/claims/b', {}, 'b');
+
+      final sent = await Future.wait([app.flush(), background.flush()]);
+      expect(sent.reduce((x, y) => x + y), 2);
+      expect(slow.requests, ['POST /claims/a', 'POST /claims/b']);
+      expect(await store.outbox(), isEmpty);
+    });
+
+    test('a claim left by a crashed sender is picked up after the lease ends', () async {
+      final outbox = outboxFor(server.client());
+      await outbox.queue('POST', '/claims/a', {}, 'a');
+      final id = (await store.outbox()).single.id;
+      expect(await store.claimOutbox(id, now.add(Outbox.sendLease), now: now), isTrue);
+      expect(await outbox.flush(force: true), 0, reason: 'still locked by the other runner');
+      now = now.add(Outbox.sendLease + const Duration(seconds: 1));
+      expect(await outbox.flush(), 1);
+      expect(server.requests, ['POST /claims/a']);
+    });
+
     test('sends everything oldest first and empties the outbox', () async {
       final outbox = outboxFor(server.client());
       await outbox.queue('POST', '/infection/clusters/a/decision', {'d': 1}, 'one');
@@ -165,7 +197,8 @@ void main() {
       });
       final outbox = outboxFor(server.client());
       await outbox.load();
-      final item = outbox.items.single;
+      expect(outbox.items, isEmpty, reason: 'untagged: never sent on its own');
+      final item = outbox.legacy.single;
       expect(item.label, 'Cluster confirmed');
       expect(item.module, 'infection');
       expect(item.body['decision'], 'confirm');
@@ -223,6 +256,35 @@ void main() {
 
     await outbox.setUser('u1');
     expect(await outbox.flush(force: true), 1);
+    expect(await store.outbox(), isEmpty);
+  });
+
+  test('items from before the update are never sent on their own: send as me, or discard', () async {
+    // Queued before schema v2: no user id.
+    for (final l in ['old-one', 'old-two', 'old-three']) {
+      await store.addOutbox(module: 'infection', method: 'POST', path: '/infection/$l', body: const {}, label: l);
+    }
+    final outbox = outboxFor(server.client());
+    await outbox.load();
+    expect(outbox.items, isEmpty);
+    expect(outbox.legacy.map((i) => i.label), ['old-one', 'old-two', 'old-three']);
+    expect(await outbox.flush(force: true), 0);
+    expect(server.requests, isEmpty);
+
+    await outbox.setUser(null);
+    expect(outbox.legacy, isEmpty, reason: 'nobody signed in: nothing to decide');
+    await outbox.setUser('u1');
+
+    await outbox.adoptLegacy(outbox.legacy.first.id); // one, as u1
+    expect(outbox.items.single.userId, 'u1');
+    expect(await outbox.flush(), 1);
+    expect(server.requests, ['POST /infection/old-one']);
+
+    await outbox.discardLegacy(outbox.legacy.first.id);
+    expect(outbox.legacy.map((i) => i.label), ['old-three']);
+    await outbox.adoptLegacy(); // all the rest
+    expect(outbox.legacy, isEmpty);
+    expect(await outbox.flush(), 1);
     expect(await store.outbox(), isEmpty);
   });
 

@@ -279,8 +279,8 @@ def _add_segments(db, cid, segs: list[SegmentIn]) -> int:
                         values (:c,:s,:sp,:l,:a,:b,:t) on conflict (consultation_id, seq) do nothing""",
                  c=cid, s=seq, sp=s.speaker, l=s.language, a=s.start_ms, b=s.end_ms, t=s.text)
     if segs:
-        run(db, """update scribe.consultation set languages = (select array_agg(distinct language) from scribe.transcript_segment
-                   where consultation_id=:c and language is not null), updated_at=now() where id=:c""", c=cid)
+        run(db, """update scribe.consultation set languages = coalesce((select array_agg(distinct language) from scribe.transcript_segment
+                   where consultation_id=:c and language is not null), languages), updated_at=now() where id=:c""", c=cid)
     return n
 
 
@@ -329,6 +329,40 @@ def _section(s: dict) -> str:
             "assessment" if any(w in low for w in ("looks like", "likely", "diagnos")) else SECTION_FOR[s["speaker"]][0])
 
 
+class SpeakerLabel(BaseModel):
+    seq: int
+    speaker: Literal["doctor", "patient"]
+
+
+class SpeakerLabels(BaseModel):
+    labels: list[SpeakerLabel]
+
+
+QUESTION_START = re.compile(r"^(any|are|do|does|did|have|has|is|was|how|what|when|where|which|who|why|can|could|tell me)\b", re.I)
+DOCTOR_PHRASES = ("blood pressure", "bp ", "pulse", "temperature", "examin", "let me check", "let us check", "let me see", "breathe",
+                  "open your mouth", "lie down", "chest is clear", "tablet", "syrup", "prescrib", "test", "review", "[dose]")
+
+
+def _guess_speaker(text: str) -> str:
+    """Stub rule: questions and examination / plan phrases are the doctor's, the rest the patient's."""
+    low = clean(text).strip().lower()
+    return "doctor" if low.endswith(("?", "?")) or QUESTION_START.match(low) or any(p in low for p in DOCTOR_PHRASES) else "patient"
+
+
+def _label_speakers(db, org, cid, nid) -> None:
+    """Segments the phone could not attribute (speaker `other`) get doctor/patient from the local model (stub: [_guess_speaker])."""
+    segs = {s["seq"]: s["text"] for s in q(db, "select seq, text from scribe.transcript_segment where consultation_id=:c and speaker='other'", c=cid)}
+    if not segs:
+        return
+    said = "\n".join(f"{k} {clean(t)}" for k, t in segs.items())
+    out = generate_json(f"Doctor-patient consultation lines (seq words):\n{said}\n\nFor every seq say who spoke it: doctor or patient.",
+                        SpeakerLabels, lambda: SpeakerLabels(labels=[SpeakerLabel(seq=k, speaker=_guess_speaker(t)) for k, t in segs.items()]),
+                        system="You label speakers in a clinic consultation transcript.", ctx=Ctx(db, org, "scribe", "scribe.note", nid))
+    said_by = {lb.seq: lb.speaker for lb in out.value.labels if lb.seq in segs}
+    for k, t in segs.items():
+        run(db, "update scribe.transcript_segment set speaker=:s where consultation_id=:c and seq=:k", s=said_by.get(k) or _guess_speaker(t), c=cid, k=k)
+
+
 def _draft_note(db, user, cid) -> UUID:
     """Draft the SOAP-style note from the transcript in one call to the local model (JSON, validated).
     The stub keeps each segment's own words under a rule-picked section. Every line keeps its source segment."""
@@ -336,6 +370,7 @@ def _draft_note(db, user, cid) -> UUID:
     tmpl = scalar(db, "select default_template_id from scribe.clinic_setting where org_id=:o", o=user.org_id)
     if not nid:
         nid = scalar(db, "insert into scribe.note (consultation_id, note_template_id) values (:c,:t) returning id", c=cid, t=tmpl)
+    _label_speakers(db, user.org_id, cid, nid)
     used = {r["transcript_segment_id"] for r in q(db, """select s.transcript_segment_id from scribe.note_line_source s join scribe.note_line l on l.id=s.note_line_id
                                                        where l.note_id=:n""", n=nid)}
     pos = scalar(db, "select coalesce(max(position),0) from scribe.note_line where note_id=:n", n=nid)

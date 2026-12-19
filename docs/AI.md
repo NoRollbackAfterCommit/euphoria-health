@@ -28,6 +28,7 @@ Pass `ctx=Ctx(db, org, module, subject_table, subject_id)` and the call is recor
 | Claims phone capture `POST /api/claims/app/capture` | document reader quality check after the size check | passes |
 | Claims payer-query reply `POST /api/claims/queries/{id}/draft` | note model `draft()` | the filled approved template |
 | Scribe audio chunk `POST /api/scribe/consultations/{id}/audio` (multipart `file`, `speaker`, `language`) | speech to text → transcript segments | adds nothing (phone segments are used) |
+| Scribe speakers (on stop, before the draft) | note model `generate_json()`: segments still `other` get `{seq, speaker: doctor\|patient}`, stored in `transcript_segment.speaker` | questions and examination / plan phrases → doctor, the rest → patient |
 | Scribe note draft (on stop) | note model `generate_json()`: one call, lines `{seq, section, text}`; lines without a source segment are dropped | each segment's words under a rule-picked section |
 | Scribe patient summary | note model `draft()` | "What we discussed: …" |
 

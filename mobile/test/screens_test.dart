@@ -1,3 +1,5 @@
+import 'package:euphoria_health/data/services/locator.dart';
+import 'package:euphoria_health/ui/core/widgets/eh_widgets.dart';
 import 'package:euphoria_health/ui/features/eldercare/views/eldercare_views.dart';
 import 'package:euphoria_health/ui/features/infection/views/infection_views.dart';
 import 'package:euphoria_health/ui/features/physio/views/physio_session_views.dart';
@@ -5,6 +7,7 @@ import 'package:euphoria_health/ui/features/physio/views/physio_views.dart';
 import 'package:euphoria_health/ui/features/reports/views/reports_views.dart';
 import 'package:euphoria_health/ui/features/scribe/views/scribe_views.dart';
 import 'package:euphoria_health/ui/features/shell/views/gallery_view.dart';
+import 'package:euphoria_health/ui/features/shell/views/staff_views.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -68,6 +71,33 @@ void main() {
     expect(find.textContaining('মাথা ধরছে'), findsOneWidget);
     expect(find.text('Bengali'), findsWidgets);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Scribe speaker toggle: tap anywhere on it, the next segment is the patient\'s', (tester) async {
+    await pumpScreen(tester, const RecordingScreen(visitId: 'v-1'));
+    expect(find.widgetWithText(ColorChip, 'Doctor'), findsOneWidget, reason: 'Doctor by default');
+    await tester.tap(find.byType(SpeakerToggle)); // the centre, on the Doctor half: still flips
+    await tester.pump(const Duration(seconds: 6)); // the next sample line is heard
+    expect(find.widgetWithText(ColorChip, 'Patient'), findsOneWidget);
+    await tester.tap(find.text('Patient').first);
+    await tester.pump(const Duration(seconds: 6));
+    expect(find.widgetWithText(ColorChip, 'Doctor'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Outbox card: items from before the update, discard after confirming', (tester) async {
+    await localStore.addOutbox(module: 'claims', method: 'POST', path: '/claims/x', body: const {}, label: 'Old claim photo');
+    await appState.outbox.setUser('u1');
+    await pumpScreen(tester, const Scaffold(body: OutboxCard()));
+    expect(find.text('From before the update: 1'), findsOneWidget);
+    expect(find.text('Old claim photo'), findsOneWidget);
+    await tester.tap(find.byTooltip('Discard'));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Discard'));
+    await tester.pump();
+    expect(find.text('Old claim photo'), findsNothing);
+    expect(await localStore.outbox(), isEmpty);
+    await appState.outbox.setUser(null);
   });
 
   testWidgets('Gallery indexes all 60 mobile screens', (tester) async {

@@ -27,12 +27,12 @@ void main() {
   test('offline actions wait in the outbox and survive a restart', () async {
     final api = ApiClient();
     final store = MemoryLocalStore();
-    final outbox = Outbox(api, store);
+    final outbox = Outbox(api, store)..userId = 'u1';
     final ok = await InfectionRepository(api, outbox).decide('cl-4b', 'confirm', ['shared_bay'], '');
     expect(ok, isFalse);
     expect(outbox.items.single.path, '/infection/clusters/cl-4b/decision');
 
-    final again = Outbox(api, store);
+    final again = Outbox(api, store)..userId = 'u1';
     await again.load();
     expect(again.items.single.label, 'Cluster confirmed');
     await again.clear();

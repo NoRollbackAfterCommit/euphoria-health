@@ -40,13 +40,19 @@ class Outbox extends ChangeNotifier {
   /// What the signed-in person has waiting, oldest first (kept in step with the store).
   List<OutboxRecord> items = const [];
 
-  /// Untagged items (queued before tagging existed) belong to whoever is signed in.
-  bool _mine(OutboxRecord r) => r.userId == null || r.userId == userId;
+  /// Items from before the update (no user id; schema v1 or shared_preferences). Never sent
+  /// on their own: the signed-in person sends them as themselves ([adoptLegacy]) or discards them.
+  List<OutboxRecord> legacy = const [];
+
+  bool _mine(OutboxRecord r) => userId != null && r.userId == userId;
 
   int get waiting => items.where((i) => !i.failed).length;
   int get failedCount => items.where((i) => i.failed).length;
 
   Future<int>? _flushing;
+
+  /// How long a claimed item stays locked if the sender dies mid-send.
+  static const sendLease = Duration(minutes: 2);
 
   /// Wait after the n-th failed try: 10 s, 20 s, 40 s … up to 15 min.
   static Duration backoff(int attempts) {
@@ -85,8 +91,29 @@ class Outbox extends ChangeNotifier {
   }
 
   Future<void> _refresh() async {
-    items = (await store.outbox()).where(_mine).toList();
+    final all = await store.outbox();
+    items = all.where(_mine).toList();
+    legacy = userId == null ? const [] : all.where((r) => r.userId == null).toList();
     notifyListeners();
+  }
+
+  /// "Send as me": tag one old item ([id]) or all of them with the signed-in person;
+  /// from then on they are sent like any other item.
+  Future<void> adoptLegacy([int? id]) async {
+    final me = userId;
+    if (me == null) return;
+    for (final r in legacy.where((r) => id == null || r.id == id)) {
+      await store.updateOutbox(r.copyWith(userId: me));
+    }
+    await _refresh();
+  }
+
+  /// "Discard": remove one old item ([id]) or all of them.
+  Future<void> discardLegacy([int? id]) async {
+    for (final r in legacy.where((r) => id == null || r.id == id)) {
+      await store.deleteOutbox(r.id);
+    }
+    await _refresh();
   }
 
   /// Show the new person's items (call after sign-in / sign-out).
@@ -172,6 +199,11 @@ class Outbox extends ChangeNotifier {
         continue;
       }
 
+      // Lock the item first: the app and the background task may flush at the same time.
+      if (!await store.claimOutbox(item.id, _now().add(sendLease), now: _now(), includeFailed: force)) {
+        held.add(item.module);
+        continue;
+      }
       try {
         final r = await api.send(item.method, resolved.$1, resolved.$2);
         if (item.localRef != null && r is Map && r['id'] != null) {
