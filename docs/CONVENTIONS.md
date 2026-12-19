@@ -28,6 +28,26 @@ The client asked for the original "midnight and cobalt" design to be **more colo
 - SQL helpers in `app/db.py`: `q`, `q1`, `scalar`, `run` (plain SQL, named params). Dependency `db: Connection = Depends(get_db)`.
 - Auth: `user: CurrentUser = Depends(current_user)` (or `staff_only`). Always filter by `org_id = user.org_id`.
 - Every approve / release / sign / send-back / settings change: write `core.approval` where relevant and call `app.audit.audit(...)`.
+- Shared helpers live in `app/common.py` — use them instead of writing your own copy:
+  `now()`, `IST`, `today_bounds()`, `age(dob)`, `minutes_since(ts)`, `week_start(d)`; `PATIENT_COLS` + `patient_obj(row)` for patient cards;
+  `or_404(q1(...), "X not found")` for org-scoped lookups; `record_approval(db, user, module, table, id, decision, reason=, role=)`
+  (role defaults to the user's first role); `add_task(db, org, module, kind, title, role="nurse_key", due_in="4 hours", ...)`;
+  `close_tasks(db, user, "where sql", outcome=..., **params)`; `require_link(db, user, patient_id)` for patient/family access
+  (staff: any patient of their org); `csv_response(header, rows, filename)` for CSV exports.
+- One request = one transaction (`get_db` uses `engine.begin()`): an approval, its audit row and task changes commit together or not at all.
+  Never commit inside an endpoint.
+- List endpoints must not query per row (N+1): select aggregates with joins / `lateral` / `= any(:ids)` and group in Python.
+  `tests/test_queries.py` caps the statement count of the main lists (fixture `count_queries` in `tests/conftest.py`).
+- Extra indexes go in `db/indexes.sql` (applied by `seeds.run`, or `python -m seeds.run --indexes-only` on a live database),
+  only where EXPLAIN shows a sequential scan on a hot filter. `db/schema.sql` stays untouched.
+- Lint: `.venv/bin/ruff check .` (config `backend/ruff.toml`) must stay clean.
+- Background work (schedules, queues) never runs in the API. It goes in the worker: `python -m app.worker` (`--once` for one tick),
+  a `worker` service in both compose files. Jobs: `outbox` (queued WhatsApp/SMS/push in `core.notification`, `app/outbox.py`,
+  `EH_OUTBOX_PROVIDER=console`) and `calls` (aftercare, when `EH_CALL_SCHEDULER=on`). A job claims rows with
+  `FOR UPDATE SKIP LOCKED` in short transactions so any number of workers can run. Add a job in `app/worker.py:jobs()`.
+- Module switches: `EH_MODULES=all` (default) or a comma list (`reports,claims,...`). Only those module routers mount
+  (`app/modules/<module>[_part].py`; platform and auth are always on); `GET /api/auth/me` and `GET /api/health` return `modules`
+  so the web and phone apps can hide the rest. The canonical list is `app.config.MODULES`.
 - AI calls only through `app/ai/` (see `docs/AI.md`): `gateway.generate/draft/generate_json`, `documents.read_document`,
   `speech.transcribe/synthesize`. Stub by default; real local engines by `EH_*` env vars, always falling back to the stub.
   Pass `ctx=Ctx(db, org, module, table, id)` so the call is tracked in `core.ai_job`.

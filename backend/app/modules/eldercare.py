@@ -5,7 +5,7 @@ phone endpoints under /eldercare/family (Bengali first).
 An aid to caregivers, not an emergency service. No cameras in private rooms.
 """
 import uuid
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -13,7 +13,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy.engine import Connection
 
 from ..audit import audit
-from ..auth import CurrentUser, current_user, staff_only, module_access, require
+from ..auth import CurrentUser, current_user, module_access, require, staff_only
+from ..common import add_task, age, close_tasks, now, or_404, record_approval, week_start
 from ..db import get_db, q, q1, run, scalar
 
 router = APIRouter(prefix="/eldercare", tags=["Elder Care"], dependencies=[Depends(module_access("eldercare"))])
@@ -22,10 +23,6 @@ NOTICE = "An aid to caregivers, not an emergency service. In an emergency call [
 STATE_ORDER = {"alert": 0, "check_in": 1, "offline": 2, "learning": 3, "paused": 4, "all_well": 5, "installing": 6}
 KIND_LABEL = {"possible_fall": "Possible fall", "inactivity": "No movement", "missed_routine": "Missed routine",
               "help_request": "Help button", "device_offline": "Home offline"}
-
-
-def _org(u: CurrentUser) -> str:
-    return str(u.org_id)
 
 
 def _home_state(h: dict, open_alerts: list[dict]) -> str:
@@ -66,21 +63,18 @@ def _homes(db, org, home_ids: list | None = None):
     for h in homes:
         ha = [a for a in alerts if a["home_id"] == h["id"]]
         st = _home_state(h, ha)
-        h["age"] = (date.today() - h["date_of_birth"]).days // 365 if h["date_of_birth"] else None
-        h.pop("date_of_birth", None)
+        h["age"] = age(h.pop("date_of_birth"))
         lm = lastmap.get(h["id"])
         out.append({**h, "state": st, "open_alert": ha[-1] if ha else None, "open_alerts": len(ha),
                     "last_activity": {"at": lm["occurred_at"], "room": lm["room"]} if lm else None,
                     "sensors": smap.get(h["id"], {"total": 0, "low": 0, "offline": 0}), "pause": pmap.get(h["id"]),
-                    "learning_day": (datetime.now(timezone.utc) - h["installed_at"]).days if h["status"] == "learning" and h["installed_at"] else None})
+                    "learning_day": (now() - h["installed_at"]).days if h["status"] == "learning" and h["installed_at"] else None})
     out.sort(key=lambda x: (STATE_ORDER[x["state"]], x["resident"]))
     return out
 
 
 def _home(db, org, hid):
-    h = _homes(db, org, [hid])
-    if not h:
-        raise HTTPException(404, "Home not found")
+    h = or_404(_homes(db, org, [hid]), "Home not found")
     return h[0]
 
 
@@ -88,7 +82,7 @@ def _home(db, org, hid):
 
 @router.get("/homes")
 def homes(state: str | None = None, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    items = _homes(db, _org(user))
+    items = _homes(db, str(user.org_id))
     counts = {k: sum(1 for h in items if h["state"] == k) for k in STATE_ORDER}
     if state:
         items = [h for h in items if h["state"] == state]
@@ -120,7 +114,7 @@ def _reminders_day(db, hid, day: date):
 
 @router.get("/homes/{hid}")
 def home_today(hid: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    h = _home(db, _org(user), hid)
+    h = _home(db, str(user.org_id), hid)
     rooms = q(db, "select id, name, kind from eldercare.room where home_id=:h order by name", h=hid)
     sensors = q(db, """select s.id, s.room_id, s.kind, s.serial_no, s.battery_pct, s.signal_pct, s.status, s.last_seen_at from eldercare.sensor s
                        where s.home_id=:h order by s.kind""", h=hid)
@@ -132,17 +126,15 @@ def home_today(hid: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Conn
     box = q1(db, "select serial_no, firmware, status, last_seen_at, sim_number from eldercare.edge_box where home_id=:h", h=hid)
     yest = q1(db, "select * from eldercare.daily_summary where home_id=:h and day=current_date - 1", h=hid)
     return {**h, "rooms": rooms, "box": box, "timeline": _timeline(db, hid, date.today()), "reminders": _reminders_day(db, hid, date.today()),
-            "yesterday": yest, "now_hour": datetime.now(timezone.utc).hour, "notice": NOTICE}
+            "yesterday": yest, "now_hour": now().hour, "notice": NOTICE}
 
 
 # ============================================================================ P03 Alerts
 
 def _alert(db, org, aid):
-    a = q1(db, """select a.*, h.address_line, p.full_name resident, p.phone resident_phone, h.id home_id, u.full_name closed_by
+    a = or_404(q1(db, """select a.*, h.address_line, p.full_name resident, p.phone resident_phone, h.id home_id, u.full_name closed_by
                   from eldercare.alert a join eldercare.home h on h.id=a.home_id join core.patient p on p.id=h.resident_patient_id
-                  left join core.app_user u on u.id=a.closed_by_user_id where a.id=:a and a.org_id=:o""", a=aid, o=org)
-    if not a:
-        raise HTTPException(404, "Alert not found")
+                  left join core.app_user u on u.id=a.closed_by_user_id where a.id=:a and a.org_id=:o""", a=aid, o=org), "Alert not found")
     return a
 
 
@@ -156,18 +148,18 @@ def _alert_detail(db, a):
                      left join eldercare.room r on r.id=s.room_id where e.id=:e""", e=a["trigger_event_id"]) if a["trigger_event_id"] else None
     current = len(steps) - 1 if steps else 0
     return {**a, "kind_label": KIND_LABEL.get(a["kind"], a["kind"]), "steps": steps, "contacts": contacts, "next_contact": nxt, "trigger": trig,
-            "minutes_open": int((datetime.now(timezone.utc) - a["raised_at"]).total_seconds() // 60), "current_step": current,
+            "minutes_open": int((now() - a["raised_at"]).total_seconds() // 60), "current_step": current,
             "anyone_answered": any(s["response"] in ("acknowledged", "going") for s in steps), "notice": NOTICE}
 
 
 @router.get("/alerts/{aid}")
 def alert_detail(aid: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    return _alert_detail(db, _alert(db, _org(user), aid))
+    return _alert_detail(db, _alert(db, str(user.org_id), aid))
 
 
 @router.post("/alerts/{aid}/escalate")
 def escalate(aid: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    a = _alert_detail(db, _alert(db, _org(user), aid))
+    a = _alert_detail(db, _alert(db, str(user.org_id), aid))
     if a["status"] == "closed":
         raise HTTPException(409, "Alert is closed")
     nxt = a["next_contact"]
@@ -176,7 +168,7 @@ def escalate(aid: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Connec
     run(db, "update eldercare.alert_step set response=coalesce(response,'no_response'), responded_at=coalesce(responded_at, now()) where alert_id=:a", a=aid)
     run(db, "insert into eldercare.alert_step (alert_id, step_no, contact_id, channel) values (:a,:n,:c,'call')", a=aid, n=len(a["steps"]) + 1, c=nxt["id"])
     audit(db, user, MODULE, "alert_escalated", "eldercare.alert", aid, after={"to": nxt["full_name"]})
-    return _alert_detail(db, _alert(db, _org(user), aid))
+    return _alert_detail(db, _alert(db, str(user.org_id), aid))
 
 
 class CloseIn(BaseModel):
@@ -186,7 +178,7 @@ class CloseIn(BaseModel):
 
 @router.post("/alerts/{aid}/close")
 def close_alert(aid: uuid.UUID, body: CloseIn, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    a = _alert(db, _org(user), aid)
+    a = _alert(db, str(user.org_id), aid)
     if a["status"] == "closed":
         raise HTTPException(409, "Alert already closed")
     run(db, "update eldercare.alert set status='closed', outcome=:o, outcome_note=:n, closed_by_user_id=:u, closed_at=now() where id=:a",
@@ -195,12 +187,10 @@ def close_alert(aid: uuid.UUID, body: CloseIn, user: CurrentUser = Depends(staff
         left = scalar(db, "select count(*) from eldercare.alert where home_id=:h and status<>'closed'", h=a["home_id"])
         if not left:
             run(db, "update eldercare.home set status='active', updated_at=now() where id=:h and status='alert'", h=a["home_id"])
-    run(db, "update core.task set status='done', closed_at=now(), closed_by_user_id=:u, outcome=:o where subject_table='eldercare.alert' and subject_id=:a and status in ('open','in_progress')",
-        u=user.id, o=f"Closed: {body.outcome}", a=aid)
-    run(db, """insert into core.approval (org_id, module, subject_table, subject_id, decision, reason, decided_by_user_id, decided_as_role)
-               values (:o,'eldercare','eldercare.alert',:a,'signed',:r,:u,'care_agency_coordinator')""", o=user.org_id, a=aid, r=f"{body.outcome}: {body.note or ''}", u=user.id)
+    close_tasks(db, user, "subject_table='eldercare.alert' and subject_id=:a and status in ('open','in_progress')", outcome=f"Closed: {body.outcome}", a=aid)
+    record_approval(db, user, "eldercare", "eldercare.alert", aid, "signed", reason=f"{body.outcome}: {body.note or ''}", role="care_agency_coordinator")
     audit(db, user, MODULE, "alert_closed", "eldercare.alert", aid, before={"status": a["status"]}, after=body.model_dump())
-    return _alert_detail(db, _alert(db, _org(user), aid))
+    return _alert_detail(db, _alert(db, str(user.org_id), aid))
 
 
 @router.get("/alerts")
@@ -211,7 +201,7 @@ def alerts(verdict: Literal["unmarked", "real", "false", "unknown", "all"] = "al
                            (select min(st.responded_at) from eldercare.alert_step st where st.alert_id=a.id and st.response in ('acknowledged','going')) answered_at
                     from eldercare.alert a join eldercare.home h on h.id=a.home_id join core.patient p on p.id=h.resident_patient_id
                     left join core.app_user u on u.id=a.closed_by_user_id
-                    where a.org_id=:o and a.status='closed' and a.raised_at > now() - make_interval(days => :d) order by a.raised_at desc""", o=_org(user), d=days)
+                    where a.org_id=:o and a.status='closed' and a.raised_at > now() - make_interval(days => :d) order by a.raised_at desc""", o=str(user.org_id), d=days)
     for r in rows:
         r["kind_label"] = KIND_LABEL.get(r["kind"], r["kind"])
         r["verdict"] = r["outcome"] or "unmarked"
@@ -246,12 +236,11 @@ class VerdictIn(BaseModel):
 
 @router.post("/alerts/{aid}/verdict")
 def verdict(aid: uuid.UUID, body: VerdictIn, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    a = _alert(db, _org(user), aid)
+    a = _alert(db, str(user.org_id), aid)
     if a["status"] != "closed":
         raise HTTPException(409, "Close the alert first")
     run(db, "update eldercare.alert set outcome=:o, outcome_note=coalesce(:n, outcome_note) where id=:a", o=body.outcome, n=body.note, a=aid)
-    run(db, """insert into core.approval (org_id, module, subject_table, subject_id, decision, reason, decided_by_user_id, decided_as_role)
-               values (:o,'eldercare','eldercare.alert',:a,'approved',:r,:u,'care_agency_coordinator')""", o=user.org_id, a=aid, r=f"Marked {body.outcome}", u=user.id)
+    record_approval(db, user, "eldercare", "eldercare.alert", aid, "approved", reason=f"Marked {body.outcome}", role="care_agency_coordinator")
     audit(db, user, MODULE, "alert_marked", "eldercare.alert", aid, before={"outcome": a["outcome"]}, after={"outcome": body.outcome})
     return {"id": aid, "verdict": body.outcome}
 
@@ -263,7 +252,7 @@ INSTALL_STEPS = [("rooms", "Rooms"), ("pair_sensors", "Pair sensors"), ("test_se
 
 @router.get("/homes/{hid}/install")
 def install(hid: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    h = _home(db, _org(user), hid)
+    h = _home(db, str(user.org_id), hid)
     steps = {r["step_key"]: r for r in q(db, """select st.step_key, st.status, st.done_at, u.full_name done_by from eldercare.install_step st
                                                 left join core.app_user u on u.id=st.done_by_user_id where st.home_id=:h""", h=hid)}
     sensors = q(db, """select s.id, s.kind, s.serial_no, r.name room, s.status, s.battery_pct, s.signal_pct,
@@ -301,9 +290,8 @@ class TestIn(BaseModel):
 
 @router.post("/sensors/{sid}/test")
 def sensor_test(sid: uuid.UUID, body: TestIn, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    s = q1(db, "select s.id, s.home_id from eldercare.sensor s join eldercare.home h on h.id=s.home_id where s.id=:s and h.org_id=:o", s=sid, o=_org(user))
-    if not s:
-        raise HTTPException(404, "Sensor not found")
+    s = or_404(q1(db, "select s.id, s.home_id from eldercare.sensor s join eldercare.home h on h.id=s.home_id where s.id=:s and h.org_id=:o", s=sid, o=str(user.org_id)),
+               "Sensor not found")
     run(db, "insert into eldercare.sensor_test (sensor_id, passed, tested_by_user_id, note) values (:s,:p,:u,:n)", s=sid, p=body.passed, u=user.id, n=body.note)
     audit(db, user, MODULE, "sensor_tested", "eldercare.sensor", sid, after=body.model_dump())
     return install(s["home_id"], user, db)
@@ -322,13 +310,13 @@ def _sensors(db, hid):
 
 @router.get("/homes/{hid}/sensors")
 def sensors(hid: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    h = _home(db, _org(user), hid)
+    h = _home(db, str(user.org_id), hid)
     return {"home": h, **_sensors(db, hid)}
 
 
 @router.post("/homes/{hid}/sensors/check")
 def sensors_check(hid: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    _home(db, _org(user), hid)
+    _home(db, str(user.org_id), hid)
     run(db, "update eldercare.sensor set last_seen_at=now() where home_id=:h and status<>'offline'", h=hid)
     audit(db, user, MODULE, "sensors_checked", "eldercare.home", hid)
     return sensors(hid, user, db)
@@ -336,10 +324,9 @@ def sensors_check(hid: uuid.UUID, user: CurrentUser = Depends(staff_only), db: C
 
 @router.post("/homes/{hid}/installer-visit")
 def installer_visit(hid: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    h = _home(db, _org(user), hid)
-    tid = scalar(db, """insert into core.task (org_id, module, kind, title, priority, patient_id, subject_table, subject_id, due_at)
-                        values (:o,'eldercare','installer_visit',:t,'normal',:p,'eldercare.home',:h, now() + interval '1 day') returning id""",
-                 o=user.org_id, t=f"Installer visit: {h['address_line']}", p=h["patient_id"], h=hid)
+    h = _home(db, str(user.org_id), hid)
+    tid = add_task(db, user.org_id, "eldercare", "installer_visit", f"Installer visit: {h['address_line']}", patient_id=h["patient_id"],
+                   subject_table="eldercare.home", subject_id=hid, due_in="1 day")
     audit(db, user, MODULE, "installer_visit_booked", "eldercare.home", hid)
     return {"task_id": tid}
 
@@ -348,7 +335,7 @@ def installer_visit(hid: uuid.UUID, user: CurrentUser = Depends(staff_only), db:
 
 @router.get("/homes/{hid}/routine")
 def routine(hid: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    h = _home(db, _org(user), hid)
+    h = _home(db, str(user.org_id), hid)
     b = q1(db, "select * from eldercare.routine_baseline where home_id=:h order by computed_at desc limit 1", h=hid)
     avg = q1(db, """select round(avg(active_minutes)) active, round(avg(sleep_hours),1) sleep, count(*) days from eldercare.daily_summary
                     where home_id=:h and day > current_date - 14""", h=hid)
@@ -379,7 +366,7 @@ class RoutineIn(BaseModel):
 
 @router.put("/homes/{hid}/routine")
 def routine_put(hid: uuid.UUID, body: RoutineIn, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    _home(db, _org(user), hid)
+    _home(db, str(user.org_id), hid)
     import json as _json
     old = q1(db, "select * from eldercare.routine_baseline where home_id=:h order by computed_at desc limit 1", h=hid) or {}
     run(db, """insert into eldercare.routine_baseline (home_id, usual_wake, usual_sleep, quiet_periods, inactivity_limit_min, sensitivity, set_by_user_id)
@@ -407,7 +394,7 @@ def _contacts(db, hid):
 
 @router.get("/homes/{hid}/contacts")
 def contacts(hid: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    h = _home(db, _org(user), hid)
+    h = _home(db, str(user.org_id), hid)
     return {"home": h, **_contacts(db, hid)}
 
 
@@ -434,7 +421,7 @@ def _reorder(db, hid, ids: list[uuid.UUID]):
 @router.post("/homes/{hid}/contacts")
 def add_contact(hid: uuid.UUID, body: ContactIn, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     import json as _json
-    _home(db, _org(user), hid)
+    _home(db, str(user.org_id), hid)
     ids = [r["id"] for r in q(db, "select id from eldercare.contact where home_id=:h order by position", h=hid)]
     run(db, "update eldercare.contact set position = position + 100 where home_id=:h", h=hid)
     cid = scalar(db, """insert into eldercare.contact (home_id, full_name, relation, phone, position, reach_by, available_hours)
@@ -452,7 +439,7 @@ class OrderIn(BaseModel):
 
 @router.put("/homes/{hid}/contacts/order")
 def order_contacts(hid: uuid.UUID, body: OrderIn, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    _home(db, _org(user), hid)
+    _home(db, str(user.org_id), hid)
     _reorder(db, hid, body.contact_ids)
     audit(db, user, MODULE, "contacts_reordered", "eldercare.home", hid, after={"order": [str(i) for i in body.contact_ids]})
     return contacts(hid, user, db)
@@ -466,7 +453,7 @@ def _monthly_subject(hid, month: date):
 
 @router.get("/homes/{hid}/monthly")
 def monthly(hid: uuid.UUID, month: str | None = None, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    h = _home(db, _org(user), hid)
+    h = _home(db, str(user.org_id), hid)
     m = date.fromisoformat(month + "-01") if month else (date.today().replace(day=1) - timedelta(days=1)).replace(day=1)
     end = (m + timedelta(days=32)).replace(day=1)
     days = q(db, """select day, active_minutes, sleep_hours, reminders_taken, reminders_missed, alerts_count from eldercare.daily_summary
@@ -474,7 +461,7 @@ def monthly(hid: uuid.UUID, month: str | None = None, user: CurrentUser = Depend
     baseline_ready = h["baseline_ready_at"].date() if h["baseline_ready_at"] else None
     weeks: dict = {}
     for d in days:
-        ws = d["day"] - timedelta(days=d["day"].weekday())
+        ws = week_start(d["day"])
         w = weeks.setdefault(ws, {"week_start": ws, "days": 0, "sleep": 0.0, "active": 0, "taken": 0, "missed": 0, "alerts": 0,
                                   "learning": bool(baseline_ready is None or ws < baseline_ready)})
         w["days"] += 1
@@ -510,8 +497,7 @@ def monthly_approve(hid: uuid.UUID, body: MonthlyIn, user: CurrentUser = Depends
     if not data["draft"]:
         raise HTTPException(409, "Nothing to send for that month")
     sid = _monthly_subject(hid, data["month"])
-    run(db, """insert into core.approval (org_id, module, subject_table, subject_id, decision, reason, decided_by_user_id, decided_as_role)
-               values (:o,'eldercare','eldercare.monthly_summary',:s,'released',:r,:u,'care_agency_coordinator')""", o=user.org_id, s=sid, r=body.text or data["draft"], u=user.id)
+    record_approval(db, user, "eldercare", "eldercare.monthly_summary", sid, "released", reason=body.text or data["draft"], role="care_agency_coordinator")
     for fam in q(db, "select l.user_id from core.patient_app_link l where l.patient_id=:p and l.relation='family'", p=data["home"]["patient_id"]):
         run(db, """insert into core.notification (org_id, user_id, patient_id, channel, title, body, subject_table, subject_id, status, sent_at)
                    values (:o,:u,:p,'push','Monthly summary',:b,'eldercare.home',:h,'sent',now())""", o=user.org_id, u=fam["user_id"], p=data["home"]["patient_id"],
@@ -524,14 +510,14 @@ def monthly_approve(hid: uuid.UUID, body: MonthlyIn, user: CurrentUser = Depends
 
 @router.get("/homes/{hid}/consent")
 def consent(hid: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    h = _home(db, _org(user), hid)
+    h = _home(db, str(user.org_id), hid)
     c = q(db, """select c.id, c.given_by, c.method, c.language, c.wording_shown, c.given_at, c.withdrawn_at, u.full_name recorded_by
                  from core.consent c left join core.app_user u on u.id=c.recorded_by_user_id
                  where c.patient_id=:p and c.purpose='eldercare_monitoring' order by (c.given_by='patient') desc, c.given_at desc""", p=h["patient_id"])
     pauses = q(db, "select id, paused_by, started_at, ends_at, reason from eldercare.pause where home_id=:h order by started_at desc", h=hid)
-    now = datetime.now(timezone.utc)
+    t = now()
     for p in pauses:
-        p["state"] = "active" if p["started_at"] <= now and (p["ends_at"] is None or p["ends_at"] > now) else (
+        p["state"] = "active" if p["started_at"] <= t and (p["ends_at"] is None or p["ends_at"] > t) else (
             "ended_early" if (p["reason"] or "").lower().startswith("ended early") else "ended_on_time")
     family = q(db, """select u.full_name, l.relation, l.linked_at from core.patient_app_link l join core.app_user u on u.id=l.user_id
                       where l.patient_id=:p and l.relation<>'self'""", p=h["patient_id"])
@@ -564,19 +550,17 @@ def _family_home_ids(db, user: CurrentUser) -> list:
 
 
 def _family_home(db, user, home_id: uuid.UUID | None):
-    ids = _family_home_ids(db, user)
-    if not ids:
-        raise HTTPException(404, "No home linked to this account")
+    ids = or_404(_family_home_ids(db, user), "No home linked to this account")
     if home_id and home_id not in ids:
         raise HTTPException(404, "Home not found")
-    homes = _homes(db, _org(user), [home_id] if home_id else ids)
+    homes = _homes(db, str(user.org_id), [home_id] if home_id else ids)
     return homes[0]
 
 
 @router.get("/family/homes")
 def family_homes(user: CurrentUser = Depends(current_user), db: Connection = Depends(get_db)):
     ids = _family_home_ids(db, user)
-    return [{"id": h["id"], "resident": h["resident"], "address_line": h["address_line"], "state": h["state"]} for h in (_homes(db, _org(user), ids) if ids else [])]
+    return [{"id": h["id"], "resident": h["resident"], "address_line": h["address_line"], "state": h["state"]} for h in (_homes(db, str(user.org_id), ids) if ids else [])]
 
 
 @router.get("/family/home")
@@ -596,7 +580,7 @@ def family_home(home_id: uuid.UUID | None = None, user: CurrentUser = Depends(cu
 
 
 def _family_alert(db, user, aid):
-    a = _alert(db, _org(user), aid)
+    a = _alert(db, str(user.org_id), aid)
     if a["home_id"] not in _family_home_ids(db, user):
         raise HTTPException(404, "Alert not found")
     return _alert_detail(db, a)
@@ -668,14 +652,13 @@ def family_yesterday(home_id: uuid.UUID | None = None, user: CurrentUser = Depen
 def family_medicines(home_id: uuid.UUID | None = None, user: CurrentUser = Depends(current_user), db: Connection = Depends(get_db)):
     h = _family_home(db, user, home_id)
     today = _reminders_day(db, h["id"], date.today())
-    now = datetime.now(timezone.utc)
     for r in today:
         if r["status"] == "pending" or r["status"] is None:
             r["status"] = "due"
     hist = q(db, """select e.due_at::date as day, count(*) filter (where e.status='taken') taken, count(*) filter (where e.status='missed') missed
                     from eldercare.reminder_event e join eldercare.medicine_reminder m on m.id=e.medicine_reminder_id
                     where m.home_id=:h and e.due_at::date between current_date - 7 and current_date - 1 group by 1 order by 1""", h=h["id"])
-    return {"resident": h["resident"], "today": today, "history": hist, "now": now}
+    return {"resident": h["resident"], "today": today, "history": hist, "now": now()}
 
 
 @router.get("/family/contacts")

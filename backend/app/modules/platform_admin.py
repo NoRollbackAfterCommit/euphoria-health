@@ -1,25 +1,24 @@
 """Platform administration: users and roles, rule packs and templates, audit log, local AI and system,
 consent and privacy, connections. Every change is scoped to the user's organisation and audited.
 """
-import csv
-import io
 import json
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy.engine import Connection
 
 from ..audit import audit
-from ..auth import CurrentUser, staff_only, module_access, require
+from ..auth import CurrentUser, module_access, require, staff_only
+from ..common import csv_response, or_404, record_approval
+from ..config import MODULES
 from ..db import get_db, q, q1, run, scalar
 from .platform import MODULE_NAMES, admin_only, engines_summary
 
 router = APIRouter(prefix="/platform", tags=["platform admin"], dependencies=[Depends(module_access("platform"))])
-ALL_MODULES = ["platform", "reports", "claims", "aftercare", "scribe", "infection", "physio", "eldercare"]
+ALL_MODULES = ["platform", *MODULES]
 
 
 # ================================================================== Users and roles (P04)
@@ -106,9 +105,7 @@ def invite(body: InviteIn, user: CurrentUser = Depends(admin_only), db: Connecti
 
 @router.patch("/users/{user_id}")
 def edit_user(user_id: UUID, body: UserPatch, user: CurrentUser = Depends(admin_only), db: Connection = Depends(get_db)):
-    before = _user_row(db, user.org_id, user_id)
-    if not before:
-        raise HTTPException(404, "Person not found")
+    before = or_404(_user_row(db, user.org_id, user_id), "Person not found")
     if body.status == "suspended" and user_id == user.id:
         raise HTTPException(422, "You cannot pause your own account")
     fields = body.model_dump(exclude_unset=True, exclude={"role_keys", "reason"})
@@ -138,14 +135,19 @@ def activate(user_id: UUID, user: CurrentUser = Depends(admin_only), db: Connect
 
 
 def _role_access(db: Connection, role_id) -> dict:
-    perms = q(db, "select module, action from core.role_permission where role_id = :r", r=role_id)
-    access = {m: "none" for m in ALL_MODULES}
-    for p in perms:
+    return _role_accesses(db, [role_id]).get(str(role_id), {m: "none" for m in ALL_MODULES})
+
+
+def _role_accesses(db: Connection, role_ids: list) -> dict[str, dict]:
+    """Module -> none|view|approve for each role, from core.role_permission in one statement."""
+    out: dict[str, dict] = {}
+    for p in q(db, "select role_id, module, action from core.role_permission where role_id = any(cast(:r as uuid[]))", r=[str(r) for r in role_ids]):
+        access = out.setdefault(str(p["role_id"]), {m: "none" for m in ALL_MODULES})
         if p["action"] == "approve":
             access[p["module"]] = "approve"
         elif access[p["module"]] == "none":
             access[p["module"]] = "view"
-    return access
+    return out
 
 
 @router.get("/roles")
@@ -154,9 +156,10 @@ def roles(user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_
                        (select count(*) from core.user_role ur join core.app_user u on u.id = ur.user_id
                         where ur.role_id = r.id and u.org_id = :o and u.kind = 'staff') as members
                     from core.role r where (r.org_id is null or r.org_id = :o) and r.key not in ('patient','family') order by r.name""", o=user.org_id)
+    access = _role_accesses(db, [r["id"] for r in rows])
     for r in rows:
         r["members"] = int(r["members"])
-        r["access"] = _role_access(db, r["id"])
+        r["access"] = access.get(str(r["id"]), {m: "none" for m in ALL_MODULES})
     return {"modules": [{"key": m, "name": MODULE_NAMES[m]} for m in ALL_MODULES], "items": rows}
 
 
@@ -225,9 +228,7 @@ def rules(status: Literal["all", "draft", "in_review", "approved"] = "all", user
 
 @router.get("/rules/pack/{pack_id}")
 def pack_detail(pack_id: UUID, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    p = q1(db, "select * from core.rule_pack where id=:id and org_id=:o", id=pack_id, o=user.org_id)
-    if not p:
-        raise HTTPException(404, "Rule pack not found")
+    p = or_404(q1(db, "select * from core.rule_pack where id=:id and org_id=:o", id=pack_id, o=user.org_id), "Rule pack not found")
     versions = q(db, """select v.id, v.version_no, v.definition, v.change_note, v.created_at, v.approved_at,
                                cu.full_name as changed_by, au.full_name as approved_by
                         from core.rule_pack_version v left join core.app_user cu on cu.id = v.changed_by_user_id
@@ -237,9 +238,7 @@ def pack_detail(pack_id: UUID, user: CurrentUser = Depends(staff_only), db: Conn
 
 @router.get("/rules/template/{template_id}")
 def template_detail(template_id: UUID, language: Literal["en", "bn", "hi"] = "bn", user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    t = q1(db, "select * from core.template where id=:id and org_id=:o", id=template_id, o=user.org_id)
-    if not t:
-        raise HTTPException(404, "Template not found")
+    t = or_404(q1(db, "select * from core.template where id=:id and org_id=:o", id=template_id, o=user.org_id), "Template not found")
     rows = q(db, """select v.version_no, v.language, v.body, v.created_at, v.approved_at, au.full_name as approved_by
                     from core.template_version v left join core.app_user au on au.id = v.approved_by_user_id
                     where v.template_id = :id order by v.version_no desc, v.language""", id=template_id)
@@ -294,9 +293,7 @@ def _add_version(db: Connection, user: CurrentUser, kind: str, sid, body: Versio
 @router.post("/rules/{kind}/{item_id}/versions")
 def new_version(kind: Literal["pack", "template"], item_id: UUID, body: VersionIn, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     table, _ = _table(kind)
-    item = q1(db, f"select * from {table} where id=:id and org_id=:o", id=item_id, o=user.org_id)
-    if not item:
-        raise HTTPException(404, "Not found")
+    item = or_404(q1(db, f"select * from {table} where id=:id and org_id=:o", id=item_id, o=user.org_id), "Not found")
     n = _add_version(db, user, kind, item_id, body)
     run(db, f"update {table} set status='draft', updated_at=now() where id=:id", id=item_id)
     audit(db, user, item["module"], f"{kind}.edit", table, item_id, before={"status": item["status"]}, after={"version": n, "status": "draft", "note": body.change_note})
@@ -306,9 +303,7 @@ def new_version(kind: Literal["pack", "template"], item_id: UUID, body: VersionI
 @router.post("/rules/{kind}/{item_id}/submit")
 def submit(kind: Literal["pack", "template"], item_id: UUID, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     table, _ = _table(kind)
-    item = q1(db, f"select * from {table} where id=:id and org_id=:o", id=item_id, o=user.org_id)
-    if not item:
-        raise HTTPException(404, "Not found")
+    item = or_404(q1(db, f"select * from {table} where id=:id and org_id=:o", id=item_id, o=user.org_id), "Not found")
     run(db, f"update {table} set status='in_review', updated_at=now() where id=:id", id=item_id)
     audit(db, user, item["module"], f"{kind}.submit", table, item_id, before={"status": item["status"]}, after={"status": "in_review"})
     return {"id": item_id, "status": "in_review"}
@@ -318,9 +313,7 @@ def submit(kind: Literal["pack", "template"], item_id: UUID, user: CurrentUser =
 def approve_rule(kind: Literal["pack", "template"], item_id: UUID, body: dict | None = None, user: CurrentUser = Depends(admin_only),
                  db: Connection = Depends(get_db)):
     table, vtable = _table(kind)
-    item = q1(db, f"select * from {table} where id=:id and org_id=:o", id=item_id, o=user.org_id)
-    if not item:
-        raise HTTPException(404, "Not found")
+    item = or_404(q1(db, f"select * from {table} where id=:id and org_id=:o", id=item_id, o=user.org_id), "Not found")
     if item["status"] == "approved":
         raise HTTPException(409, "Already approved")
     fk = "rule_pack_id" if kind == "pack" else "template_id"
@@ -332,8 +325,7 @@ def approve_rule(kind: Literal["pack", "template"], item_id: UUID, body: dict | 
     else:
         run(db, "update core.template set status='approved', updated_at=now() where id=:id", id=item_id)
     reason = (body or {}).get("reason")
-    run(db, """insert into core.approval (org_id, module, subject_table, subject_id, decision, reason, decided_by_user_id, decided_as_role)
-               values (:o,:m,:t,:s,'approved',:r,:u,'Operations lead')""", o=user.org_id, m=item["module"], t=table, s=item_id, r=reason or f"Version {n}", u=user.id)
+    record_approval(db, user, item["module"], table, item_id, "approved", reason=reason or f"Version {n}", role="Operations lead")
     audit(db, user, item["module"], f"{kind}.approve", table, item_id, before={"status": item["status"]}, after={"status": "approved", "version": n})
     return {"id": item_id, "status": "approved", "version_no": n}
 
@@ -341,15 +333,12 @@ def approve_rule(kind: Literal["pack", "template"], item_id: UUID, body: dict | 
 @router.post("/rules/{kind}/{item_id}/send-back", dependencies=[Depends(require("platform", "approve"))])
 def send_back_rule(kind: Literal["pack", "template"], item_id: UUID, body: dict, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     table, _ = _table(kind)
-    item = q1(db, f"select * from {table} where id=:id and org_id=:o", id=item_id, o=user.org_id)
-    if not item:
-        raise HTTPException(404, "Not found")
+    item = or_404(q1(db, f"select * from {table} where id=:id and org_id=:o", id=item_id, o=user.org_id), "Not found")
     reason = body.get("reason")
     if not reason:
         raise HTTPException(422, "Say why you are sending it back")
     run(db, f"update {table} set status='draft', updated_at=now() where id=:id", id=item_id)
-    run(db, """insert into core.approval (org_id, module, subject_table, subject_id, decision, reason, decided_by_user_id)
-               values (:o,:m,:t,:s,'sent_back',:r,:u)""", o=user.org_id, m=item["module"], t=table, s=item_id, r=reason, u=user.id)
+    record_approval(db, user, item["module"], table, item_id, "sent_back", reason=reason)
     audit(db, user, item["module"], f"{kind}.send_back", table, item_id, before={"status": item["status"]}, after={"status": "draft", "reason": reason})
     return {"id": item_id, "status": "draft"}
 
@@ -430,15 +419,11 @@ def audit_csv(since: datetime | None = None, until: datetime | None = None, user
               user: CurrentUser = Depends(admin_only), db: Connection = Depends(get_db)):
     where, p = _audit_where(user, since, until, user_id, module, action, actor, search)
     rows = q(db, f"{AUDIT_SQL} where {where} order by a.occurred_at desc, a.id desc limit 10000", **p)
-    buf = io.StringIO()
-    w = csv.writer(buf)
-    w.writerow(["id", "when", "who", "actor", "module", "action", "subject_table", "subject_id", "before", "after", "ip"])
-    for r in rows:
-        w.writerow([r["id"], r["occurred_at"].isoformat(), r["user_name"] or "", r["actor"], r["module"], r["action"], r["subject_table"] or "",
-                    r["subject_id"] or "", json.dumps(r["before"]) if r["before"] else "", json.dumps(r["after"]) if r["after"] else "", r["ip"] or ""])
     audit(db, user, "platform", "audit.export", None, None, after={"rows": len(rows), "filters": {k: str(v) for k, v in p.items() if k != "org"}})
-    return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv",
-                             headers={"Content-Disposition": "attachment; filename=audit-log.csv"})
+    return csv_response(["id", "when", "who", "actor", "module", "action", "subject_table", "subject_id", "before", "after", "ip"],
+                        ([r["id"], r["occurred_at"].isoformat(), r["user_name"] or "", r["actor"], r["module"], r["action"], r["subject_table"] or "",
+                          r["subject_id"] or "", json.dumps(r["before"]) if r["before"] else "", json.dumps(r["after"]) if r["after"] else "", r["ip"] or ""]
+                         for r in rows), "audit-log.csv")
 
 
 # ================================================================== Local AI and system (P07)
@@ -470,9 +455,7 @@ def ai_system(user: CurrentUser = Depends(staff_only), db: Connection = Depends(
 
 @router.post("/ai/engines/{engine_id}/restart")
 def restart_engine(engine_id: UUID, user: CurrentUser = Depends(admin_only), db: Connection = Depends(get_db)):
-    e = q1(db, "select id, name, status from core.ai_engine where id=:id and org_id=:o", id=engine_id, o=user.org_id)
-    if not e:
-        raise HTTPException(404, "Engine not found")
+    e = or_404(q1(db, "select id, name, status from core.ai_engine where id=:id and org_id=:o", id=engine_id, o=user.org_id), "Engine not found")
     run(db, "update core.ai_engine set status='ready', last_restart_at=now(), updated_at=now() where id=:id", id=engine_id)
     audit(db, user, "platform", "engine.restart", "core.ai_engine", engine_id, before={"status": e["status"]}, after={"status": "ready", "engine": e["name"]})
     return q1(db, "select id, name, status, last_restart_at from core.ai_engine where id=:id", id=engine_id)
@@ -521,9 +504,7 @@ def consents(state: Literal["all", "active", "asked_to_stop", "withdrawn"] = "al
 
 @router.post("/consent/{consent_id}/withdraw")
 def withdraw_consent(consent_id: UUID, user: CurrentUser = Depends(admin_only), db: Connection = Depends(get_db)):
-    c = q1(db, "select id, withdrawn_at, purpose from core.consent where id=:id and org_id=:o", id=consent_id, o=user.org_id)
-    if not c:
-        raise HTTPException(404, "Consent not found")
+    c = or_404(q1(db, "select id, withdrawn_at, purpose from core.consent where id=:id and org_id=:o", id=consent_id, o=user.org_id), "Consent not found")
     run(db, "update core.consent set withdrawn_at = coalesce(withdrawn_at, now()), updated_at = now() where id=:id", id=consent_id)
     audit(db, user, "platform", "consent.withdraw", "core.consent", consent_id, before={"withdrawn_at": c["withdrawn_at"]}, after={"withdrawn": True})
     return {"id": consent_id, "state": "withdrawn"}
@@ -549,18 +530,15 @@ class RequestDecision(BaseModel):
 
 @router.post("/data-requests/{request_id}")
 def decide_request(request_id: UUID, body: RequestDecision, user: CurrentUser = Depends(admin_only), db: Connection = Depends(get_db)):
-    d = q1(db, "select * from core.data_request where id=:id and org_id=:o", id=request_id, o=user.org_id)
-    if not d:
-        raise HTTPException(404, "Request not found")
+    d = or_404(q1(db, "select * from core.data_request where id=:id and org_id=:o", id=request_id, o=user.org_id), "Request not found")
     if d["status"] in ("done", "refused"):
         raise HTTPException(409, "This request is already closed")
     status = {"approve": "done", "refuse": "refused", "take": "in_progress"}[body.decision]
     run(db, """update core.data_request set status=:s, handled_by_user_id=:u, completed_at = case when :s in ('done','refused') then now() end,
                note = coalesce(:n, note) where id=:id""", s=status, u=user.id, n=body.note, id=request_id)
     if body.decision != "take":
-        run(db, """insert into core.approval (org_id, module, subject_table, subject_id, decision, reason, decided_by_user_id, decided_as_role)
-                   values (:o,'platform','core.data_request',:s,:d,:r,:u,'Privacy officer')""", o=user.org_id, s=request_id,
-            d="approved" if body.decision == "approve" else "dismissed", r=body.note, u=user.id)
+        record_approval(db, user, "platform", "core.data_request", request_id, "approved" if body.decision == "approve" else "dismissed",
+                        reason=body.note, role="Privacy officer")
     audit(db, user, "platform", f"data_request.{body.decision}", "core.data_request", request_id,
           before={"status": d["status"]}, after={"status": status, "note": body.note})
     return {"id": request_id, "status": status}
@@ -584,9 +562,7 @@ class RetentionIn(BaseModel):
 
 @router.put("/retention/{policy_id}")
 def set_retention(policy_id: UUID, body: RetentionIn, user: CurrentUser = Depends(admin_only), db: Connection = Depends(get_db)):
-    r = q1(db, "select * from core.retention_policy where id=:id and org_id=:o", id=policy_id, o=user.org_id)
-    if not r:
-        raise HTTPException(404, "Policy not found")
+    r = or_404(q1(db, "select * from core.retention_policy where id=:id and org_id=:o", id=policy_id, o=user.org_id), "Policy not found")
     run(db, "update core.retention_policy set keep_days=:k, basis=coalesce(:b, basis), updated_at=now() where id=:id", k=body.keep_days, b=body.basis, id=policy_id)
     audit(db, user, "platform", "retention.change", "core.retention_policy", policy_id,
           before={r["data_kind"]: r["keep_days"]}, after={r["data_kind"]: body.keep_days, "reason": body.reason})
@@ -623,12 +599,17 @@ def _connections(db: Connection, org, cid=None) -> list[dict]:
                            (select coalesce(sum(rows_read),0) from core.connection_run r where r.connection_id = c.id and r.started_at >= now() - interval '24 hour') as rows_24h
                     from core.connection c where c.org_id=:o and (cast(:cid as uuid) is null or c.id = :cid)
                     order by case c.status when 'failing' then 0 when 'ok' then 1 else 2 end, c.name""", o=org, cid=cid)
+    recent: dict = {}
+    for x in q(db, """select connection_id, status, rows_read, started_at from (
+                        select r.*, row_number() over (partition by connection_id order by started_at desc) rn from core.connection_run r
+                        where connection_id = any(cast(:ids as uuid[]))) x where rn <= 12 order by connection_id, started_at""",
+               ids=[str(r["id"]) for r in rows]):
+        recent.setdefault(x.pop("connection_id"), []).append(x)
     for r in rows:
         r["runs_24h"], r["failed_24h"], r["rows_24h"] = int(r["runs_24h"]), int(r["failed_24h"]), int(r["rows_24h"])
         r["direction"] = (r["config"] or {}).get("direction", "in")
         r["carries"] = (r["config"] or {}).get("carries")
-        r["recent"] = q(db, """select status, rows_read, started_at from core.connection_run where connection_id=:c
-                               order by started_at desc limit 12""", c=r["id"])[::-1]
+        r["recent"] = recent.get(r["id"], [])
         if r["status"] == "failing":
             r["fix_steps"] = FIX_STEPS.get(r["method"], ["Check the other system is up.", "Check the settings under Edit.", "Press Try again."])
             r["waiting_items"] = 6 if r["system_kind"] == "lab_system" else 0
@@ -661,9 +642,7 @@ def add_connection(body: ConnectionIn, user: CurrentUser = Depends(admin_only), 
 
 @router.patch("/connections/{connection_id}")
 def edit_connection(connection_id: UUID, body: ConnectionPatch, user: CurrentUser = Depends(admin_only), db: Connection = Depends(get_db)):
-    c = q1(db, "select * from core.connection where id=:id and org_id=:o", id=connection_id, o=user.org_id)
-    if not c:
-        raise HTTPException(404, "Connection not found")
+    c = or_404(q1(db, "select * from core.connection where id=:id and org_id=:o", id=connection_id, o=user.org_id), "Connection not found")
     ch = body.model_dump(exclude_unset=True)
     if "config" in ch:
         ch["config"] = json.dumps({**(c["config"] or {}), **ch["config"]})
@@ -678,9 +657,7 @@ def edit_connection(connection_id: UUID, body: ConnectionPatch, user: CurrentUse
 @router.post("/connections/{connection_id}/test")
 def test_connection(connection_id: UUID, user: CurrentUser = Depends(admin_only), db: Connection = Depends(get_db)):
     """Try again / Test: runs one exchange now. In the sample build the link answers, so a failed link recovers."""
-    c = q1(db, "select * from core.connection where id=:id and org_id=:o", id=connection_id, o=user.org_id)
-    if not c:
-        raise HTTPException(404, "Connection not found")
+    c = or_404(q1(db, "select * from core.connection where id=:id and org_id=:o", id=connection_id, o=user.org_id), "Connection not found")
     rows = 6 if c["status"] == "failing" else 3
     run(db, """insert into core.connection_run (connection_id, started_at, finished_at, rows_read, rows_failed, status)
                values (:c, now(), now() + interval '3 second', :r, 0, 'ok')""", c=connection_id, r=rows)

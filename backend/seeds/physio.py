@@ -2,13 +2,12 @@
 worsening range of motion, high pain, missed sessions, a brand-new programme), five weeks of home sessions with
 repetition-level numbers, messages, reminders and physiotherapist tasks. Angles are sample numbers only.
 """
-import json
 import random
-from datetime import datetime, time, timedelta, timezone
+from datetime import UTC, datetime, time, timedelta
 
 from app.db import run, scalar
 
-NOW = datetime.now(timezone.utc)
+NOW = datetime.now(UTC)
 TODAY = NOW.date()
 
 EXERCISES = [  # key, name, name_bn, region, joints, drawing, limits(min,max,target,hold) or None, camera, active
@@ -109,7 +108,7 @@ def seed(db, ctx: dict) -> None:
             status = "completed"
             if pain == "high_last" and back == 1:
                 ps, status = 8, "partial"
-            started = datetime.combine(d, time(8, 40 + rnd.randint(0, 15)), tzinfo=timezone.utc)
+            started = datetime.combine(d, time(8, 40 + rnd.randint(0, 15)), tzinfo=UTC)
             sess = ins(db, """insert into physio.session (programme_id, started_at, ended_at, status, pain_score, difficulty, synced_at)
                               values (:p,:s,:e,:st,:pain,:dif,:sy)""", p=prog, s=started, e=started + timedelta(minutes=18 if status == "completed" else 9),
                        st=status, pain=ps, dif="hard" if ps >= 6 else rnd.choice(["easy", "ok", "ok"]), sy=started + timedelta(minutes=25))

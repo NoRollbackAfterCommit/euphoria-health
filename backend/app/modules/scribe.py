@@ -9,13 +9,12 @@ import csv
 import difflib
 import io
 import re
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta
 from typing import Literal
 from uuid import UUID
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
-from fastapi.responses import PlainTextResponse, StreamingResponse
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel
 from sqlalchemy.engine import Connection
 
@@ -23,11 +22,11 @@ from ..ai import Ctx
 from ..ai.gateway import draft, generate_json
 from ..ai.speech import transcribe
 from ..audit import audit
-from ..auth import CurrentUser, staff_only, module_access, require
+from ..auth import CurrentUser, module_access, require, staff_only
+from ..common import PATIENT_COLS, add_task, close_tasks, csv_response, now, or_404, patient_obj, record_approval, today_bounds
 from ..db import get_db, q, q1, run, scalar
 
 router = APIRouter(prefix="/scribe", tags=["scribe"], dependencies=[Depends(module_access("scribe"))])
-IST = ZoneInfo("Asia/Kolkata")
 LATEST_APP = "1.4.0"
 
 # Pairs the prescription check warns about. Wording is short; the doctor decides.
@@ -43,15 +42,6 @@ INTERACTIONS = {
 }
 COMMON_CORRECTION = {"complaints": "Duration reworded", "history": "Line removed as not relevant", "examination": "A number corrected",
                      "assessment": "Wording changed", "plan": "Follow-up date changed", "medicines": "Name was not on the formulary"}
-
-
-def now() -> datetime:
-    return datetime.now(timezone.utc)
-
-
-def today_bounds():
-    t0 = datetime.now(IST).replace(hour=0, minute=0, second=0, microsecond=0)
-    return t0, t0 + timedelta(days=1)
 
 
 def parts(text: str) -> list[dict]:
@@ -71,44 +61,37 @@ def mmss(ms: int | None) -> str:
     return f"{s // 60:02d}:{s % 60:02d}"
 
 
-PATIENT = "p.id as patient_id, p.full_name as patient_name, p.mrn, date_part('year', age(p.date_of_birth))::int as age, p.sex"
-
-
-def pobj(r):
-    return {"id": r["patient_id"], "name": r["patient_name"], "age": r["age"], "mrn": r.get("mrn"), "sex": r.get("sex")}
-
-
 def _consult(db, org, cid):
-    c = q1(db, f"""select c.*, {PATIENT}, u.full_name doctor_name, n.id note_id, n.status note_status, n.export_status, n.export_error,
+    c = or_404(q1(db, f"""select c.*, {PATIENT_COLS}, u.full_name doctor_name, n.id note_id, n.status note_status, n.export_status, n.export_error,
                           n.signed_at, su.full_name signed_by, rx.id prescription_id, cs.language consent_language, cs.given_at consent_at,
                           r.duration_s, r.deleted_at recording_deleted_at, r.id recording_id
                    from scribe.consultation c join core.patient p on p.id=c.patient_id join core.app_user u on u.id=c.doctor_user_id
                    left join scribe.note n on n.consultation_id=c.id left join core.app_user su on su.id=n.signed_by_user_id
                    left join scribe.prescription rx on rx.consultation_id=c.id left join core.consent cs on cs.id=c.consent_id
                    left join scribe.recording r on r.consultation_id=c.id
-                   where c.id=:c and c.org_id=:o""", c=cid, o=org)
-    if not c:
-        raise HTTPException(404, "Consultation not found")
+                   where c.id=:c and c.org_id=:o""", c=cid, o=org), "Consultation not found")
     return c
 
 
 def _note_owner(db, org, note_id):
-    n = q1(db, """select n.*, c.id consultation_id, c.doctor_user_id, c.status consultation_status, c.patient_id
-                  from scribe.note n join scribe.consultation c on c.id=n.consultation_id where n.id=:n and c.org_id=:o""", n=note_id, o=org)
-    if not n:
-        raise HTTPException(404, "Note not found")
+    n = or_404(q1(db, """select n.*, c.id consultation_id, c.doctor_user_id, c.status consultation_status, c.patient_id
+                  from scribe.note n join scribe.consultation c on c.id=n.consultation_id where n.id=:n and c.org_id=:o""", n=note_id, o=org), "Note not found")
     return n
 
 
-def _what_left(db, c) -> dict:
-    """The one-line reason a note is waiting, and counts used by the queue."""
-    if not c.get("note_id"):
+# What is left on a note, as select-list columns over `c` (consultation) and `n` (note): used by the queue and after recording.
+WHAT_LEFT = """(select count(*) from scribe.prescription_item i join scribe.prescription rx on rx.id=i.prescription_id
+                 where rx.consultation_id=c.id and i.match_state='unmatched')::int unmatched,
+               (select count(distinct l.id) from scribe.note_line l join scribe.note_line_source s on s.note_line_id=l.id
+                 join scribe.transcript_segment t on t.id=s.transcript_segment_id where l.note_id=n.id and t.text like '%[[%')::int unclear,
+               not exists (select 1 from scribe.prescription rx where rx.consultation_id=c.id and rx.follow_up_on is not null) follow_up_missing"""
+
+
+def _what_left(r: dict) -> dict:
+    """The one-line reason a note is waiting, and counts used by the queue (from WHAT_LEFT columns)."""
+    if not r.get("note_id"):
         return {"unmatched": 0, "unclear": 0, "follow_up_missing": False}
-    unmatched = scalar(db, "select count(*) from scribe.prescription_item i join scribe.prescription p on p.id=i.prescription_id where p.consultation_id=:c and i.match_state='unmatched'", c=c["id"])
-    unclear = scalar(db, """select count(distinct l.id) from scribe.note_line l join scribe.note_line_source s on s.note_line_id=l.id
-                            join scribe.transcript_segment t on t.id=s.transcript_segment_id where l.note_id=:n and t.text like '%[[%'""", n=c["note_id"])
-    fu = scalar(db, "select follow_up_on from scribe.prescription where consultation_id=:c", c=c["id"])
-    return {"unmatched": unmatched, "unclear": unclear, "follow_up_missing": fu is None}
+    return {"unmatched": r["unmatched"], "unclear": r["unclear"], "follow_up_missing": r["follow_up_missing"]}
 
 
 def _queue_state(c) -> str:
@@ -133,10 +116,10 @@ def today(state: str | None = None, doctor: Literal["me", "all"] | None = None, 
     mine = scalar(db, "select count(*) from scribe.consultation where doctor_user_id=:u and started_at >= :a", u=user.id, a=t0)
     who = doctor or ("me" if mine else "all")
     filt = "and c.doctor_user_id=:u" if who == "me" else ""
-    rows = q(db, f"""select c.id, c.status, c.started_at, c.ended_at, c.languages, {PATIENT}, u.full_name doctor_name,
+    rows = q(db, f"""select c.id, c.status, c.started_at, c.ended_at, c.languages, {PATIENT_COLS}, u.full_name doctor_name,
                             n.id note_id, n.export_status, n.signed_at, r.duration_s, r.deleted_at recording_deleted_at,
                             (select t.text from scribe.note_line t where t.note_id=n.id and t.section_key='complaints' order by position limit 1) complaint,
-                            cs.language consent_language, cs.given_at consent_at
+                            cs.language consent_language, cs.given_at consent_at, {WHAT_LEFT}
                      from scribe.consultation c join core.patient p on p.id=c.patient_id join core.app_user u on u.id=c.doctor_user_id
                      left join scribe.note n on n.consultation_id=c.id left join scribe.recording r on r.consultation_id=c.id
                      left join core.consent cs on cs.id=c.consent_id
@@ -144,7 +127,7 @@ def today(state: str | None = None, doctor: Literal["me", "all"] | None = None, 
                      order by c.started_at desc""", o=user.org_id, a=t0, b=t1, u=user.id)
     items = []
     for r in rows:
-        left = _what_left(db, r)
+        left = _what_left(r)
         st = _queue_state(r)
         if st == "needs_check":
             why = "medicine_not_in_formulary" if left["unmatched"] else "follow_up_unclear" if left["follow_up_missing"] else "words_unclear"
@@ -156,19 +139,19 @@ def today(state: str | None = None, doctor: Literal["me", "all"] | None = None, 
             why = "sent"
         else:
             why = "listening"
-        items.append({"id": r["id"], "state": st, "time": r["started_at"], "patient": pobj(r), "doctor": r["doctor_name"],
+        items.append({"id": r["id"], "state": st, "time": r["started_at"], "patient": patient_obj(r), "doctor": r["doctor_name"],
                       "complaint": r["complaint"], "note_id": r["note_id"], "signed_at": r["signed_at"], "why": why, **left,
                       "duration_s": r["duration_s"] if r["duration_s"] else int((now() - r["started_at"]).total_seconds()) if st == "recording" else None,
                       "languages": r["languages"], "consent_language": r["consent_language"], "consent_at": r["consent_at"],
                       "recording_held": r["duration_s"] is not None and r["recording_deleted_at"] is None})
     # patients waiting at the clinic today with no consultation yet
-    waiting = q(db, f"""select e.id encounter_id, e.admitted_at, {PATIENT}, u.full_name doctor_name from core.encounter e
+    waiting = q(db, f"""select e.id encounter_id, e.admitted_at, {PATIENT_COLS}, u.full_name doctor_name from core.encounter e
                         join core.patient p on p.id=e.patient_id join core.app_user u on u.id=e.attending_user_id
                         join core.facility f on f.id=e.facility_id
                         where e.org_id=:o and e.kind='outpatient' and f.kind='clinic' and e.admitted_at >= :a and e.admitted_at < :b
                           and not exists (select 1 from scribe.consultation c where c.encounter_id=e.id)
                           {"and e.attending_user_id=:u" if who == "me" else ""} order by e.admitted_at""", o=user.org_id, a=t0, b=t1, u=user.id)
-    nxt = [{"id": None, "encounter_id": w["encounter_id"], "state": "not_started", "time": w["admitted_at"], "patient": pobj(w),
+    nxt = [{"id": None, "encounter_id": w["encounter_id"], "state": "not_started", "time": w["admitted_at"], "patient": patient_obj(w),
             "doctor": w["doctor_name"], "complaint": None, "note_id": None, "why": "ask_consent", "unmatched": 0, "unclear": 0,
             "follow_up_missing": False, "recording_held": False} for w in waiting]
     items = nxt + items
@@ -209,9 +192,7 @@ def start(body: StartIn, user: CurrentUser = Depends(staff_only), db: Connection
     """App A02 / web 'Start': record consent, then start a consultation. Declined: nothing is recorded."""
     pid, eid = body.patient_id, body.encounter_id
     if eid:
-        e = q1(db, "select id, patient_id from core.encounter where id=:e and org_id=:o", e=eid, o=user.org_id)
-        if not e:
-            raise HTTPException(404, "Visit not found")
+        e = or_404(q1(db, "select id, patient_id from core.encounter where id=:e and org_id=:o", e=eid, o=user.org_id), "Visit not found")
         pid = e["patient_id"]
     if not pid or not scalar(db, "select 1 from core.patient where id=:p and org_id=:o", p=pid, o=user.org_id):
         raise HTTPException(422, "Choose the patient")
@@ -269,7 +250,7 @@ def consultation(cid: UUID, user: CurrentUser = Depends(staff_only), db: Connect
     """Web P02 (live) and app A03: the consultation with its transcript and the note sections filling."""
     c = _consult(db, user.org_id, cid)
     elapsed = int(((c["ended_at"] or now()) - c["started_at"]).total_seconds())
-    return {"id": c["id"], "status": c["status"], "patient": pobj(c), "doctor": c["doctor_name"], "started_at": c["started_at"],
+    return {"id": c["id"], "status": c["status"], "patient": patient_obj(c), "doctor": c["doctor_name"], "started_at": c["started_at"],
             "elapsed_s": elapsed, "languages": c["languages"], "note_id": c["note_id"],
             "consent": {"language": c["consent_language"], "at": c["consent_at"]}, "speech_runs_on": "clinic_server",
             "transcript": _transcript(db, cid), "sections": _sections(db, cid, c["note_id"])}
@@ -419,12 +400,12 @@ def recording(cid: UUID, body: RecordingIn, user: CurrentUser = Depends(staff_on
         run(db, "insert into scribe.recording (consultation_id, audio_uri, duration_s, stored_on) values (:c,:u,:d,:s)",
             c=cid, u=f"recordings/scribe/{cid}.opus", d=dur, s=body.stored_on)
     nid = _draft_note(db, user, cid)
-    left = _what_left(db, {"id": cid, "note_id": nid})
+    left = _what_left(q1(db, f"select n.id note_id, {WHAT_LEFT} from scribe.consultation c join scribe.note n on n.id=:n where c.id=:c", c=cid, n=nid))
     status = "needs_check" if left["unmatched"] or left["unclear"] else "draft_ready"
     run(db, "update scribe.consultation set status=:s, updated_at=now() where id=:c", s=status, c=cid)
-    run(db, """insert into core.task (org_id, module, kind, title, priority, patient_id, encounter_id, subject_table, subject_id, assigned_to_user_id, due_at)
-               values (:o,'scribe','note_check',:t,'high',:p,:e,'scribe.note',:n,:u, now() + interval '4 hours')""",
-        o=user.org_id, t=f"Check the note for {c['patient_name']}", p=c["patient_id"], e=c["encounter_id"], n=nid, u=c["doctor_user_id"])
+    add_task(db, user.org_id, "scribe", "note_check", f"Check the note for {c['patient_name']}", priority="high", patient_id=c["patient_id"],
+             encounter_id=c["encounter_id"], subject_table="scribe.note", subject_id=nid, assigned_to_user_id=c["doctor_user_id"],
+             due_in="4 hours")
     audit(db, user, "scribe", "recording.stop", "scribe.consultation", cid, after={"duration_s": dur, "status": status})
     return {"status": status, "note_id": nid}
 
@@ -466,7 +447,7 @@ def note(note_id: UUID, user: CurrentUser = Depends(staff_only), db: Connection 
     secs = _sections(db, c["id"], note_id, n["note_template_id"])
     total = sum(len(s["lines"]) for s in secs)
     to_check = sum(1 for s in secs for l in s["lines"] if l["check"])
-    return {"id": note_id, "status": n["status"], "consultation_id": c["id"], "consultation_status": c["status"], "patient": pobj(c),
+    return {"id": note_id, "status": n["status"], "consultation_id": c["id"], "consultation_status": c["status"], "patient": patient_obj(c),
             "doctor": c["doctor_name"], "started_at": c["started_at"], "duration_s": c["duration_s"], "step": 1,
             "signed_at": n["signed_at"], "signed_by": c["signed_by"], "export_status": n["export_status"],
             "counts": {"lines": total, "to_check": to_check}, "sections": secs, "transcript": _transcript(db, c["id"]),
@@ -486,9 +467,7 @@ class LineIn(BaseModel):
 def edit_line(note_id: UUID, line_id: UUID, body: LineIn, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)) -> dict:
     n = _note_owner(db, user.org_id, note_id)
     _editable(n)
-    before = q1(db, "select text from scribe.note_line where id=:l and note_id=:n", l=line_id, n=note_id)
-    if not before:
-        raise HTTPException(404, "Line not found")
+    before = or_404(q1(db, "select text from scribe.note_line where id=:l and note_id=:n", l=line_id, n=note_id), "Line not found")
     run(db, "update scribe.note_line set text=:t, edited=true where id=:l", t=body.text.strip(), l=line_id)
     audit(db, user, "scribe", "note.line_edit", "scribe.note_line", line_id, before=before, after={"text": body.text})
     return {"ok": True}
@@ -533,15 +512,24 @@ def confirm_note(note_id: UUID, user: CurrentUser = Depends(staff_only), db: Con
 
 def _rx(db, org, note_id):
     n = _note_owner(db, org, note_id)
-    rx = q1(db, "select * from scribe.prescription where consultation_id=:c", c=n["consultation_id"])
-    if not rx:
-        raise HTTPException(404, "No prescription draft yet")
+    rx = or_404(q1(db, "select * from scribe.prescription where consultation_id=:c", c=n["consultation_id"]), "No prescription draft yet")
     return n, rx
 
 
-def _suggest(db, org, spoken: str, k: int = 3) -> list[dict]:
-    items = q(db, "select id, generic_name, form, strengths from scribe.formulary_item where org_id=:o and is_active", o=org)
-    aliases = q(db, "select a.alias, f.id from scribe.formulary_alias a join scribe.formulary_item f on f.id=a.formulary_item_id where f.org_id=:o", o=org)
+def _suggester(db, org):
+    """`suggest(spoken, k)`: closest formulary items to a spoken name. The formulary is read once, on first use."""
+    cache: list = []
+
+    def suggest(spoken: str, k: int = 3) -> list[dict]:
+        if not cache:
+            cache.append(q(db, "select id, generic_name, form, strengths from scribe.formulary_item where org_id=:o and is_active", o=org))
+            cache.append(q(db, """select a.alias, f.id from scribe.formulary_alias a join scribe.formulary_item f on f.id=a.formulary_item_id
+                                  where f.org_id=:o""", o=org))
+        return _suggest(cache[0], cache[1], spoken, k)
+    return suggest
+
+
+def _suggest(items: list[dict], aliases: list[dict], spoken: str, k: int) -> list[dict]:
     word = spoken.lower().replace("syrup", "").replace("tablet", "").strip()
     form_hint = "syrup" if "syrup" in spoken.lower() else None
     scored = {}
@@ -563,6 +551,7 @@ def prescription(note_id: UUID, user: CurrentUser = Depends(staff_only), db: Con
     items = q(db, """select i.*, f.generic_name, f.form, t.speaker, t.start_ms, t.text source_text
                      from scribe.prescription_item i left join scribe.formulary_item f on f.id=i.formulary_item_id
                      left join scribe.transcript_segment t on t.id=i.source_segment_id where i.prescription_id=:r order by i.position""", r=rx["id"])
+    suggest = _suggester(db, user.org_id)
     out = []
     for i in items:
         out.append({"id": i["id"], "position": i["position"], "medicine_as_spoken": i["medicine_as_spoken"], "match_state": i["match_state"],
@@ -570,7 +559,7 @@ def prescription(note_id: UUID, user: CurrentUser = Depends(staff_only), db: Con
                     "strength": i["strength"], "frequency": i["frequency"], "duration": i["duration"], "instructions": i["instructions"],
                     "source": {"segment_id": i["source_segment_id"], "label": f"{i['speaker'].title()}, {mmss(i['start_ms'])}", "text": clean(i["source_text"])}
                     if i["source_segment_id"] else None,
-                    "suggestions": _suggest(db, user.org_id, i["medicine_as_spoken"]) if i["match_state"] == "unmatched" else []})
+                    "suggestions": suggest(i["medicine_as_spoken"]) if i["match_state"] == "unmatched" else []})
     generics = [i["generic_name"] for i in items if i["generic_name"]]
     warnings = []
     for a in range(len(generics)):
@@ -584,7 +573,7 @@ def prescription(note_id: UUID, user: CurrentUser = Depends(staff_only), db: Con
                        (text ilike '%%দিন পরে%%' or text ilike '%%সপ্তাহ%%' or text ilike '%%review%%' or text ilike '%%come back%%') order by seq desc limit 1""",
                 c=c["id"])
     advice = q(db, "select id, text from scribe.note_line where note_id=:n and section_key='advice' order by position", n=note_id)
-    return {"id": rx["id"], "note_id": note_id, "status": rx["status"], "patient": pobj(c), "started_at": c["started_at"], "step": 2,
+    return {"id": rx["id"], "note_id": note_id, "status": rx["status"], "patient": patient_obj(c), "started_at": c["started_at"], "step": 2,
             "items": out, "investigations": [{"id": t["id"], "test_name": t["test_name"], "note": t["note"],
                                                "source_label": f"{t['speaker'].title()}, {mmss(t['start_ms'])}" if t["speaker"] else "Added by doctor"} for t in tests],
             "follow_up_on": rx["follow_up_on"],
@@ -604,10 +593,8 @@ class ItemPatch(BaseModel):
 
 
 def _item(db, org, item_id):
-    i = q1(db, """select i.*, rx.status rx_status, rx.note_id from scribe.prescription_item i join scribe.prescription rx on rx.id=i.prescription_id
-                  join scribe.consultation c on c.id=rx.consultation_id where i.id=:i and c.org_id=:o""", i=item_id, o=org)
-    if not i:
-        raise HTTPException(404, "Medicine not found")
+    i = or_404(q1(db, """select i.*, rx.status rx_status, rx.note_id from scribe.prescription_item i join scribe.prescription rx on rx.id=i.prescription_id
+                  join scribe.consultation c on c.id=rx.consultation_id where i.id=:i and c.org_id=:o""", i=item_id, o=org), "Medicine not found")
     if i["rx_status"] == "signed":
         raise HTTPException(409, "This prescription is signed")
     return i
@@ -737,7 +724,7 @@ def sign_preview(note_id: UUID, user: CurrentUser = Depends(staff_only), db: Con
     rx = prescription(note_id, user, db)
     keep = scalar(db, "select audio_keep_days from scribe.clinic_setting where org_id=:o", o=user.org_id) or 0
     secs = _sections(db, c["id"], note_id, n["note_template_id"])
-    return {"id": note_id, "status": n["status"], "step": 3, "patient": pobj(c), "doctor": c["doctor_name"], "signer": user.full_name,
+    return {"id": note_id, "status": n["status"], "step": 3, "patient": patient_obj(c), "doctor": c["doctor_name"], "signer": user.full_name,
             "date": c["started_at"], "facility": "Meghna Physio and OPD Clinic, Kolkata",
             "sections": [{"key": s["key"], "title": s["title"], "lines": [l["text"] for l in s["lines"]]} for s in secs if s["lines"]],
             "prescription": {k: rx[k] for k in ("items", "investigations", "follow_up_on", "advice", "interactions", "counts")},
@@ -777,10 +764,8 @@ def sign(note_id: UUID, body: SignIn, user: CurrentUser = Depends(staff_only), d
         run(db, "update scribe.patient_summary set sent_at=now() where note_id=:n", n=note_id)
         run(db, """insert into core.notification (org_id, patient_id, channel, title, subject_table, subject_id, status, sent_at)
                    values (:o,:p,'whatsapp','Your prescription from Meghna clinic','scribe.note',:n,'sent',now())""", o=user.org_id, p=c["patient_id"], n=note_id)
-    run(db, """update core.task set status='done', closed_at=now(), closed_by_user_id=:u, outcome='signed', updated_at=now()
-               where module='scribe' and subject_id=:n and status in ('open','in_progress')""", u=user.id, n=note_id)
-    run(db, """insert into core.approval (org_id, module, subject_table, subject_id, decision, decided_by_user_id, decided_as_role)
-               values (:o,'scribe','scribe.note',:n,'signed',:u,'doctor')""", o=user.org_id, n=note_id, u=user.id)
+    close_tasks(db, user, "module='scribe' and subject_id=:n and status in ('open','in_progress')", outcome="signed", n=note_id)
+    record_approval(db, user, "scribe", "scribe.note", note_id, "signed", role="doctor")
     run(db, """insert into core.audit_log (org_id, user_id, module, action, subject_table, subject_id, after)
                values (:o,:u,'scribe','note.export_attempt','scribe.note',:n,cast(:a as jsonb))""", o=user.org_id, u=user.id, n=note_id,
         a=f'{{"attempt": 1, "result": "{"sent" if exported else "failed"}"}}')
@@ -796,8 +781,7 @@ def send_back(note_id: UUID, body: dict | None = None, user: CurrentUser = Depen
     _editable(n)
     run(db, "update scribe.consultation set status='needs_check', updated_at=now() where id=:c", c=n["consultation_id"])
     reason = (body or {}).get("reason")
-    run(db, """insert into core.approval (org_id, module, subject_table, subject_id, decision, reason, decided_by_user_id, decided_as_role)
-               values (:o,'scribe','scribe.note',:n,'sent_back',:r,:u,'doctor')""", o=user.org_id, n=note_id, r=reason, u=user.id)
+    record_approval(db, user, "scribe", "scribe.note", note_id, "sent_back", reason=reason, role="doctor")
     audit(db, user, "scribe", "note.send_back", "scribe.note", note_id, after={"reason": reason})
     return {"ok": True, "status": "needs_check"}
 
@@ -815,16 +799,19 @@ def signed(search: str | None = None, period: Literal["today", "week", "month", 
     params = dict(o=user.org_id, s=since, q=f"%{search}%", e=export)
     total = scalar(db, f"select count(*) {base}", **params)
     failed = scalar(db, f"select count(*) {base.replace('and n.export_status=:e', '')} and n.export_status='failed'", **params)
-    rows = q(db, f"""select n.id, n.signed_at, n.export_status, n.export_error, n.exported_at, u.full_name signed_by, c.id consultation_id, {PATIENT},
+    rows = q(db, f"""select n.id, n.signed_at, n.export_status, n.export_error, n.exported_at, u.full_name signed_by, c.id consultation_id, {PATIENT_COLS},
                             (select text from scribe.note_line l where l.note_id=n.id and l.section_key in ('complaints','assessment') order by l.section_key='assessment', position limit 1) summary,
-                            (select count(*) from scribe.prescription_item i join scribe.prescription rx on rx.id=i.prescription_id where rx.note_id=n.id)::int medicines
-                     {base} order by n.signed_at desc limit :lim offset :off""", lim=min(limit, 100), off=offset, **params)
+                            (select count(*) from scribe.prescription_item i join scribe.prescription rx on rx.id=i.prescription_id where rx.note_id=n.id)::int medicines,
+                            a.attempt_at, a.attempt_after
+                     {base.replace("where c.org_id", """left join lateral (select array_agg(occurred_at order by occurred_at) attempt_at,
+                        array_agg(after order by occurred_at) attempt_after from core.audit_log
+                        where subject_id=n.id and action='note.export_attempt') a on true where c.org_id""", 1)}
+                     order by n.signed_at desc limit :lim offset :off""", lim=min(limit, 100), off=offset, **params)
     items = []
     for r in rows:
-        att = q(db, """select occurred_at, after from core.audit_log where subject_id=:n and action='note.export_attempt' order by occurred_at""", n=r["id"])
         items.append({"id": r["id"], "signed_at": r["signed_at"], "signed_by": r["signed_by"], "export_status": r["export_status"],
-                      "export_error": r["export_error"], "exported_at": r["exported_at"], "patient": pobj(r), "summary": r["summary"],
-                      "medicines": r["medicines"], "attempts": [{"at": a["occurred_at"], **(a["after"] or {})} for a in att]})
+                      "export_error": r["export_error"], "exported_at": r["exported_at"], "patient": patient_obj(r), "summary": r["summary"],
+                      "medicines": r["medicines"], "attempts": [{"at": at, **(after or {})} for at, after in zip(r["attempt_at"] or [], r["attempt_after"] or [], strict=True)]})
     return {"total": total, "failed": failed, "items": items, "has_more": offset + len(items) < total}
 
 
@@ -841,8 +828,7 @@ def resend(note_id: UUID, user: CurrentUser = Depends(staff_only), db: Connectio
                values (:o,:u,'scribe','note.export_attempt','scribe.note',:n,cast(:a as jsonb))""", o=user.org_id, u=user.id, n=note_id,
         a=f'{{"attempt": {n_att}, "result": "{"sent" if ok else "failed"}"}}')
     if ok:
-        run(db, "update core.task set status='done', closed_at=now(), closed_by_user_id=:u, outcome='sent again' where module='scribe' and kind='export_failed' and subject_id=:n and status='open'",
-            u=user.id, n=note_id)
+        close_tasks(db, user, "module='scribe' and kind='export_failed' and subject_id=:n and status='open'", outcome="sent again", n=note_id)
     return {"ok": bool(ok), "export_status": "sent" if ok else "failed"}
 
 
@@ -875,9 +861,7 @@ def templates(user: CurrentUser = Depends(staff_only), db: Connection = Depends(
 
 @router.get("/templates/{tid}")
 def template(tid: UUID, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)) -> dict:
-    t = q1(db, "select * from scribe.note_template where id=:t and org_id=:o", t=tid, o=user.org_id)
-    if not t:
-        raise HTTPException(404, "Template not found")
+    t = or_404(q1(db, "select * from scribe.note_template where id=:t and org_id=:o", t=tid, o=user.org_id), "Template not found")
     secs = q(db, "select id, position, key, title, guidance from scribe.note_template_section where note_template_id=:t order by position", t=tid)
     for s in secs:
         g = s["guidance"] or ""
@@ -975,9 +959,8 @@ class FormularyPatch(BaseModel):
 
 @router.patch("/formulary/{fid}")
 def change_medicine(fid: UUID, body: FormularyPatch, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)) -> dict:
-    before = q1(db, "select generic_name, form, strengths, is_active from scribe.formulary_item where id=:f and org_id=:o", f=fid, o=user.org_id)
-    if not before:
-        raise HTTPException(404, "Medicine not found")
+    before = or_404(q1(db, "select generic_name, form, strengths, is_active from scribe.formulary_item where id=:f and org_id=:o", f=fid, o=user.org_id),
+                    "Medicine not found")
     ch = body.model_dump(exclude_none=True)
     if ch:
         run(db, f"update scribe.formulary_item set {', '.join(f'{k}=:{k}' for k in ch)}, updated_at=now() where id=:id", id=fid, **ch)
@@ -1011,7 +994,8 @@ def unmatched(user: CurrentUser = Depends(staff_only), db: Connection = Depends(
                     from scribe.prescription_item i join scribe.prescription rx on rx.id=i.prescription_id
                     join scribe.consultation c on c.id=rx.consultation_id join core.app_user u on u.id=c.doctor_user_id
                     where c.org_id=:o and i.match_state='unmatched' group by i.medicine_as_spoken order by count(*) desc""", o=user.org_id)
-    return [{**r, "suggestions": _suggest(db, user.org_id, r["spoken"], 2)} for r in rows if r["spoken"].lower() not in gone]
+    suggest = _suggester(db, user.org_id)
+    return [{**r, "suggestions": suggest(r["spoken"], 2)} for r in rows if r["spoken"].lower() not in gone]
 
 
 class ResolveIn(BaseModel):
@@ -1121,28 +1105,20 @@ def quality(doctor_id: UUID | None = None, user: CurrentUser = Depends(staff_onl
 @router.get("/quality.csv")
 def quality_csv(doctor_id: UUID | None = None, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     d = _quality(db, user.org_id, doctor_id)
-    buf = io.StringIO()
-    w = csv.writer(buf)
-    w.writerow(["Section", "Lines drafted", "Accepted %", "Corrected %", "Most common correction"])
-    for s in d["sections"]:
-        w.writerow([s["section"], s["drafted"], s["accepted_pct"], s["corrected_pct"], s["common"]])
-    w.writerow([])
-    w.writerow(["Week starting", "All lines accepted %", "Medicine names accepted %"])
-    for x in d["weeks"]:
-        w.writerow([x["week"], x["pct_all"], x["pct_medicines"]])
+    rows = [[s["section"], s["drafted"], s["accepted_pct"], s["corrected_pct"], s["common"]] for s in d["sections"]]
+    rows += [[], ["Week starting", "All lines accepted %", "Medicine names accepted %"]]
+    rows += [[x["week"], x["pct_all"], x["pct_medicines"]] for x in d["weeks"]]
     audit(db, user, "scribe", "quality.export")
-    return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv", headers={"Content-Disposition": 'attachment; filename="scribe-quality.csv"'})
+    return csv_response(["Section", "Lines drafted", "Accepted %", "Corrected %", "Most common correction"], rows, "scribe-quality.csv")
 
 
 # =================================================================== clinic settings (web P10)
 
 @router.get("/settings")
 def get_settings(user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)) -> dict:
-    s = q1(db, """select s.*, cn.config, cn.status conn_status, cn.last_exchange_at, cn.last_error, t.name default_template
+    s = or_404(q1(db, """select s.*, cn.config, cn.status conn_status, cn.last_exchange_at, cn.last_error, t.name default_template
                   from scribe.clinic_setting s left join core.connection cn on cn.id=s.export_connection_id
-                  left join scribe.note_template t on t.id=s.default_template_id where s.org_id=:o""", o=user.org_id)
-    if not s:
-        raise HTTPException(404, "Clinic settings are not set up")
+                  left join scribe.note_template t on t.id=s.default_template_id where s.org_id=:o""", o=user.org_id), "Clinic settings are not set up")
     docs = q(db, """select u.id, u.full_name, u.phone, u.status, u.last_sign_in_at,
                        (select row_to_json(d) from (select id, platform, app_version, last_seen_at from core.device where user_id=u.id order by last_seen_at desc nulls last limit 1) d) device
                     from core.app_user u join core.user_role ur on ur.user_id=u.id join core.role r on r.id=ur.role_id

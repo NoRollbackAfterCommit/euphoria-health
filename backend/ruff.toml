@@ -1,0 +1,19 @@
+target-version = "py313"
+line-length = 170
+
+[lint]
+# pyflakes + import order + modern syntax + bugbear + simplifications. `ruff check .` must stay clean.
+select = ["E4", "E7", "E9", "F", "I", "UP", "B", "SIM", "PIE", "RUF100"]
+ignore = [
+  "B008",           # Depends(...) in argument defaults is the FastAPI idiom
+  "B905",           # zip() over lists we built to the same length
+  "E702", "E741",   # compact style used across modules (a; b) and `l` for a line
+  "SIM102", "SIM108",
+  "UP046", "UP047", # keep TypeVar generics readable for everyone
+]
+
+[lint.per-file-ignores]
+"seeds/*" = ["B007", "B023", "UP031"]  # sample-data builders: loop helpers called in place
+
+[lint.isort]
+known-first-party = ["app", "seeds"]

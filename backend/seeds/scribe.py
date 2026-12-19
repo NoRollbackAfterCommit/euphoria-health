@@ -6,13 +6,13 @@ Sample data only (Meghna Hospital, Kolkata). Doses stay as [DOSE]. Unclear words
 """
 import json
 import random
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from app.db import run, scalar
 
 IST = ZoneInfo("Asia/Kolkata")
-NOW = datetime.now(timezone.utc)
+NOW = datetime.now(UTC)
 TODAY0 = datetime.now(IST).replace(hour=0, minute=0, second=0, microsecond=0)
 
 

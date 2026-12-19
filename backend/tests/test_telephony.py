@@ -120,3 +120,70 @@ def test_asterisk_request_shape(monkeypatch):
     monkeypatch.setattr(httpx, "request", lambda *a, **k: httpx.Response(500, text="boom", request=httpx.Request("POST", "http://pbx")))
     with pytest.raises(tel.TelephonyError):
         a.hangup("att-1")
+
+
+class Speaking(tel.Simulated):
+    """Answers every question by voice only: a recording to fetch, no text (Asterisk RecordingFinished style)."""
+
+    def __init__(self):
+        super().__init__(seed="t", answer_rate=1)
+        self.prompts: list[tel.Prompt] = []
+
+    def prompt(self, attempt_id, p):
+        self.prompts.append(p)
+        return [{"event": "speech", "question_key": p.question_key, "recording_uri": f"https://rec.example/{attempt_id}_{p.question_key}.wav"}]
+
+    def fetch_recording(self, uri):
+        return b"RIFF-reply"
+
+
+def _speaking_call(client, monkeypatch, tmp_path) -> tuple[Speaking, dict, dict]:
+    from app.config import settings
+    monkeypatch.setattr(settings, "media_dir", str(tmp_path))
+    prov = Speaking()
+    monkeypatch.setattr(tel, "_provider", prov)
+    with engine.begin() as db:
+        c = _due_call(db)
+    out = client.post("/api/aftercare/calls/run-due", headers=login(client, HEAD),
+                      json={"call_ids": [str(c["id"])], "ignore_hours": True}).json()
+    with engine.begin() as db:
+        a = q1(db, "select transcript, is_unclear from aftercare.answer where scheduled_call_id=:c order by answered_at limit 1", c=c["id"])
+    return prov, out, a
+
+
+def test_call_engine_uses_local_tts_and_stt(client, monkeypatch, tmp_path):
+    from app.ai import engine as ai_engine
+    from app.config import settings
+
+    def handle(req: httpx.Request) -> httpx.Response:
+        if req.url.path.endswith("/v1/audio/transcriptions"):
+            return httpx.Response(200, json={"language": "en", "segments": [{"start": 0, "end": 1, "text": " yes "}]})
+        return httpx.Response(200, content=b"RIFF-question", headers={"content-type": "audio/wav"})
+    monkeypatch.setattr(ai_engine, "TRANSPORT", httpx.MockTransport(handle))
+    monkeypatch.setattr(settings, "tts_backend", "http")
+    monkeypatch.setattr(settings, "stt_backend", "whisper")
+    with engine.begin() as db:  # questions without a recorded voice file are voiced by local TTS
+        saved = q(db, "select id, audio_uri_bn, audio_uri_hi, audio_uri_en from aftercare.script_question")
+        run(db, "update aftercare.script_question set audio_uri_bn=null, audio_uri_hi=null, audio_uri_en=null")
+    try:
+        prov, out, a = _speaking_call(client, monkeypatch, tmp_path)
+    finally:
+        with engine.begin() as db:
+            for r in saved:
+                run(db, "update aftercare.script_question set audio_uri_bn=:audio_uri_bn, audio_uri_hi=:audio_uri_hi, audio_uri_en=:audio_uri_en where id=:id", **r)
+    assert out["calls"][0]["status"] == "reached"
+    synth = [p.audio_uri for p in prov.prompts if p.audio_uri and p.audio_uri.startswith("/api/aftercare/telephony/audio/")]
+    assert synth and len(synth) == len(prov.prompts)
+    uri = synth[0]
+    assert uri.endswith(".wav")
+    assert client.get(uri).content == b"RIFF-question"  # the provider fetches it without signing in
+    assert client.get("/api/aftercare/telephony/audio/not-a-hash.wav").status_code == 404
+    assert "(yes)" in a["transcript"] and not a["is_unclear"]  # the transcribed word matched an allowed answer
+
+
+def test_call_engine_falls_back_to_text_without_speech_engines(client, monkeypatch, tmp_path):
+    prov, out, a = _speaking_call(client, monkeypatch, tmp_path)  # stub TTS and STT (the default)
+    assert out["calls"][0]["status"] == "reached"
+    assert all(p.text for p in prov.prompts)
+    assert not any((p.audio_uri or "").startswith("/api/") for p in prov.prompts)  # recorded audio or text, nothing synthesised
+    assert a["transcript"] == "(no reply)" and a["is_unclear"]

@@ -10,7 +10,8 @@ import json
 import re
 from typing import Literal
 
-from pydantic import BaseModel, Field as F
+from pydantic import BaseModel
+from pydantic import Field as F
 
 from ..config import settings
 from ..db import run, scalar

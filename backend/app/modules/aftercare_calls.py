@@ -1,31 +1,35 @@
 """Aftercare call engine: places due check-in calls through app.telephony and turns replies into answers and tasks.
 
 Flow per scheduled call: inside calling hours (P10) -> new call_attempt -> provider.originate -> "answered" -> each question
-of the approved script version, in the patient's language (audio_uri, else app.ai TTS if present, else text) ->
-DTMF 1/2/3 or speech (app.ai STT if present) -> fixed matching -> record_answer (red-flag / routine / unclear tasks) ->
+of the approved script version, in the patient's language (audio_uri, else local TTS via app.ai.speech, else text) ->
+DTMF 1/2/3 or speech (the recording transcribed by local STT, app.ai.speech) -> fixed matching -> record_answer (red-flag / routine / unclear tasks) ->
 hang up -> "ended": reached, or retry after retry_wait_min, and after the last retry WhatsApp / a callback task plus
 "we missed your call" for the patient (app A06, where they can ask for a call back).
 The simulated provider answers synchronously; Asterisk and Exotel post their events to /telephony/webhook.
 """
 import asyncio
+import hashlib
 import hmac
-import importlib
 import logging
-from contextlib import asynccontextmanager
+import re
 from datetime import datetime, timedelta
-from functools import cache
+from pathlib import Path
 from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy.engine import Connection
 
 from .. import telephony as tel
+from ..ai import Ctx, speech
 from ..audit import audit
 from ..auth import CurrentUser, require
+from ..common import IST, add_task
+from ..config import settings
 from ..db import engine, get_db, q, q1, run, scalar
-from .aftercare import DAY_SKIP, IST, _lang_text, _questions, match_reply, record_answer
+from .aftercare import DAY_SKIP, _lang_text, _questions, match_reply, record_answer
 
 router = APIRouter(prefix="/aftercare", tags=["aftercare"])
 log = logging.getLogger("euphoria.calls")
@@ -45,29 +49,41 @@ def system(org) -> CurrentUser:
     return CurrentUser(None, org, "Call engine", "system", [], "en")
 
 
-@cache
-def _ai(name: str):
-    """app.ai.<module>.synthesize / transcribe, if another part of the suite provides them."""
-    for mod in ("app.ai", "app.ai.gateway", "app.ai.speech", "app.ai.tts", "app.ai.stt"):
+# ------------------------------------------------------------------ speech (app.ai.speech; the stub means "no audio / no transcript")
+
+AUDIO_DIR = "calls"  # under settings.media_dir
+AUDIO_NAME = re.compile(r"^[0-9a-f]{24}$")
+
+
+def _speak(text: str, lang: str, ctx: Ctx | None = None) -> str | None:
+    """Prompt audio the provider can play: synthesised once per (language, text), stored under media_dir and served at
+    /api/aftercare/telephony/audio/<name>.wav. None when TTS is the stub or fails: the prompt then goes out as text."""
+    name = hashlib.sha256(f"{lang}|{text}".encode()).hexdigest()[:24]
+    path = Path(settings.media_dir, AUDIO_DIR, f"{name}.wav")
+    if not path.is_file():
+        res = speech.synthesize(text, lang, ctx=ctx)
+        if res.stub or not res.value:
+            return None
         try:
-            f = getattr(importlib.import_module(mod), name, None)
-        except Exception:  # noqa: BLE001 - optional module
-            continue
-        if callable(f):
-            return f
-    return None
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(res.value)
+        except OSError as e:
+            log.warning("prompt audio not stored: %s", e)
+            return None
+    return f"{tel.cfg.telephony_media_url.rstrip('/')}/api/aftercare/telephony/audio/{name}.wav"
 
 
-def _try_ai(name: str, *args) -> str | None:
-    f = _ai(name)
-    if not f:
-        return None
+def _hear(prov: tel.Provider, uri: str, lang: str | None, ctx: Ctx | None = None) -> str | None:
+    """Text of a spoken reply: the provider's recording, transcribed locally. None if it cannot be fetched or STT is the stub."""
     try:
-        out = f(*args)
-        return out if isinstance(out, str) and out else None
-    except Exception as e:  # noqa: BLE001 - speech is optional; fall back to text prompts / no transcript
-        log.warning("app.ai.%s failed: %s", name, e)
+        audio = prov.fetch_recording(uri)
+    except tel.TelephonyError as e:
+        log.warning("recording %s not fetched: %s", uri, e)
         return None
+    if not audio:
+        return None
+    res = speech.transcribe(audio, lang, uri.rsplit("/", 1)[-1].rsplit(":", 1)[-1] or "reply.wav", ctx=ctx)
+    return None if res.stub else " ".join(s.text for s in res.value.segments).strip() or None
 
 
 # ------------------------------------------------------------------ script walk
@@ -98,10 +114,10 @@ def _choices(x: dict) -> list[dict]:
     return [{**a, "digit": str(i + 1)} for i, a in enumerate(ordered)]
 
 
-def _prompt(x: dict, lang: str) -> tel.Prompt:
+def _prompt(x: dict, lang: str, ctx: Ctx | None = None) -> tel.Prompt:
     choices = _choices(x)
     text = " ".join([_lang_text(x, lang)] + [PRESS.get(lang, PRESS["en"]).format(d=c["digit"], l=_lang_text(c, lang, "label")) for c in choices])
-    audio = x.get(f"audio_uri_{lang}") or _try_ai("synthesize", text, lang)
+    audio = x.get(f"audio_uri_{lang}") or _speak(text, lang, ctx)
     return tel.Prompt(x["key"], text, lang, audio, [{k: c[k] for k in ("digit", "key", "is_red_flag", "then_action")} for c in choices])
 
 
@@ -121,6 +137,7 @@ def handle(db, prov: tel.Provider, ev: dict) -> list[dict]:
     if not att or att["result"] is not None:
         return []  # unknown or already finished: callbacks are idempotent
     aid, kind = str(att["attempt_id"]), ev.get("event")
+    ctx = Ctx(db, att["org_id"], "aftercare", "aftercare.call_attempt", att["attempt_id"])
     if kind == "ended":
         finish(db, att, ev.get("result"), ev.get("duration_s"), ev.get("recording_uri"))
         return []
@@ -132,7 +149,7 @@ def handle(db, prov: tel.Provider, ev: dict) -> list[dict]:
             matched = next((c for c in choices if c["digit"] == str(ev.get("digit"))), None)
             heard = f"key {ev.get('digit')}"
         else:
-            heard = ev.get("text") or (_try_ai("transcribe", ev["recording_uri"], att["language"]) if ev.get("recording_uri") else None) or ""
+            heard = ev.get("text") or (_hear(prov, ev["recording_uri"], att["language"], ctx) if ev.get("recording_uri") else None) or ""
             matched = match_reply(choices, heard) if heard else None
         transcript = (f"{_lang_text(matched, att['language'], 'label')} || {matched['label_en']} ({heard})" if matched
                       else heard or "(no reply)")
@@ -141,7 +158,7 @@ def handle(db, prov: tel.Provider, ev: dict) -> list[dict]:
         x = _next_question(db, att, qs)
     elif kind != "answered":
         return []
-    return prov.prompt(aid, _prompt(x, att["language"])) if x else prov.hangup(aid)
+    return prov.prompt(aid, _prompt(x, att["language"], ctx)) if x else prov.hangup(aid)
 
 
 def pump(db, prov: tel.Provider, attempt_id: str, events: list[dict]) -> None:
@@ -190,10 +207,9 @@ def _missed(db, att: dict, status: str, s: dict) -> None:
                    values (:o,:p,'whatsapp',:t,:b,'aftercare.scheduled_call',:c,'queued')""", o=att["org_id"], p=att["patient_id"],
             t=f"{bn} · {en}", b=body, c=att["id"])
     elif s.get("after_last_try") == "task":
-        run(db, """insert into core.task (org_id, module, kind, title, detail, priority, patient_id, encounter_id, subject_table, subject_id,
-                   assigned_role_id, due_at) values (:o,'aftercare','routine',:t,'Call back by hand','normal',:p,:e,'aftercare.scheduled_call',:c,
-                   (select id from core.role where key='care_coordinator' and org_id is null limit 1), now() + interval '4 hours')""",
-            o=att["org_id"], t=f"Not reached after {att['attempts']} calls", p=att["patient_id"], e=att["encounter_id"], c=att["id"])
+        add_task(db, att["org_id"], "aftercare", "routine", f"Not reached after {att['attempts']} calls", detail="Call back by hand",
+                 patient_id=att["patient_id"], encounter_id=att["encounter_id"], subject_table="aftercare.scheduled_call",
+                 subject_id=att["id"], role="care_coordinator", due_in="4 hours")
 
 
 # ------------------------------------------------------------------ placing calls
@@ -223,7 +239,9 @@ def place(db, call_id, prov: tel.Provider | None = None) -> dict:
 
 def run_due(db, org, *, call_ids: list | None = None, ignore_hours: bool = False, prov: tel.Provider | None = None) -> dict:
     prov = prov or tel.provider()
-    for att in q(db, ATTEMPT_SQL + " where e.org_id=:o and a.result is null and a.started_at < :t", o=org, t=datetime.now(IST) - STALE):
+    stale = q(db, ATTEMPT_SQL + " where e.org_id=:o and a.result is null and a.started_at < :t for update of a skip locked",
+              o=org, t=datetime.now(IST) - STALE)
+    for att in stale:
         finish(db, att, "no_answer")  # the provider never reported back
     if not ignore_hours and not in_hours(_settings(db, org)):
         return {"provider": prov.name, "placed": 0, "calls": [], "skipped": "outside_calling_hours"}
@@ -231,7 +249,7 @@ def run_due(db, org, *, call_ids: list | None = None, ignore_hours: bool = False
                    where e.org_id=:o and e.status='active' and c.channel='call' and c.status in ('scheduled','retry') and c.due_at <= now()
                      and not exists (select 1 from aftercare.call_attempt a where a.scheduled_call_id=c.id and a.result is null)
                      and (cast(:ids as uuid[]) is null or c.id = any(cast(:ids as uuid[])))
-                   order by c.due_at limit 50""", o=org, ids=[str(i) for i in call_ids] if call_ids else None)
+                   order by c.due_at limit 50 for update of c skip locked""", o=org, ids=[str(i) for i in call_ids] if call_ids else None)
     calls = [place(db, r["id"], prov) for r in due]
     return {"provider": prov.name, "placed": len(calls), "calls": calls, "skipped": None}
 
@@ -297,36 +315,33 @@ def telephony_status(user: CurrentUser = Depends(require("aftercare", "view")), 
                        where e.org_id=:o and e.status='active' and c.channel='call'""", o=user.org_id)
     return {**tel.provider().status(), **counts, "in_calling_hours": in_hours(_settings(db, user.org_id)),
             "scheduler": tel.cfg.call_scheduler == "on", "webhook_secret_set": bool(tel.cfg.telephony_webhook_secret),
-            "speech": {"tts": _ai("synthesize") is not None, "stt": _ai("transcribe") is not None}}
+            "speech": {"tts": speech.tts.backend != "stub", "stt": speech.stt.backend != "stub"}}
 
 
-# ------------------------------------------------------------------ background scheduler (EH_CALL_SCHEDULER=on)
+@router.get("/telephony/audio/{name}.wav")
+def prompt_audio(name: str) -> FileResponse:
+    """Synthesised question audio for the telephony provider (no sign-in: the provider fetches it; names are content hashes)."""
+    path = Path(settings.media_dir, AUDIO_DIR, f"{name}.wav")
+    if not AUDIO_NAME.match(name) or not path.is_file():
+        raise HTTPException(404, "No such prompt")
+    return FileResponse(path, media_type="audio/wav")
 
-def run_all() -> None:
+
+# ------------------------------------------------------------------ scheduler tick (run by app.worker when EH_CALL_SCHEDULER=on)
+
+def run_all() -> int:
+    """Place due calls for every organisation, one transaction each. Calls are claimed with SKIP LOCKED (see run_due),
+    so several workers can tick at once. Returns the number of calls placed."""
     with engine.begin() as db:
         orgs = [r["org_id"] for r in q(db, "select org_id from aftercare.calling_setting")]
+    placed = 0
     for org in orgs:
         try:
             with engine.begin() as db:
                 out = run_due(db, org)
+            placed += out["placed"]
             if out["placed"]:
                 log.info("org %s: placed %s calls via %s", org, out["placed"], out["provider"])
-        except Exception:  # noqa: BLE001 - one org's failure must not stop the loop
-            log.exception("call scheduler failed for org %s", org)
-
-
-async def _loop() -> None:
-    while True:
-        await asyncio.to_thread(run_all)
-        await asyncio.sleep(60)
-
-
-@asynccontextmanager
-async def _scheduler(app):
-    task = asyncio.create_task(_loop()) if tel.cfg.call_scheduler.strip().lower() == "on" else None
-    yield
-    if task:
-        task.cancel()
-
-
-router.lifespan_context = _scheduler  # merged into the app's lifespan by include_router
+        except Exception:
+            log.exception("call scheduler failed for org %s", org)  # one org's failure must not stop the others
+    return placed

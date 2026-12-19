@@ -32,6 +32,7 @@ from sqlalchemy.engine import Connection
 from .. import sms
 from ..audit import audit
 from ..auth import CurrentUser, current_user, issue_token, load_user
+from ..common import or_404
 from ..config import settings
 from ..db import engine, get_db, q, q1, run, scalar
 
@@ -85,9 +86,7 @@ def organisations(db: Connection = Depends(get_db)):
 def request_code(body: CodeRequest):
     login = body.login.strip()
     with engine.begin() as db:
-        u = _find(db, login)
-        if not u:
-            raise HTTPException(404, "We could not find that phone or email. Ask your administrator to invite you.")
+        u = or_404(_find(db, login), "We could not find that phone or email. Ask your administrator to invite you.")
         run(db, "select id from core.app_user where id = :id for update", id=u["id"])  # one request per user at a time
         if settings.otp_rate_limited:
             recent = q1(db, """select count(*) filter (where created_at > now() - make_interval(secs => :rs)) as burst,
@@ -171,5 +170,7 @@ def me(user: CurrentUser = Depends(current_user), db: Connection = Depends(get_d
     org = q1(db, "select id, name, city from core.organisation where id = :id", id=user.org_id)
     return {"id": user.id, "full_name": user.full_name, "kind": user.kind, "roles": user.roles,
             "language": user.language, "organisation": org,
+            # product modules switched on for this installation (EH_MODULES); the web and phone apps hide the rest.
+            "modules": settings.enabled_modules,
             # module -> actions the user's roles allow ("view", "edit", "approve"); the web hides what is not allowed.
             "permissions": {m: sorted(a) for m, a in sorted(user.permissions.items())} if user.kind == "staff" else {}}

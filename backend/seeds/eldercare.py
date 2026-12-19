@@ -5,11 +5,11 @@ or not yet marked, sixty days of daily summaries and consent with pause history.
 """
 import json
 import random
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, time, timedelta, timezone
 
 from app.db import run, scalar
 
-NOW = datetime.now(timezone.utc)
+NOW = datetime.now(UTC)
 TODAY = NOW.date()
 
 ROOMS = [("Bedroom", "bedroom"), ("Bathroom", "bathroom"), ("Kitchen", "kitchen"), ("Living room", "living"), ("Front door", "entrance")]
@@ -35,7 +35,7 @@ def ins(db, sql, **p):
 
 
 def dt(d: date, hh: int, mm: int = 0) -> datetime:
-    return datetime.combine(d, time(hh, mm), tzinfo=timezone.utc)
+    return datetime.combine(d, time(hh, mm), tzinfo=UTC)
 
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -74,7 +74,7 @@ def past_alerts(arnd: random.Random, key: str) -> list[tuple]:
         vc = ("asked_for_help" if outcome == "real" and arnd.random() < 0.6 else "no_reply") if outcome == "real" else \
              arnd.choice(["replied_ok", "replied_ok", "no_reply"])
         answer_min = arnd.randint(2, 6) if outcome == "real" else arnd.randint(3, 25)
-        out.append((back, local.astimezone(timezone.utc), kind, outcome, vc, answer_min, answer_min + arnd.randint(15, 95)))
+        out.append((back, local.astimezone(UTC), kind, outcome, vc, answer_min, answer_min + arnd.randint(15, 95)))
     return out
 
 
@@ -185,7 +185,7 @@ def seed(db, ctx: dict) -> None:
             last_hour = NOW.hour if back == 0 else 23
             if state == "offline" and back == 0:
                 last_hour = max(0, NOW.hour - 3)
-            for hh in range(0, last_hour + 1):
+            for hh in range(last_hour + 1):
                 if state == "paused" and back == 0 and hh >= NOW.hour - 3:
                     break
                 if hh < 6 or hh >= 22:

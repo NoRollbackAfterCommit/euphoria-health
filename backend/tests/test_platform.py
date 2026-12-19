@@ -158,3 +158,29 @@ def test_connections(client, admin):
     client.patch(f"/api/platform/connections/{bad['id']}", headers=admin, json={"status": "failing"})
     new = client.post("/api/platform/connections", headers=admin, json={"name": "Radiology", "system_kind": "his", "method": "hl7", "config": {"direction": "in"}}).json()
     assert new["status"] == "off"
+
+
+def test_device_register_upsert_and_sign_out(client):
+    from app.db import engine, q1, scalar
+    fam = login(client, "9100000002")
+    body = {"platform": "android", "push_token": "fcm-test-token-1", "app_version": "1.4.0", "app_lock_enabled": True}
+    first = client.post("/api/platform/devices", headers=fam, json=body)
+    assert first.status_code == 200, first.text
+    did = first.json()["id"]
+    again = client.post("/api/platform/devices", headers=fam, json={**body, "app_version": "1.4.1", "app_lock_enabled": False}).json()
+    assert again["id"] == did  # one row per user + platform + token
+    with engine.begin() as db:
+        d = q1(db, "select app_version, app_lock_enabled, push_token from core.device where id=:d", d=did)
+        assert d == {"app_version": "1.4.1", "app_lock_enabled": False, "push_token": "fcm-test-token-1"}
+        assert scalar(db, "select count(*) from core.audit_log where subject_id=:d and action like 'device.%'", d=did) == 2
+    # the same token signed in by someone else moves to them; the first user's row loses it
+    pat = login(client, "9100000001")
+    other = client.post("/api/platform/devices", headers=pat, json=body).json()["id"]
+    assert other != did
+    with engine.begin() as db:
+        assert scalar(db, "select push_token from core.device where id=:d", d=did) is None
+    assert client.post("/api/platform/devices", headers=pat, json={"platform": "desktop"}).status_code == 422
+    assert client.delete(f"/api/platform/devices/{other}", headers=fam).status_code == 404  # own devices only
+    assert client.delete(f"/api/platform/devices/{other}", headers=pat).json() == {"id": other, "removed": True}
+    with engine.begin() as db:
+        assert scalar(db, "select count(*) from core.device where id=:d", d=other) == 0

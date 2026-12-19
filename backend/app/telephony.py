@@ -41,6 +41,9 @@ class TelephonySettings(BaseSettings):
     exotel_caller_id: str = ""  # ExoPhone
     exotel_flow_id: str = ""  # flow (app) with the check-in questions and a Passthru to our webhook
     exotel_status_callback: str = ""  # public URL of /api/aftercare/telephony/webhook
+    # Public base URL of this API (e.g. https://api.example.org), from which the provider fetches synthesised prompts
+    # (GET /api/aftercare/telephony/audio/<name>.wav). Empty: prompts are sent as that path alone.
+    telephony_media_url: str = ""
 
 
 cfg = TelephonySettings()
@@ -62,6 +65,17 @@ def http(method: str, url: str, **kw) -> dict:
         return r.json()
     except ValueError:
         return {}
+
+
+def fetch(url: str, **kw) -> bytes:
+    """Download a file (a call recording) from the provider; TelephonyError on failure."""
+    try:
+        r = httpx.get(url, timeout=cfg.telephony_timeout_seconds, follow_redirects=True, **kw)
+    except httpx.HTTPError as e:
+        raise TelephonyError(f"{httpx.URL(url).host} unreachable: {type(e).__name__}") from None
+    if r.status_code >= 400:
+        raise TelephonyError(f"{httpx.URL(url).host} refused ({r.status_code})")
+    return r.content
 
 
 def dial_number(phone: str, country: str = "91") -> str:
@@ -97,6 +111,10 @@ class Provider:
 
     def missing(self) -> list[str]:
         return []
+
+    def fetch_recording(self, uri: str) -> bytes | None:
+        """Audio bytes of a reply recording named by a "speech" event, or None when this provider cannot fetch it."""
+        return fetch(uri) if uri.startswith(("http://", "https://")) else None
 
     def status(self) -> dict:
         miss = self.missing()
@@ -169,6 +187,12 @@ class Asterisk(Provider):
     def hangup(self, attempt_id):
         self._ari("DELETE", f"/channels/{attempt_id}")
         return []
+
+    def fetch_recording(self, uri):
+        if uri.startswith("recording:"):
+            return fetch(f"{cfg.asterisk_url.rstrip('/')}/ari/recordings/stored/{uri.removeprefix('recording:')}/file",
+                         auth=(cfg.asterisk_user, cfg.asterisk_password))
+        return super().fetch_recording(uri)
 
     def normalize(self, payload):
         kind, ch = payload.get("type"), (payload.get("channel") or {}).get("id")

@@ -16,7 +16,17 @@ services:
     depends_on:
       db: { condition: service_healthy }
     command: sh -c "python -m seeds.run && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    volumes: ["media:/srv/backend/var/media"]
     ports: ["8000:8000"]
+  # Background jobs (app/worker.py): outbox, and aftercare calls when EH_CALL_SCHEDULER=on. Safe to scale (SKIP LOCKED).
+  worker:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    environment:
+      EH_DATABASE_URL: postgresql+psycopg://postgres@db:5432/euphoria
+      EH_CALL_SCHEDULER: ${EH_CALL_SCHEDULER:-off}
+    depends_on: [api]  # the api loads the schema and sample data first
+    command: python -m app.worker
+    volumes: ["media:/srv/backend/var/media"]  # prompt audio written here is served by the api
   web:
     build: ./web
     ports: ["5173:80"]
@@ -50,6 +60,7 @@ services:
     ports: ["5002:5002"]
 
 volumes:
+  media:
   ollama:
   whisper:
   tts:

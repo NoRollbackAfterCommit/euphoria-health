@@ -1,24 +1,24 @@
 """Platform shell: suite home, the cross-module work queue (My tasks), alerts, personal settings,
 and the phone homes for staff and family. Administration lives in platform_admin.py.
 """
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
 from sqlalchemy.engine import Connection
 
 from ..audit import audit
 from ..auth import CurrentUser, check, current_user, staff_only
+from ..common import IST, add_task, age, close_tasks, now, or_404, record_approval, require_link
+from ..config import settings
 from ..db import get_db, q, q1, run, scalar
 
 router = APIRouter(prefix="/platform", tags=["platform"])
 
-MODULES = ["reports", "claims", "aftercare", "scribe", "infection", "physio", "eldercare"]
 MODULE_NAMES = {"platform": "Platform", "reports": "Lab Reports", "claims": "Claims", "aftercare": "Aftercare", "scribe": "Scribe",
                 "infection": "Infection Watch", "physio": "Physio", "eldercare": "Elder Care"}
-IST = timezone(timedelta(hours=5, minutes=30))
 
 # Next step label per task kind (the button on the queue row).
 NEXT_STEP = {"review_result": "Review result", "call_back": "Call back", "approve_claim": "Open file", "sign_note": "Check and sign",
@@ -49,13 +49,6 @@ def fmt_wait(minutes: float) -> str:
     if m < 24 * 60:
         return f"{m // 60} h"
     return f"{m // (24 * 60)} d"
-
-
-def age(dob) -> int | None:
-    if not dob:
-        return None
-    today = datetime.now(IST).date()
-    return today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
 
 
 TASK_SELECT = """
@@ -153,16 +146,17 @@ def home(user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_d
                max(extract(epoch from now() - t.created_at) / 60) as oldest_minutes
         from core.task t where t.org_id=:org and t.status in ('open','in_progress') and {visible_clause(user)} group by t.module""",
         org=user.org_id, uid=user.id)}
-    spark: dict[str, list[int]] = {m: [] for m in MODULES}
+    mods = settings.enabled_modules
+    spark: dict[str, list[int]] = {m: [] for m in mods}
     by = {}
     for r in q(db, """select m.module, d::date as day,
                         (select count(*) from core.task t where t.org_id=:org and t.module=m.module and date_trunc('day', t.created_at)=d) as n
                       from generate_series(date_trunc('day', now()) - interval '6 day', date_trunc('day', now()), interval '1 day') d
-                      cross join unnest(cast(:mods as text[])) as m(module) order by d""", org=user.org_id, mods=MODULES):
+                      cross join unnest(cast(:mods as text[])) as m(module) order by d""", org=user.org_id, mods=mods):
         by.setdefault(r["module"], []).append(int(r["n"]))
     spark.update(by)
     modules = []
-    for m in MODULES:
+    for m in mods:
         if not user.can(m):
             continue  # only modules this person's roles may open
         pm = per_module.get(m, {})
@@ -187,7 +181,7 @@ def staff_home(tab: Literal["now", "later", "done"] = "now", user: CurrentUser =
     """Phone home (A01): tasks for this person now, later today, or done today."""
     if tab == "done":
         tasks = [t for t in list_tasks(db, user, status="done", limit=40)
-                 if t["closed_at"] and t["closed_at"] >= datetime.now(timezone.utc) - timedelta(hours=24)]
+                 if t["closed_at"] and t["closed_at"] >= now() - timedelta(hours=24)]
     else:
         all_open = list_tasks(db, user, limit=60)
         now_items = [t for t in all_open if t["priority"] in ("urgent", "high") or t["mine"]]
@@ -230,9 +224,7 @@ def tasks(filter: Literal["all", "mine", "role", "urgent"] = "all", module: str 
 
 
 def _get_task(db: Connection, user: CurrentUser, task_id: UUID) -> dict:
-    r = q1(db, f"{TASK_SELECT} where t.id = :id and t.org_id = :org", id=task_id, org=user.org_id)
-    if not r:
-        raise HTTPException(404, "Task not found")
+    r = or_404(q1(db, f"{TASK_SELECT} where t.id = :id and t.org_id = :org", id=task_id, org=user.org_id), "Task not found")
     if r["module"] != "platform" and r["assigned_to_user_id"] != user.id:
         check(user, r["module"], "view")
     return r
@@ -266,9 +258,8 @@ def task_detail(task_id: UUID, user: CurrentUser = Depends(staff_only), db: Conn
 @router.post("/tasks")
 def create_task(body: TaskIn, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     role_id = scalar(db, "select id from core.role where key = :k", k=body.role_key) if body.role_key else None
-    tid = scalar(db, """insert into core.task (org_id, module, kind, title, detail, priority, patient_id, assigned_to_user_id, assigned_role_id, due_at)
-                        values (:org,:m,:k,:t,:d,:p,:pt,:u,:r,:due) returning id""", org=user.org_id, m=body.module, k=body.kind, t=body.title,
-                 d=body.detail, p=body.priority, pt=body.patient_id, u=body.assigned_to_user_id, r=role_id, due=body.due_at)
+    tid = add_task(db, user.org_id, body.module, body.kind, body.title, detail=body.detail, priority=body.priority, patient_id=body.patient_id,
+                   assigned_to_user_id=body.assigned_to_user_id, role_id=role_id, due_at=body.due_at)
     audit(db, user, "platform", "task.create", "core.task", tid, after=body.model_dump())
     return task_detail(tid, user, db)
 
@@ -295,11 +286,9 @@ def _decide(db: Connection, user: CurrentUser, task_id: UUID, decision: str, rea
     if t["status"] in ("done", "dismissed"):
         raise HTTPException(409, "This task is already closed")
     status, outcome = ("done", "approved") if decision == "approved" else ("dismissed", "sent_back")
-    run(db, """update core.task set status=:s, outcome=:o, closed_at=now(), closed_by_user_id=:u, updated_at=now() where id=:id""",
-        s=status, o=outcome, u=user.id, id=task_id)
+    close_tasks(db, user, "id=:id", status=status, outcome=outcome, id=task_id)
     role = next((r.replace("_", " ").capitalize() for r in user.roles), None)
-    run(db, """insert into core.approval (org_id, module, subject_table, subject_id, decision, reason, decided_by_user_id, decided_as_role)
-               values (:org,:m,'core.task',:s,:d,:r,:u,:role)""", org=user.org_id, m=t["module"], s=task_id, d=decision, r=reason, u=user.id, role=role)
+    record_approval(db, user, t["module"], "core.task", task_id, decision, reason=reason, role=role)
     audit(db, user, t["module"], f"task.{'approve' if decision == 'approved' else 'send_back'}", "core.task", task_id,
           before={"status": t["status"]}, after={"status": status, "outcome": outcome, "reason": reason})
     return {"id": task_id, "status": status, "outcome": outcome}
@@ -320,8 +309,7 @@ def send_back_task(task_id: UUID, body: Decision, user: CurrentUser = Depends(st
 @router.post("/tasks/{task_id}/close")
 def close_task(task_id: UUID, body: Decision = Decision(), user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     t = _get_task(db, user, task_id)
-    run(db, "update core.task set status='done', outcome=coalesce(:o,'done'), closed_at=now(), closed_by_user_id=:u, updated_at=now() where id=:id",
-        o=body.reason, u=user.id, id=task_id)
+    close_tasks(db, user, "id=:id", outcome=body.reason or "done", id=task_id)
     audit(db, user, t["module"], "task.close", "core.task", task_id, before={"status": t["status"]}, after={"status": "done", "outcome": body.reason})
     return {"id": task_id, "status": "done"}
 
@@ -355,9 +343,8 @@ def alerts(filter: Literal["all", "unread", "urgent"] = "all", user: CurrentUser
 
 @router.post("/alerts/{alert_id}/read")
 def read_alert(alert_id: UUID, user: CurrentUser = Depends(current_user), db: Connection = Depends(get_db)):
-    n = run(db, "update core.notification set read_at = coalesce(read_at, now()), status='read' where id=:id and user_id=:u", id=alert_id, u=user.id)
-    if not n:
-        raise HTTPException(404, "Alert not found")
+    or_404(run(db, "update core.notification set read_at = coalesce(read_at, now()), status='read' where id=:id and user_id=:u", id=alert_id, u=user.id),
+           "Alert not found")
     return {"id": alert_id, "read": True}
 
 
@@ -391,6 +378,46 @@ def _settings(db: Connection, user: CurrentUser, platform: str) -> dict:
             "consents": consents}
 
 
+class DeviceIn(BaseModel):
+    platform: Literal["android", "ios", "web"]
+    push_token: str | None = Field(default=None, max_length=4096)
+    app_version: str | None = Field(default=None, max_length=40)
+    app_lock_enabled: bool = False
+
+
+@router.post("/devices")
+def register_device(body: DeviceIn, user: CurrentUser = Depends(current_user), db: Connection = Depends(get_db)):
+    """Phone app after sign-in (and when the FCM token or app lock changes): one core.device row per user, platform and token."""
+    token = body.push_token or None
+    if token:  # a token belongs to one signed-in person: a phone handed over stops getting the previous user's pushes
+        run(db, "update core.device set push_token=null where push_token=:t and user_id is distinct from :u", t=token, u=user.id)
+    did = scalar(db, """update core.device set app_version=coalesce(:v, app_version), app_lock_enabled=:l, last_seen_at=now()
+                        where id = (select id from core.device where user_id=:u and platform=:p and push_token is not distinct from :t
+                                    order by last_seen_at desc nulls last limit 1) returning id""",
+                 v=body.app_version, l=body.app_lock_enabled, u=user.id, p=body.platform, t=token)
+    created = did is None
+    if created:
+        did = scalar(db, """insert into core.device (org_id, user_id, platform, push_token, app_version, app_lock_enabled, last_seen_at)
+                            values (:o,:u,:p,:t,:v,:l,now()) returning id""",
+                     o=user.org_id, u=user.id, p=body.platform, t=token, v=body.app_version, l=body.app_lock_enabled)
+    audit(db, user, "platform", "device.register" if created else "device.update", "core.device", did,
+          after={"platform": body.platform, "app_version": body.app_version, "app_lock_enabled": body.app_lock_enabled, "push": bool(token)})
+    return {"id": did}
+
+
+@router.delete("/devices/{device_id}")
+def remove_device(device_id: UUID, user: CurrentUser = Depends(current_user), db: Connection = Depends(get_db)):
+    """Sign-out: forget this phone's push token. Own devices only. A device that recorded consultations or sessions is kept
+    (their history points at it) with its token cleared."""
+    or_404(scalar(db, "select 1 from core.device where id=:d and user_id=:u", d=device_id, u=user.id), "Device not found")
+    gone = run(db, """delete from core.device d where d.id=:d and not exists (select 1 from scribe.consultation c where c.device_id=d.id)
+                      and not exists (select 1 from physio.session s where s.device_id=d.id)""", d=device_id)
+    if not gone:
+        run(db, "update core.device set push_token=null where id=:d", d=device_id)
+    audit(db, user, "platform", "device.remove", "core.device", device_id, after={"deleted": bool(gone)})
+    return {"id": device_id, "removed": True}
+
+
 @router.get("/me/settings")
 def get_settings(platform: Literal["android", "ios", "web"] = "android", user: CurrentUser = Depends(current_user), db: Connection = Depends(get_db)):
     return _settings(db, user, platform)
@@ -419,16 +446,14 @@ def _try(db: Connection, sql: str, **p):
     try:
         with db.begin_nested():
             return q(db, sql, **p)
-    except Exception:  # noqa: BLE001
+    except Exception:
         return []
 
 
 @router.get("/family-home")
 def family_home(patient_id: UUID | None = None, user: CurrentUser = Depends(current_user), db: Connection = Depends(get_db)):
-    linked = q(db, """select p.id, p.full_name, p.date_of_birth, p.phone, l.relation from core.patient_app_link l
-                      join core.patient p on p.id = l.patient_id where l.user_id = :u order by l.relation desc, p.full_name""", u=user.id)
-    if not linked:
-        raise HTTPException(404, "No linked person yet")
+    linked = or_404(q(db, """select p.id, p.full_name, p.date_of_birth, p.phone, l.relation from core.patient_app_link l
+                      join core.patient p on p.id = l.patient_id where l.user_id = :u order by l.relation desc, p.full_name""", u=user.id), "No linked person yet")
     person = next((p for p in linked if p["id"] == patient_id), None) or next((p for p in linked if p["relation"] == "family"), linked[0])
     pid = person["id"]
     home_alert = _try(db, """select a.id, a.kind, a.raised_at, a.status from eldercare.alert a join eldercare.home h on h.id = a.home_id
@@ -460,9 +485,7 @@ class AllFine(BaseModel):
 
 @router.post("/family-home/all-fine")
 def all_fine(body: AllFine, user: CurrentUser = Depends(current_user), db: Connection = Depends(get_db)):
-    ok = scalar(db, "select 1 from core.patient_app_link where user_id=:u and patient_id=:p", u=user.id, p=body.patient_id)
-    if not ok:
-        raise HTTPException(403, "This person is not linked to you")
+    require_link(db, user, body.patient_id, staff_ok=False)
     if body.alert_id:
         _try(db, """update eldercare.alert set status='acknowledged' where id=:id and status='open'
                     and home_id in (select id from eldercare.home where resident_patient_id = :p) returning id""", id=body.alert_id, p=body.patient_id)

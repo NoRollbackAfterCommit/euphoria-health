@@ -5,11 +5,11 @@ Fills ctx with ids other seeds use:
   ctx["users"][key], ctx["patients"] (list of ids, index 0..), ctx["encounters"] (list)
 Every staff member signs in with their phone and the development code 123456.
 """
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
-from app.db import scalar, run
+from app.db import run, scalar
 
-NOW = datetime.now(timezone.utc)
+NOW = datetime.now(UTC)
 
 ROLES = [
     ("operations_lead", "Operations lead"), ("it_admin", "IT administrator"), ("privacy_officer", "Privacy officer"),

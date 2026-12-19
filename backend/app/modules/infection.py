@@ -5,7 +5,7 @@ Fixed rules flag; a person decides. Every decision writes core.approval and the 
 """
 import json
 import uuid
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -13,7 +13,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy.engine import Connection
 
 from ..audit import audit
-from ..auth import CurrentUser, staff_only, module_access, require
+from ..auth import CurrentUser, module_access, require, staff_only
+from ..common import age, close_tasks, minutes_since, now, or_404, record_approval, week_start
 from ..db import get_db, q, q1, run, scalar
 
 router = APIRouter(prefix="/infection", tags=["Infection Watch"], dependencies=[Depends(module_access("infection"))])
@@ -38,22 +39,6 @@ DISMISS_REASONS = [
 ]
 
 
-def _org(user: CurrentUser) -> str:
-    return str(user.org_id)
-
-
-def _approval(db, user: CurrentUser, table: str, sid, decision: str, reason: str | None = None, role: str | None = None):
-    run(db, """insert into core.approval (org_id, module, subject_table, subject_id, decision, reason, decided_by_user_id, decided_as_role)
-               values (:o,:m,:t,:s,:d,:r,:u,:role)""", o=user.org_id, m=MODULE, t=table, s=sid, d=decision, r=reason, u=user.id,
-        role=role or (user.roles[0] if user.roles else None))
-
-
-def _minutes_since(ts) -> int | None:
-    if not ts:
-        return None
-    return int((datetime.now(timezone.utc) - ts).total_seconds() // 60)
-
-
 def _last_import(db, org) -> dict:
     rows = q(db, """select c.id, c.name, c.config->>'feed' feed, c.status, c.last_error,
                            (select r.status from core.connection_run r where r.connection_id=c.id order by r.started_at desc limit 1) last_status,
@@ -68,7 +53,7 @@ def _last_import(db, org) -> dict:
 
 @router.get("/overview")
 def overview(user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    org = _org(user)
+    org = str(user.org_id)
     wards = q(db, """select w.id, w.code, w.name, w.beds, coalesce(s.state,'routine') state, s.note
                      from core.ward w left join infection.ward_state s on s.ward_id=w.id and s.as_of=current_date
                      where w.org_id=:o order by w.code""", o=org)
@@ -109,7 +94,7 @@ def overview(user: CurrentUser = Depends(staff_only), db: Connection = Depends(g
         urgent["beds"] = [r["bed"] for r in q(db, """select distinct pm.bed from infection.cluster_isolate ci join infection.isolate i on i.id=ci.isolate_id
                     join infection.culture cu on cu.id=i.culture_id join infection.patient_movement pm on pm.patient_id=cu.patient_id and pm.ward_id=cu.ward_id
                     where ci.cluster_id=:c order by pm.bed""", c=urgent["id"])]
-        urgent["waiting_minutes"] = _minutes_since(urgent["detected_at"])
+        urgent["waiting_minutes"] = minutes_since(urgent["detected_at"])
     dai = scalar(db, "select count(*) from infection.dai_candidate where org_id=:o and status='candidate'", o=org)
     rep = q1(db, "select id, month, status, body from infection.committee_report where org_id=:o order by month desc limit 1", o=org)
     report = None
@@ -125,10 +110,8 @@ def overview(user: CurrentUser = Depends(staff_only), db: Connection = Depends(g
 
 @router.get("/wards/{ward_id}")
 def ward_detail(ward_id: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    w = q1(db, """select w.id, w.code, w.name, w.beds, coalesce(s.state,'routine') state, s.note from core.ward w
-                  left join infection.ward_state s on s.ward_id=w.id and s.as_of=current_date where w.id=:w and w.org_id=:o""", w=ward_id, o=_org(user))
-    if not w:
-        raise HTTPException(404, "Ward not found")
+    w = or_404(q1(db, """select w.id, w.code, w.name, w.beds, coalesce(s.state,'routine') state, s.note from core.ward w
+                  left join infection.ward_state s on s.ward_id=w.id and s.as_of=current_date where w.id=:w and w.org_id=:o""", w=ward_id, o=str(user.org_id)), "Ward not found")
     cultures = q(db, """select c.id, p.full_name patient, c.sample_type, c.collected_at, o.name organism, i.resistance_pattern
                         from infection.culture c join core.patient p on p.id=c.patient_id left join infection.isolate i on i.culture_id=c.id
                         left join infection.organism o on o.id=i.organism_id where c.ward_id=:w and c.collected_at > now() - interval '30 days'
@@ -140,13 +123,11 @@ def ward_detail(ward_id: uuid.UUID, user: CurrentUser = Depends(staff_only), db:
 # ============================================================================ Clusters (P02, A02–A05)
 
 def _cluster(db, org, cid) -> dict:
-    c = q1(db, """select c.*, w.name ward, w.code ward_code, o.name organism, o.code organism_code, u.full_name reviewed_by,
+    c = or_404(q1(db, """select c.*, w.name ward, w.code ward_code, o.name organism, o.code organism_code, u.full_name reviewed_by,
                          rv.version_no rule_version
                   from infection.cluster c join core.ward w on w.id=c.ward_id join infection.organism o on o.id=c.organism_id
                   left join core.app_user u on u.id=c.reviewed_by_user_id left join core.rule_pack_version rv on rv.id=c.rule_pack_version_id
-                  where c.id=:c and c.org_id=:o""", c=cid, o=org)
-    if not c:
-        raise HTTPException(404, "Cluster not found")
+                  where c.id=:c and c.org_id=:o""", c=cid, o=org), "Cluster not found")
     return c
 
 
@@ -154,12 +135,12 @@ def _cluster(db, org, cid) -> dict:
 def clusters(status: str | None = None, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     return q(db, """select c.id, c.status, c.isolate_count, c.detected_at, c.reviewed_at, w.name ward, o.name organism
                     from infection.cluster c join core.ward w on w.id=c.ward_id join infection.organism o on o.id=c.organism_id
-                    where c.org_id=:o and (cast(:s as text) is null or c.status=:s) order by c.detected_at desc""", o=_org(user), s=status)
+                    where c.org_id=:o and (cast(:s as text) is null or c.status=:s) order by c.detected_at desc""", o=str(user.org_id), s=status)
 
 
 @router.get("/clusters/{cid}")
 def cluster_detail(cid: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    org = _org(user)
+    org = str(user.org_id)
     c = _cluster(db, org, cid)
     pts = q(db, """select cu.id culture_id, i.id isolate_id, p.full_name name, p.date_of_birth, cu.sample_type sample, cu.collected_at, cu.lab_no,
                           pm.bed, pm.moved_in_at admitted_at
@@ -170,7 +151,7 @@ def cluster_detail(cid: uuid.UUID, user: CurrentUser = Depends(staff_only), db: 
                    where ci.cluster_id=:c order by cu.collected_at""", c=cid)
     today = date.today()
     for p in pts:
-        p["age"] = (today - p["date_of_birth"]).days // 365 if p["date_of_birth"] else None
+        p["age"] = age(p["date_of_birth"])
         p["day_of_stay"] = (p["collected_at"].date() - p["admitted_at"].date()).days + 1 if p["admitted_at"] else None
         p["source"] = f"Lab report, {p['collected_at']:%d %b}"
     iso_ids = [p["isolate_id"] for p in pts]
@@ -196,7 +177,7 @@ def cluster_detail(cid: uuid.UUID, user: CurrentUser = Depends(staff_only), db: 
                       where cu.ward_id=:w and i.organism_id=:org and cu.collected_at > now() - interval '12 weeks' group by 1 order by 1""",
                w=c["ward_id"], org=c["organism_id"])
     wk_map = {r["wk"]: r["n"] for r in weekly}
-    monday = today - timedelta(days=today.weekday())
+    monday = week_start(today)
     weeks = [{"week": (monday - timedelta(weeks=11 - i)).isoformat(), "count": wk_map.get(monday - timedelta(weeks=11 - i), 0)} for i in range(12)]
     checks = [
         {"key": "organism", "label": "Same organism", "detail": f"{c['organism']} in all {len(pts)} cultures", "source": "Lab reports", "ok": True},
@@ -211,7 +192,7 @@ def cluster_detail(cid: uuid.UUID, user: CurrentUser = Depends(staff_only), db: 
         p.pop("date_of_birth", None)
     return {"id": c["id"], "status": c["status"], "ward": c["ward"], "ward_id": c["ward_id"], "ward_code": c["ward_code"], "organism": c["organism"],
             "resistance_pattern": c["resistance_pattern"], "isolate_count": c["isolate_count"], "first_isolate_at": first, "last_isolate_at": last,
-            "window_days": window_days, "detected_at": c["detected_at"], "waiting_minutes": _minutes_since(c["detected_at"]) if c["status"] == "possible" else None,
+            "window_days": window_days, "detected_at": c["detected_at"], "waiting_minutes": minutes_since(c["detected_at"]) if c["status"] == "possible" else None,
             "reviewed_by": c["reviewed_by"], "reviewed_at": c["reviewed_at"], "review_reason": c["review_reason"],
             "patients": pts, "pattern": pattern, "timeline": timeline, "weekly": weeks, "checks": checks, "approval": approval,
             "decide_as": {"name": user.full_name, "role": "Infection control nurse"}}
@@ -230,7 +211,7 @@ class Decision(BaseModel):
 
 @router.post("/clusters/{cid}/decision", dependencies=[Depends(require("infection", "approve"))])
 def decide_cluster(cid: uuid.UUID, body: Decision, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    org = _org(user)
+    org = str(user.org_id)
     c = _cluster(db, org, cid)
     if c["status"] != "possible":
         raise HTTPException(409, f"Already {c['status']}")
@@ -242,10 +223,9 @@ def decide_cluster(cid: uuid.UUID, body: Decision, user: CurrentUser = Depends(s
     status = "confirmed" if body.decision == "confirm" else "dismissed"
     run(db, """update infection.cluster set status=:s, reviewed_by_user_id=:u, reviewed_at=now(), review_reason=:r, updated_at=now() where id=:c""",
         s=status, u=user.id, r=reason, c=cid)
-    _approval(db, user, "infection.cluster", cid, "approved" if status == "confirmed" else "dismissed", reason, "infection_nurse")
+    record_approval(db, user, MODULE, "infection.cluster", cid, "approved" if status == "confirmed" else "dismissed", reason, "infection_nurse")
     if c["task_id"]:
-        run(db, "update core.task set status='done', closed_at=now(), closed_by_user_id=:u, outcome=:o, updated_at=now() where id=:t",
-            u=user.id, o=f"Cluster {status}", t=c["task_id"])
+        close_tasks(db, user, "id=:t", outcome=f"Cluster {status}", t=c["task_id"])
     if status == "confirmed":
         run(db, "update infection.ward_state set state='review_required', note='Cluster confirmed' where ward_id=:w and as_of=current_date", w=c["ward_id"])
     audit(db, user, MODULE, f"cluster_{status}", "infection.cluster", cid, before={"status": "possible"}, after={"status": status, "reason": reason})
@@ -254,7 +234,7 @@ def decide_cluster(cid: uuid.UUID, body: Decision, user: CurrentUser = Depends(s
 
 @router.get("/clusters/{cid}/checklist")
 def get_checklist(cid: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    c = _cluster(db, _org(user), cid)
+    c = _cluster(db, str(user.org_id), cid)
     cl = q1(db, "select id, items, done_at from infection.round_checklist where cluster_id=:c order by created_at desc limit 1", c=cid)
     if not cl:
         return {"id": None, "ward": c["ward"], "items": [], "note": None, "done_at": None, "done_count": 0, "total": 0}
@@ -273,7 +253,7 @@ class ChecklistIn(BaseModel):
 
 @router.put("/clusters/{cid}/checklist")
 def put_checklist(cid: uuid.UUID, body: ChecklistIn, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    c = _cluster(db, _org(user), cid)
+    c = _cluster(db, str(user.org_id), cid)
     items = [{"key": i.get("key"), "label": i.get("label"), "done": bool(i.get("done"))} for i in body.items if i.get("key") != "_note"]
     if body.note:
         items.append({"key": "_note", "note": body.note})
@@ -291,11 +271,11 @@ def put_checklist(cid: uuid.UUID, body: ChecklistIn, user: CurrentUser = Depends
 
 @router.get("/clusters/{cid}/message")
 def team_message(cid: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    c = _cluster(db, _org(user), cid)
+    c = _cluster(db, str(user.org_id), cid)
     micro = q1(db, """select u.id, u.full_name from core.app_user u join core.user_role ur on ur.user_id=u.id join core.role r on r.id=ur.role_id
-                      where u.org_id=:o and r.key='microbiologist' and u.full_name not like 'Demo%' limit 1""", o=_org(user))
+                      where u.org_id=:o and r.key='microbiologist' and u.full_name not like 'Demo%' limit 1""", o=str(user.org_id))
     head = q1(db, """select u.id, u.full_name from core.app_user u join core.user_role ur on ur.user_id=u.id join core.role r on r.id=ur.role_id
-                     where u.org_id=:o and r.key='nursing_head' and u.full_name not like 'Demo%' limit 1""", o=_org(user))
+                     where u.org_id=:o and r.key='nursing_head' and u.full_name not like 'Demo%' limit 1""", o=str(user.org_id))
     when = c["reviewed_at"].strftime("%H:%M") if c["reviewed_at"] else "—"
     body = (f"Cluster confirmed in {c['ward']}: {c['isolate_count']} {c['organism']} isolates with the same resistance pattern "
             f"({c['first_isolate_at']:%d %b} to {c['last_isolate_at']:%d %b}). Contact precautions and the ward round checklist are in place. "
@@ -319,26 +299,26 @@ def notify_team(cid: uuid.UUID, body: NotifyIn, user: CurrentUser = Depends(staf
         run(db, """insert into core.notification (org_id, user_id, channel, title, body, subject_table, subject_id, status, sent_at)
                    values (:o,:u,'in_app','Cluster confirmed',:b,'infection.cluster',:c,'sent',now())""", o=user.org_id, u=r["id"], b=text, c=cid)
     audit(db, user, MODULE, "team_told", "infection.cluster", cid, after={"recipients": [r["name"] for r in msg["recipients"]]})
-    return {"sent_to": [r["name"] for r in msg["recipients"]], "sent_at": datetime.now(timezone.utc)}
+    return {"sent_to": [r["name"] for r in msg["recipients"]], "sent_at": now()}
 
 
 # ============================================================================ Phone alerts (A01, A06)
 
 @router.get("/alerts")
 def alerts(tab: Literal["to_review", "decided"] = "to_review", user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    org = _org(user)
+    org = str(user.org_id)
     items = []
     if tab == "to_review":
         for c in q(db, """select c.id, w.name ward, o.name organism, c.isolate_count, c.detected_at from infection.cluster c
                           join core.ward w on w.id=c.ward_id join infection.organism o on o.id=c.organism_id
                           where c.org_id=:o and c.status='possible' order by c.detected_at""", o=org):
             items.append({"id": c["id"], "kind": "cluster", "state": "review_required", "title": f"Possible cluster in {c['ward']}",
-                          "ward": c["ward"], "organism": c["organism"], "count": c["isolate_count"], "waiting_minutes": _minutes_since(c["detected_at"])})
+                          "ward": c["ward"], "organism": c["organism"], "count": c["isolate_count"], "waiting_minutes": minutes_since(c["detected_at"])})
         d = q1(db, """select count(*) n, min(d.created_at) since, min(w.name) ward from infection.dai_candidate d join infection.device_use u on u.id=d.device_use_id
                       join core.ward w on w.id=u.ward_id where d.org_id=:o and d.status='candidate'""", o=org)
         if d and d["n"]:
             items.append({"id": None, "kind": "device", "state": "review_required", "title": f"{d['n']} device-associated candidates",
-                          "ward": d["ward"], "organism": None, "count": d["n"], "waiting_minutes": _minutes_since(d["since"])})
+                          "ward": d["ward"], "organism": None, "count": d["n"], "waiting_minutes": minutes_since(d["since"])})
         for w in q(db, """select w.name, s.note from infection.ward_state s join core.ward w on w.id=s.ward_id
                           where s.org_id=:o and s.as_of=current_date and s.state='watch' order by w.name limit 1""", o=org):
             items.append({"id": None, "kind": "watch", "state": "watch", "title": w["note"], "ward": w["name"], "organism": None, "count": None, "waiting_minutes": None})
@@ -353,7 +333,7 @@ def alerts(tab: Literal["to_review", "decided"] = "to_review", user: CurrentUser
 
 # ============================================================================ Line list (P03)
 
-def _line_rows(db, org, ward, organism, sample, flag, qtext, days):
+def _line_rows(db, org, ward, organism, sample, qtext, days):
     rows = q(db, """
         select cu.id, cu.collected_at, cu.lab_no, cu.sample_type sample, p.full_name patient, p.mrn, w.name ward, w.id ward_id,
                coalesce(pm.bed, '—') bed, o.name organism, o.id organism_id, o.is_watchlisted, i.resistance_pattern,
@@ -369,8 +349,6 @@ def _line_rows(db, org, ward, organism, sample, flag, qtext, days):
         order by cu.collected_at desc""", o=org, ward=ward, org2=organism, sample=sample, qt=qtext, days=days)
     for r in rows:
         r["flag"] = "possible_cluster" if r["in_cluster"] else "device_candidate" if r["device_candidate"] else "watch_organism" if r["is_watchlisted"] else "none"
-    if flag:
-        rows = [r for r in rows if r["flag"] == flag]
     return rows
 
 
@@ -378,13 +356,14 @@ def _line_rows(db, org, ward, organism, sample, flag, qtext, days):
 def line_list(ward: uuid.UUID | None = None, organism: uuid.UUID | None = None, sample: str | None = None, flag: str | None = None,
               search: str | None = None, days: int = 30, page: int = 1, size: int = 12,
               user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    org = _org(user)
-    rows = _line_rows(db, org, ward, organism, sample, flag, search, days)
+    org = str(user.org_id)
+    every = _line_rows(db, org, ward, organism, sample, search, days)
+    rows = [r for r in every if r["flag"] == flag] if flag else every
     total = len(rows)
     pages = max(1, -(-total // size))
     page = max(1, min(page, pages))
     flags = {k: 0 for k in ("possible_cluster", "device_candidate", "watch_organism", "none")}
-    for r in _line_rows(db, org, ward, organism, sample, None, search, days):
+    for r in every:
         flags[r["flag"]] += 1
     return {"rows": rows[(page - 1) * size: page * size], "total": total, "page": page, "pages": pages, "flag_counts": flags,
             "filters": {"wards": q(db, "select id, name from core.ward where org_id=:o order by name", o=org),
@@ -407,7 +386,7 @@ def _antibiogram_subject(org) -> uuid.UUID:
 @router.get("/antibiogram")
 def antibiogram(ward: uuid.UUID | None = None, sample: str | None = None, first_isolate: bool = True, months: int = 12,
                 user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    org = _org(user)
+    org = str(user.org_id)
     rows = q(db, """
         with iso as (
           select i.id, i.organism_id, cu.patient_id, cu.collected_at,
@@ -452,12 +431,11 @@ class ApproveIn(BaseModel):
 def antibiogram_decision(body: ApproveIn, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     if body.decision == "sent_back" and not body.reason:
         raise HTTPException(400, "Say why it is sent back")
-    sid = _antibiogram_subject(_org(user))
-    _approval(db, user, "infection.antibiogram", sid, body.decision, body.reason, "microbiologist")
+    sid = _antibiogram_subject(str(user.org_id))
+    record_approval(db, user, MODULE, "infection.antibiogram", sid, body.decision, body.reason, "microbiologist")
     if body.decision == "approved":
         _set_section(db, user, "antibiogram", "approved")
-        run(db, "update core.task set status='done', closed_at=now(), closed_by_user_id=:u where org_id=:o and module='infection' and kind='antibiogram_approval' and status='open'",
-            u=user.id, o=user.org_id)
+        close_tasks(db, user, "org_id=:o and module='infection' and kind='antibiogram_approval' and status='open'", o=user.org_id)
     audit(db, user, MODULE, f"antibiogram_{body.decision}", "infection.antibiogram", sid, after=body.model_dump())
     return {"status": body.decision}
 
@@ -467,7 +445,7 @@ def antibiogram_decision(body: ApproveIn, user: CurrentUser = Depends(staff_only
 @router.get("/trends")
 def trends(organism: uuid.UUID | None = None, antibiotic: uuid.UUID | None = None, ward: uuid.UUID | None = None,
            user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    org = _org(user)
+    org = str(user.org_id)
     if organism is None:
         organism = scalar(db, "select id from infection.organism where org_id=:o and code='KPN'", o=org)
     if antibiotic is None:
@@ -509,12 +487,10 @@ def trend_to_report(user: CurrentUser = Depends(staff_only), db: Connection = De
 
 @router.get("/antibiotic-use")
 def antibiotic_use(antibiotic: uuid.UUID | None = None, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    org = _org(user)
+    org = str(user.org_id)
     if antibiotic is None:
         antibiotic = scalar(db, "select id from infection.antibiotic where org_id=:o and code='MEM'", o=org)
-    ab = q1(db, "select id, name, ddd_grams from infection.antibiotic where id=:a and org_id=:o", a=antibiotic, o=org)
-    if not ab:
-        raise HTTPException(404, "Antibiotic not found")
+    ab = or_404(q1(db, "select id, name, ddd_grams from infection.antibiotic where id=:a and org_id=:o", a=antibiotic, o=org), "Antibiotic not found")
     rows = q(db, """
         with use as (select ward_id, date_trunc('month', issued_on)::date m, sum(quantity_grams) g from infection.antibiotic_issue
                      where org_id=:o and antibiotic_id=:a and issued_on > date_trunc('month', now()) - interval '6 months' group by 1,2)
@@ -546,7 +522,7 @@ def antibiotic_use(antibiotic: uuid.UUID | None = None, user: CurrentUser = Depe
 
 @router.get("/devices")
 def devices(status: Literal["waiting", "decided", "all"] = "all", user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    org = _org(user)
+    org = str(user.org_id)
     rows = q(db, """select d.id, d.status, d.evidence, d.decided_at, du.device_kind, du.inserted_at, du.removed_at, p.full_name patient, p.mrn,
                            w.name ward, cu.sample_type, cu.collected_at, o.name organism, df.title definition, df.key definition_key, df.version_no, u.full_name decided_by
                     from infection.dai_candidate d join infection.device_use du on du.id=d.device_use_id join core.patient p on p.id=du.patient_id
@@ -555,7 +531,7 @@ def devices(status: Literal["waiting", "decided", "all"] = "all", user: CurrentU
                     left join infection.definition df on df.id=d.definition_id left join core.app_user u on u.id=d.decided_by_user_id
                     where d.org_id=:o order by (d.status='candidate') desc, d.created_at""", o=org)
     for r in rows:
-        end = r["removed_at"] or datetime.now(timezone.utc)
+        end = r["removed_at"] or now()
         r["days_in_place"] = (end - r["inserted_at"]).days
     counts = {"waiting": sum(1 for r in rows if r["status"] == "candidate"), "decided": sum(1 for r in rows if r["status"] != "candidate")}
     if status == "waiting":
@@ -574,18 +550,15 @@ class DeviceDecision(BaseModel):
 
 @router.post("/devices/{did}/decision", dependencies=[Depends(require("infection", "approve"))])
 def device_decision(did: uuid.UUID, body: DeviceDecision, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    d = q1(db, "select id, status from infection.dai_candidate where id=:d and org_id=:o", d=did, o=_org(user))
-    if not d:
-        raise HTTPException(404, "Candidate not found")
+    d = or_404(q1(db, "select id, status from infection.dai_candidate where id=:d and org_id=:o", d=did, o=str(user.org_id)), "Candidate not found")
     if d["status"] != "candidate":
         raise HTTPException(409, "Already decided")
     run(db, "update infection.dai_candidate set status=:s, decided_by_user_id=:u, decided_at=now(), updated_at=now() where id=:d", s=body.status, u=user.id, d=did)
-    _approval(db, user, "infection.dai_candidate", did, "approved" if body.status == "meets_definition" else "dismissed", body.note, "infection_nurse")
+    record_approval(db, user, MODULE, "infection.dai_candidate", did, "approved" if body.status == "meets_definition" else "dismissed", body.note, "infection_nurse")
     audit(db, user, MODULE, f"device_{body.status}", "infection.dai_candidate", did, before={"status": "candidate"}, after=body.model_dump())
-    left = scalar(db, "select count(*) from infection.dai_candidate where org_id=:o and status='candidate'", o=_org(user))
+    left = scalar(db, "select count(*) from infection.dai_candidate where org_id=:o and status='candidate'", o=str(user.org_id))
     if left == 0:
-        run(db, "update core.task set status='done', closed_at=now(), closed_by_user_id=:u where org_id=:o and module='infection' and kind='device_review' and status='open'",
-            u=user.id, o=user.org_id)
+        close_tasks(db, user, "org_id=:o and module='infection' and kind='device_review' and status='open'", o=user.org_id)
     return {"id": did, "status": body.status, "decided_by": user.full_name}
 
 
@@ -598,7 +571,7 @@ def _report_row(db, org, month: date | None = None):
 
 
 def _set_section(db, user, key, status):
-    r = _report_row(db, _org(user))
+    r = _report_row(db, str(user.org_id))
     if not r or r["status"] == "final":
         return
     body = r["body"]
@@ -610,11 +583,9 @@ def _set_section(db, user, key, status):
 
 @router.get("/report")
 def report(month: str | None = None, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    org = _org(user)
+    org = str(user.org_id)
     m = date.fromisoformat(month + "-01") if month else None
-    r = _report_row(db, org, m)
-    if not r:
-        raise HTTPException(404, "No report for that month")
+    r = or_404(_report_row(db, org, m), "No report for that month")
     secs = r["body"].get("sections", [])
     start = r["month"]
     end = (start + timedelta(days=32)).replace(day=1)
@@ -632,13 +603,11 @@ def report(month: str | None = None, user: CurrentUser = Depends(staff_only), db
 
 @router.post("/report/sections/{key}/approve", dependencies=[Depends(require("infection", "approve"))])
 def approve_section(key: str, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    r = _report_row(db, _org(user))
-    if not r:
-        raise HTTPException(404, "No report")
+    r = or_404(_report_row(db, str(user.org_id)), "No report")
     if key not in {s["key"] for s in r["body"].get("sections", [])}:
         raise HTTPException(404, "No such section")
     _set_section(db, user, key, "approved")
-    _approval(db, user, "infection.committee_report", r["id"], "approved", f"Section {key}")
+    record_approval(db, user, MODULE, "infection.committee_report", r["id"], "approved", f"Section {key}")
     audit(db, user, MODULE, "report_section_approved", "infection.committee_report", r["id"], after={"section": key})
     return report(None, user, db)
 
@@ -650,7 +619,7 @@ def finalise_report(user: CurrentUser = Depends(staff_only), db: Connection = De
         raise HTTPException(409, "Some sections are still waiting")
     run(db, "update infection.committee_report set status='final', finalised_at=now(), export_uri=:x where id=:i",
         x=f"reports/committee-{rep['month']:%Y-%m}.pdf", i=rep["id"])
-    _approval(db, user, "infection.committee_report", rep["id"], "signed", "Final report")
+    record_approval(db, user, MODULE, "infection.committee_report", rep["id"], "signed", "Final report")
     audit(db, user, MODULE, "report_finalised", "infection.committee_report", rep["id"])
     return report(None, user, db)
 
@@ -661,7 +630,7 @@ class ExportIn(BaseModel):
 
 @router.post("/report/export")
 def export_report(body: ExportIn, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    r = _report_row(db, _org(user))
+    r = _report_row(db, str(user.org_id))
     audit(db, user, MODULE, f"report_exported_{body.format}", "infection.committee_report", r["id"] if r else None)
     ext = "pdf" if body.format == "pdf" else "txt"
     return {"file": f"committee-{r['month']:%Y-%m}-{'draft' if r['status'] == 'draft' else 'final'}.{ext}"}
@@ -671,7 +640,7 @@ def export_report(body: ExportIn, user: CurrentUser = Depends(staff_only), db: C
 
 @router.get("/connections")
 def connections(user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    org = _org(user)
+    org = str(user.org_id)
     conns = q(db, """select id, name, system_kind, method, config, status, last_exchange_at, last_error from core.connection
                      where org_id=:o and config->>'module'='infection' order by name""", o=org)
     for c in conns:
@@ -692,14 +661,11 @@ def connections(user: CurrentUser = Depends(staff_only), db: Connection = Depend
 
 @router.post("/connections/{cid}/rerun")
 def rerun(cid: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    c = q1(db, "select id, name from core.connection where id=:c and org_id=:o and config->>'module'='infection'", c=cid, o=_org(user))
-    if not c:
-        raise HTTPException(404, "Connection not found")
+    or_404(q1(db, "select id, name from core.connection where id=:c and org_id=:o and config->>'module'='infection'", c=cid, o=str(user.org_id)), "Connection not found")
     rid = scalar(db, """insert into core.connection_run (connection_id, started_at, finished_at, rows_read, rows_failed, status)
                         values (:c, now(), now() + interval '2 minutes', 412, 0, 'ok') returning id""", c=cid)
     run(db, "update core.connection set status='ok', last_error=null, last_exchange_at=now(), updated_at=now() where id=:c", c=cid)
-    run(db, "update core.task set status='done', closed_at=now(), closed_by_user_id=:u, outcome='Import re-run' where org_id=:o and module='infection' and kind='import_failed' and status='open'",
-        u=user.id, o=user.org_id)
+    close_tasks(db, user, "org_id=:o and module='infection' and kind='import_failed' and status='open'", outcome="Import re-run", o=user.org_id)
     audit(db, user, MODULE, "import_rerun", "core.connection", cid, after={"run": str(rid)})
     return {"ok": True, "run_id": rid, "status": "ok", "rows_read": 412}
 
@@ -719,7 +685,7 @@ LIMIT_LABELS = {"cluster_min_isolates": ("Isolates for a cluster", "isolates"), 
 
 @router.get("/settings")
 def settings_get(user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    org = _org(user)
+    org = str(user.org_id)
     rp = _rule_pack(db, org)
     limits = rp["definition"].get("limits", {}) if rp else {}
     pending = q1(db, """select rv.version_no, rv.definition, rv.change_note, rv.created_at from core.rule_pack_version rv
@@ -740,9 +706,7 @@ class LimitsIn(BaseModel):
 
 @router.put("/settings/limits")
 def settings_limits(body: LimitsIn, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    rp = _rule_pack(db, _org(user))
-    if not rp:
-        raise HTTPException(404, "No limits set up")
+    rp = or_404(_rule_pack(db, str(user.org_id)), "No limits set up")
     definition = dict(rp["definition"])
     definition["limits"] = {**definition.get("limits", {}), **body.limits}
     nxt = (scalar(db, "select max(version_no) from core.rule_pack_version where rule_pack_id=:r", r=rp["id"]) or 0) + 1
@@ -759,16 +723,15 @@ class WatchIn(BaseModel):
 
 @router.post("/settings/watchlist")
 def settings_watch(body: WatchIn, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    n = run(db, "update infection.organism set is_watchlisted=:w, updated_at=now() where id=:i and org_id=:o", w=body.watch, i=body.organism_id, o=_org(user))
-    if not n:
-        raise HTTPException(404, "Organism not found")
+    or_404(run(db, "update infection.organism set is_watchlisted=:w, updated_at=now() where id=:i and org_id=:o", w=body.watch, i=body.organism_id, o=str(user.org_id)),
+           "Organism not found")
     audit(db, user, MODULE, "watchlist_changed", "infection.organism", body.organism_id, after={"watch": body.watch})
     return {"ok": True}
 
 
 @router.post("/settings/send-for-signoff")
 def send_for_signoff(user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    rp = _rule_pack(db, _org(user))
+    rp = _rule_pack(db, str(user.org_id))
     run(db, "update core.rule_pack set status='in_review', updated_at=now() where id=:r", r=rp["id"])
     run(db, """insert into core.task (org_id, module, kind, title, priority, assigned_role_id)
                select :o,'infection','limits_signoff','Sign off changed infection limits','normal', r.id from core.role r where r.key='microbiologist' and r.org_id is null""",

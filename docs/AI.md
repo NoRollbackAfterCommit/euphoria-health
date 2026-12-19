@@ -23,6 +23,7 @@ Pass `ctx=Ctx(db, org, module, subject_table, subject_id)` and the call is recor
 | Lab Reports upload `POST /api/reports/upload` | document reader → `core.extraction`, `core.extracted_field`, `reports.result` (status `needs_check`) | no fields; report stays `reading` |
 | Lab Reports staff summary `POST /api/reports/{id}/explanation/draft-note` | note model | `[Local AI draft] …` |
 | Lab Reports approve explanation | text to speech → `GET /api/reports/app/voice/{explanation_id}` (WAV in `EH_MEDIA_DIR`) | keeps `sample://voice/…` |
+| Aftercare automated calls | text to speech for questions without a recorded file (`/api/aftercare/telephony/audio/<hash>.wav`); speech to text for spoken replies | text prompt; spoken reply → unclear task |
 | Claims upload `POST /api/claims/{id}/documents/{cd}/upload` | document reader (fields + quality; `unreadable` marks the line) | quality ok, no fields |
 | Claims phone capture `POST /api/claims/app/capture` | document reader quality check after the size check | passes |
 | Claims payer-query reply `POST /api/claims/queries/{id}/draft` | note model `draft()` | the filled approved template |

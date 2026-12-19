@@ -1,11 +1,14 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# Switchable product modules, in display order. Platform (shell, administration) and auth are always on.
+MODULES = ("reports", "claims", "aftercare", "scribe", "infection", "physio", "eldercare")
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="EH_", env_file=".env", extra="ignore")
 
     database_url: str = "postgresql+psycopg://postgres@localhost:5432/euphoria"
-    jwt_secret: str = "dev-only-change-me"
+    jwt_secret: str = "dev-only-change-me-use-a-long-random-secret"  # >= 32 bytes (HS256); set EH_JWT_SECRET in prod
     jwt_ttl_minutes: int = 60 * 12
     # "dev" (default) or "prod". Only in dev is the fixed code below accepted as well as the real one.
     env: str = "dev"
@@ -39,6 +42,12 @@ class Settings(BaseSettings):
     smtp_from: str = ""
     smtp_starttls: bool = True
     cors_origins: str = "*"
+    # Modules this customer has: "all" or a comma list such as "reports,claims". Disabled modules are not mounted.
+    modules: str = "all"
+    # Background worker (python -m app.worker): seconds between ticks.
+    worker_interval_seconds: float = 60.0
+    # Outbox (queued WhatsApp / SMS / push in core.notification) delivered by the worker: "console" logs them.
+    outbox_provider: str = "console"
     # Local model gateway: "stub" (deterministic, no model) or "ollama".
     ai_backend: str = "stub"
     ollama_url: str = "http://localhost:11434"
@@ -61,6 +70,11 @@ class Settings(BaseSettings):
     @property
     def is_dev(self) -> bool:
         return self.env.strip().lower() == "dev"
+
+    @property
+    def enabled_modules(self) -> list[str]:
+        want = {m.strip().lower() for m in self.modules.split(",") if m.strip()}
+        return list(MODULES) if not want or "all" in want else [m for m in MODULES if m in want]
 
     @property
     def otp_rate_limited(self) -> bool:

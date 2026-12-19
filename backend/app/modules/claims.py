@@ -8,7 +8,7 @@ import json
 import re
 import uuid
 from collections import Counter
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel
@@ -17,7 +17,8 @@ from sqlalchemy.engine import Connection
 from ..ai import Ctx, gateway
 from ..ai.documents import read_document, save_reading
 from ..audit import audit
-from ..auth import CurrentUser, staff_only, module_access, require
+from ..auth import CurrentUser, module_access, require, staff_only
+from ..common import add_task, close_tasks, or_404, record_approval
 from ..db import get_db, q, q1, run, scalar
 
 router = APIRouter(prefix="/claims", tags=["claims"], dependencies=[Depends(module_access("claims"))])
@@ -69,19 +70,20 @@ def page_label(doc_type: str | None, page_no: int | None) -> str:
     return f"{short}, p. {page_no or 1}"
 
 
+CLAIM_SQL = """select c.*, p.full_name as patient_name, p.sex, p.mrn, date_part('year', age(p.date_of_birth))::int as age,
+                     s.name as scheme_name, s.key as scheme_key, s.payer_kind, pk.name as package_name, pk.specialty,
+                     e.bed, e.admitted_at, e.discharged_at, w.name as ward_name, w.code as ward_code, w.id as ward_id,
+                     du.full_name as doctor, ou.full_name as owner, au.full_name as approved_by,
+                     exists (select 1 from claims.readiness_check rc where rc.claim_id = c.id) as has_check {extra}
+              from claims.claim c join core.patient p on p.id = c.patient_id join claims.scheme s on s.id = c.scheme_id
+              left join claims.package pk on pk.id = c.package_id left join core.encounter e on e.id = c.encounter_id
+              left join core.ward w on w.id = e.ward_id left join core.app_user du on du.id = e.attending_user_id
+              left join core.app_user ou on ou.id = c.owner_user_id left join core.app_user au on au.id = c.approved_by_user_id {join}
+              where c.org_id = :o and """
+
+
 def get_claim(db: Connection, user: CurrentUser, claim_id) -> dict:
-    c = q1(db, """select c.*, p.full_name as patient_name, p.sex, p.mrn, date_part('year', age(p.date_of_birth))::int as age,
-                         s.name as scheme_name, s.key as scheme_key, s.payer_kind, pk.name as package_name, pk.specialty,
-                         e.bed, e.admitted_at, e.discharged_at, w.name as ward_name, w.code as ward_code, w.id as ward_id,
-                         du.full_name as doctor, ou.full_name as owner, au.full_name as approved_by
-                  from claims.claim c join core.patient p on p.id = c.patient_id join claims.scheme s on s.id = c.scheme_id
-                  left join claims.package pk on pk.id = c.package_id left join core.encounter e on e.id = c.encounter_id
-                  left join core.ward w on w.id = e.ward_id left join core.app_user du on du.id = e.attending_user_id
-                  left join core.app_user ou on ou.id = c.owner_user_id left join core.app_user au on au.id = c.approved_by_user_id
-                  where c.id = :id and c.org_id = :o""", id=str(claim_id), o=user.org_id)
-    if not c:
-        raise HTTPException(404, "Claim not found")
-    return c
+    return or_404(q1(db, CLAIM_SQL.format(extra="", join="") + "c.id = :id", id=str(claim_id), o=user.org_id), "Claim not found")
 
 
 def step_of(c: dict) -> int:
@@ -97,8 +99,7 @@ def step_of(c: dict) -> int:
     return 0
 
 
-def header(db: Connection, c: dict) -> dict:
-    c["has_check"] = bool(scalar(db, "select 1 from claims.readiness_check where claim_id = :c limit 1", c=c["id"]))
+def header(c: dict) -> dict:
     today = date.today()
     return {"id": c["id"], "status": c["status"], "readiness": c["readiness"], "readiness_word": READINESS_WORD[c["readiness"]],
             "patient": {"id": c["patient_id"], "name": c["patient_name"], "age": c["age"], "sex": c["sex"], "mrn": c["mrn"]},
@@ -147,7 +148,7 @@ def summary(user: CurrentUser = Depends(staff_only), db: Connection = Depends(ge
         c = get_claim(db, user, nxt["id"])
         f = latest_findings(db, nxt["id"])
         k = Counter(x["kind"] for x in f if x["status"] == "open")
-        next_claim = {**header(db, c), "fix_count": sum(k.values()), "by_kind": dict(k)}
+        next_claim = {**header(c), "fix_count": sum(k.values()), "by_kind": dict(k)}
     queries = scalar(db, """select count(*) from claims.payer_query pq join claims.claim c on c.id = pq.claim_id
                             where c.org_id = :o and pq.status = 'open'""", o=user.org_id)
     return {"open": len(rows), "not_ready": sum(r["readiness"] == "not_ready" for r in rows),
@@ -155,40 +156,42 @@ def summary(user: CurrentUser = Depends(staff_only), db: Connection = Depends(ge
             "discharge_today": sum(r["expected_discharge_on"] == today for r in rows), "open_queries": queries, "next": next_claim}
 
 
-def fix_text(db: Connection, c: dict) -> str:
+def fix_text(c: dict) -> str:
+    """Queue next step. `c` carries `open_kinds` (open findings of the latest check) and `missing` (documents missing or unreadable)."""
     if c["status"] == "approved":
         return "Reference not recorded" if not c["payer_reference"] else "Reference recorded"
     if c["readiness"] == "ready":
         return "Waiting for approval"
-    f = [x for x in latest_findings(db, c["id"]) if x["status"] == "open"]
-    if not f:
-        miss = scalar(db, "select count(*) from claims.claim_document where claim_id = :c and state in ('missing','unreadable')", c=c["id"])
+    if not c["open_kinds"]:
+        miss = c["missing"]
         return f"{miss} document{'s' if miss != 1 else ''} missing" if miss else "Run the readiness check"
-    k = Counter(x["kind"] for x in f)
+    k = Counter(c["open_kinds"])
     if len(k) == 1:
         kind, n = next(iter(k.items()))
         return {"missing_document": f"{n} document{'s' if n > 1 else ''} missing", "mismatch": f"{n} value{'s do' if n > 1 else ' does'} not match",
                 "bill_outside_package": f"{n} bill line{'s' if n > 1 else ''} outside package", "unreadable": f"{n} page{'s' if n > 1 else ''} cannot be read"}.get(kind, f"{n} to fix")
-    return f"{len(f)} things to fix"
+    return f"{len(c['open_kinds'])} things to fix"
+
+
+# Queue columns: document counts and the kinds of open findings on the latest readiness check, in the same statement.
+QUEUE_EXTRA = """, d.total as docs_total, d.present as docs_present, d.missing,
+    coalesce((select array_agg(f.kind) from claims.finding f where f.status = 'open' and f.readiness_check_id =
+              (select rc.id from claims.readiness_check rc where rc.claim_id = c.id order by rc.started_at desc limit 1)), '{}') as open_kinds"""
+QUEUE_JOIN = """cross join lateral (select count(*)::int total, count(*) filter (where state = 'present')::int present,
+    count(*) filter (where state in ('missing','unreadable'))::int missing from claims.claim_document where claim_id = c.id) d"""
 
 
 @router.get("/queue")
 def queue(readiness: str | None = None, scheme: str | None = None, discharge_today: bool = False,
           user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    ids = q(db, """select c.id from claims.claim c join claims.scheme s on s.id = c.scheme_id where c.org_id = :o
-                   and c.status in ('open','checking','needs_fixes','ready','approved')
+    rows = q(db, CLAIM_SQL.format(extra=QUEUE_EXTRA, join=QUEUE_JOIN)
+             + """c.status in ('open','checking','needs_fixes','ready','approved')
                    and (cast(:r as text) is null or c.readiness = :r)
                    and (cast(:s as text) is null or (:s = 'government' and s.payer_kind = 'government') or (:s = 'private' and s.payer_kind <> 'government'))
                    and (not :dt or c.expected_discharge_on = current_date)
                    order by case c.readiness when 'not_ready' then 0 when 'needs_fixes' then 1 else 2 end, c.status = 'approved',
                             c.expected_discharge_on nulls last""", o=user.org_id, r=readiness, s=scheme, dt=discharge_today)
-    out = []
-    for x in ids:
-        c = get_claim(db, user, x["id"])
-        h = header(db, c)
-        docs = q1(db, "select count(*)::int total, count(*) filter (where state = 'present')::int present from claims.claim_document where claim_id = :c", c=c["id"])
-        out.append({**h, "next_step": fix_text(db, c), "documents": docs})
-    return out
+    return [{**header(c), "next_step": fix_text(c), "documents": {"total": c["docs_total"], "present": c["docs_present"]}} for c in rows]
 
 
 # ----------------------------------------------------------------------------- P02 start a claim
@@ -259,9 +262,8 @@ def create_claim(body: NewClaim, user: CurrentUser = Depends(staff_only), db: Co
         run(db, "insert into claims.claim_document (claim_id, checklist_item_id, doc_type, state) values (:c,:ci,:t,'missing')", c=cid, ci=ci, t=it["doc_type"])
     ward_docs = [it for it in items if doc_meta(it["doc_type"], it)["who"] == "Ward nurse"]
     if ward_docs and body.encounter_id:
-        run(db, """insert into core.task (org_id, module, kind, title, priority, patient_id, encounter_id, subject_table, subject_id, assigned_role_id)
-                   values (:o,'claims','ward_checklist',:t,'normal',:p,:e,'claims.claim',:c,(select id from core.role where key = 'ward_nurse'))""",
-            o=user.org_id, t=f"Collect {len(ward_docs)} claim documents", p=str(body.patient_id), e=str(body.encounter_id), c=cid)
+        add_task(db, user.org_id, "claims", "ward_checklist", f"Collect {len(ward_docs)} claim documents", patient_id=body.patient_id,
+                 encounter_id=body.encounter_id, subject_table="claims.claim", subject_id=cid, role="ward_nurse")
     audit(db, user, MODULE, "claim.started", "claims.claim", cid, after={"rule_pack_version": v["version_no"], "documents": len(items)})
     return {"id": cid, "documents": len(items)}
 
@@ -270,10 +272,8 @@ def create_claim(body: NewClaim, user: CurrentUser = Depends(staff_only), db: Co
 
 @router.get("/documents/{document_id}")
 def view_document(document_id: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    d = q1(db, """select d.*, u.full_name as uploaded_by from core.document d left join core.app_user u on u.id = d.uploaded_by_user_id
-                  where d.id = :id and d.org_id = :o""", id=str(document_id), o=user.org_id)
-    if not d:
-        raise HTTPException(404, "Document not found")
+    d = or_404(q1(db, """select d.*, u.full_name as uploaded_by from core.document d left join core.app_user u on u.id = d.uploaded_by_user_id
+                  where d.id = :id and d.org_id = :o""", id=str(document_id), o=user.org_id), "Document not found")
     fields = q(db, """select ef.field_key, ef.value_text, ef.confidence, ef.needs_check, dp.page_no, ef.bbox from core.extracted_field ef
                       join core.extraction ex on ex.id = ef.extraction_id left join core.document_page dp on dp.id = ef.page_id
                       where ex.document_id = :d order by dp.page_no""", d=str(document_id))
@@ -300,7 +300,7 @@ def claim_file(claim_id: uuid.UUID, user: CurrentUser = Depends(staff_only), db:
                     "added_at": d["provided_at"] or d["received_at"], "note": (fnd.get(d["doc_type"]) or {}).get("detail"),
                     "with_ward": d["request"] == "open"})
     counts = Counter(d["state"] for d in out)
-    return {**header(db, c), "documents": out, "counts": {"all": len(out), **counts},
+    return {**header(c), "documents": out, "counts": {"all": len(out), **counts},
             "with_ward": sum(d["with_ward"] for d in out)}
 
 
@@ -308,9 +308,7 @@ def claim_file(claim_id: uuid.UUID, user: CurrentUser = Depends(staff_only), db:
 async def upload_document(claim_id: uuid.UUID, cd_id: uuid.UUID, file: UploadFile = File(...), user: CurrentUser = Depends(staff_only),
                           db: Connection = Depends(get_db)):
     c = get_claim(db, user, claim_id)
-    cd = q1(db, "select * from claims.claim_document where id = :id and claim_id = :c", id=str(cd_id), c=str(claim_id))
-    if not cd:
-        raise HTTPException(404, "Checklist line not found")
+    cd = or_404(q1(db, "select * from claims.claim_document where id = :id and claim_id = :c", id=str(cd_id), c=str(claim_id)), "Checklist line not found")
     data = await file.read()
     doc = scalar(db, """insert into core.document (org_id, patient_id, encounter_id, source, doc_type, file_uri, mime_type, page_count, quality, uploaded_by_user_id)
                         values (:o,:p,:e,'upload',:t,:u,:m,1,'ok',:by) returning id""", o=user.org_id, p=c["patient_id"], e=c["encounter_id"],
@@ -335,9 +333,7 @@ class WardRequest(BaseModel):
 def request_ward(claim_id: uuid.UUID, cd_id: uuid.UUID, body: WardRequest | None = None, user: CurrentUser = Depends(staff_only),
                  db: Connection = Depends(get_db)):
     c = get_claim(db, user, claim_id)
-    cd = q1(db, "select * from claims.claim_document where id = :id and claim_id = :c", id=str(cd_id), c=str(claim_id))
-    if not cd:
-        raise HTTPException(404, "Checklist line not found")
+    cd = or_404(q1(db, "select * from claims.claim_document where id = :id and claim_id = :c", id=str(cd_id), c=str(claim_id)), "Checklist line not found")
     existing = scalar(db, "select id from claims.capture_request where claim_document_id = :id and status = 'open'", id=str(cd_id))
     if existing:
         return {"id": existing, "status": "open", "already": True}
@@ -347,11 +343,9 @@ def request_ward(claim_id: uuid.UUID, cd_id: uuid.UUID, body: WardRequest | None
                        values (:cd,:w,:u,:n,'open') returning id""", cd=str(cd_id), w=c["ward_id"], u=user.id, n=nurse)
     label = doc_meta(cd["doc_type"])["label"]
     urgent = c["expected_discharge_on"] == date.today()
-    run(db, """insert into core.task (org_id, module, kind, title, detail, priority, patient_id, encounter_id, subject_table, subject_id,
-                                      assigned_to_user_id, assigned_role_id)
-               values (:o,'claims','photograph_document',:t,:d,:pr,:p,:e,'claims.capture_request',:s,:n,(select id from core.role where key = 'ward_nurse'))""",
-        o=user.org_id, t=f"Photograph: {label}" + (" (take again)" if cd["state"] == "unreadable" else ""), d=body.note if body else None,
-        pr="urgent" if urgent else "high", p=c["patient_id"], e=c["encounter_id"], s=cr, n=nurse)
+    add_task(db, user.org_id, "claims", "photograph_document", f"Photograph: {label}" + (" (take again)" if cd["state"] == "unreadable" else ""),
+             detail=body.note if body else None, priority="urgent" if urgent else "high", patient_id=c["patient_id"], encounter_id=c["encounter_id"],
+             subject_table="claims.capture_request", subject_id=cr, assigned_to_user_id=nurse, role="ward_nurse")
     audit(db, user, MODULE, "ward.photo_requested", "claims.capture_request", cr, after={"doc_type": cd["doc_type"]})
     return {"id": cr, "status": "open"}
 
@@ -502,7 +496,7 @@ def check_result(claim_id: uuid.UUID, user: CurrentUser = Depends(staff_only), d
     fixed = sum(f["status"] != "open" for f in out)
     docs = q1(db, "select count(*)::int n, coalesce(sum(d.page_count),0)::int pages from claims.claim_document cd join core.document d on d.id = cd.document_id where cd.claim_id = :c",
               c=str(claim_id))
-    return {**header(db, c), "check": None if not chk else {"id": chk["id"], "verdict": chk["verdict"], "verdict_word": READINESS_WORD.get(chk["verdict"] or "", "Checking"),
+    return {**header(c), "check": None if not chk else {"id": chk["id"], "verdict": chk["verdict"], "verdict_word": READINESS_WORD.get(chk["verdict"] or "", "Checking"),
                                                              "at": chk["finished_at"] or chk["started_at"], "rule_version": chk["version_no"],
                                                              "documents": docs["n"], "pages": docs["pages"]},
             "findings": out, "fixed": fixed, "total": len(out)}
@@ -524,10 +518,8 @@ def set_finding(finding_id: uuid.UUID, body: FindingStatus, user: CurrentUser = 
 
 
 def _finding(db, user, finding_id) -> dict:
-    f = q1(db, """select f.*, rc.claim_id from claims.finding f join claims.readiness_check rc on rc.id = f.readiness_check_id
-                  join claims.claim c on c.id = rc.claim_id where f.id = :id and c.org_id = :o""", id=str(finding_id), o=user.org_id)
-    if not f:
-        raise HTTPException(404, "Finding not found")
+    f = or_404(q1(db, """select f.*, rc.claim_id from claims.finding f join claims.readiness_check rc on rc.id = f.readiness_check_id
+                  join claims.claim c on c.id = rc.claim_id where f.id = :id and c.org_id = :o""", id=str(finding_id), o=user.org_id), "Finding not found")
     return f
 
 
@@ -559,7 +551,7 @@ def compare(finding_id: uuid.UUID, user: CurrentUser = Depends(staff_only), db: 
                 f"the {doc_meta(next(s['doc_type'] for s in srcs if s['quote'] != v))['label'].lower()}."} for v in vals]
     return {"finding": {"id": f["id"], "title": f["title"], "detail": f["detail"], "field": FIELD_LABEL.get(f["field_key"], f["field_key"]),
                         "status": f["status"], "kind": f["kind"]},
-            "claim": header(db, c), "sides": main, "others": others, "choices": choices,
+            "claim": header(c), "sides": main, "others": others, "choices": choices,
             "position": pos + 1, "total": len(ids), "prev_id": ids[pos - 1] if pos > 0 else None, "next_id": ids[pos + 1] if pos + 1 < len(ids) else None}
 
 
@@ -581,10 +573,9 @@ def decide(finding_id: uuid.UUID, body: Decision, user: CurrentUser = Depends(st
     run(db, "update claims.finding set how_to_fix = :h where id = :id", h=f"{body.value} is right. Correction sent to {to}.", id=str(finding_id))
     c = q1(db, "select patient_id, encounter_id from claims.claim where id = :c", c=f["claim_id"])
     role = {"Billing": "billing_manager", "Treating doctor": "doctor"}.get(to, "billing_manager")
-    run(db, """insert into core.task (org_id, module, kind, title, detail, priority, patient_id, encounter_id, subject_table, subject_id, assigned_role_id)
-               values (:o,'claims','correct_document',:t,:d,'high',:p,:e,'claims.finding',:f,(select id from core.role where key = :r))""",
-        o=user.org_id, t=f"Correct {FIELD_LABEL.get(f['field_key'], 'value')}: {body.value} is right", d=f["detail"], p=c["patient_id"],
-        e=c["encounter_id"], f=str(finding_id), r=role)
+    add_task(db, user.org_id, "claims", "correct_document", f"Correct {FIELD_LABEL.get(f['field_key'], 'value')}: {body.value} is right",
+             detail=f["detail"], priority="high", patient_id=c["patient_id"], encounter_id=c["encounter_id"], subject_table="claims.finding",
+             subject_id=finding_id, role=role)
     audit(db, user, MODULE, "finding.decided", "claims.finding", finding_id, after={"value": body.value, "send_to": to})
     return {"id": finding_id, "decided": body.value, "sent_to": to}
 
@@ -602,7 +593,7 @@ def bill(claim_id: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Conne
             "covered_word": {"in_package": "Covered", "outside_package": "Outside package", "unclear": "Needs a document"}[x["covered"]],
             "note": x["note"], "source": f"Final bill, p. {(x['line_no'] - 1) // 3 + 1}", "document_id": x["document_id"]} for x in lines]
     k = Counter(x["covered"] for x in out)
-    return {**header(db, c), "lines": out, "counts": {"all": len(out), **k},
+    return {**header(c), "lines": out, "counts": {"all": len(out), **k},
             "totals": {"bill": "[AMOUNT]", "bill_lines": len(out), "outside": "[AMOUNT]", "outside_lines": k.get("outside_package", 0),
                        "package_rate": "[RATE]", "rule_version": rv["version_no"] if rv else None}}
 
@@ -616,18 +607,16 @@ class LineIds(BaseModel):
 def bill_remove(claim_id: uuid.UUID, body: LineIds, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     c = get_claim(db, user, claim_id)
     ids = [str(i) for i in body.line_ids or []] or [x["id"] for x in q(db, "select id::text as id from claims.bill_line where claim_id = :c and covered = 'outside_package'", c=str(claim_id))]
-    run(db, """insert into core.task (org_id, module, kind, title, priority, patient_id, subject_table, subject_id, assigned_role_id)
-               values (:o,'claims','bill_correction',:t,'high',:p,'claims.claim',:c,(select id from core.role where key = 'billing_manager'))""",
-        o=user.org_id, t=f"Remove {len(ids)} bill line{'s' if len(ids) != 1 else ''} from the claim bill", p=c["patient_id"], c=str(claim_id))
+    add_task(db, user.org_id, "claims", "bill_correction", f"Remove {len(ids)} bill line{'s' if len(ids) != 1 else ''} from the claim bill",
+             priority="high", patient_id=c["patient_id"], subject_table="claims.claim", subject_id=claim_id, role="billing_manager")
     audit(db, user, MODULE, "bill.remove_requested", "claims.claim", claim_id, after={"lines": ids})
     return {"requested": len(ids)}
 
 
 @router.post("/bill-lines/{line_id}/payer-approval")
 def payer_approval(line_id: uuid.UUID, body: LineIds, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    x = q1(db, "select bl.* from claims.bill_line bl join claims.claim c on c.id = bl.claim_id where bl.id = :id and c.org_id = :o", id=str(line_id), o=user.org_id)
-    if not x:
-        raise HTTPException(404, "Bill line not found")
+    x = or_404(q1(db, "select bl.* from claims.bill_line bl join claims.claim c on c.id = bl.claim_id where bl.id = :id and c.org_id = :o", id=str(line_id), o=user.org_id),
+               "Bill line not found")
     run(db, "update claims.bill_line set covered = 'in_package', note = :n where id = :id", n=body.note or f"Payer approval recorded by {user.full_name}", id=str(line_id))
     audit(db, user, MODULE, "bill.payer_approval", "claims.bill_line", line_id, before={"covered": x["covered"]}, after={"covered": "in_package"})
     return {"id": line_id, "covered": "in_package"}
@@ -637,9 +626,8 @@ def payer_approval(line_id: uuid.UUID, body: LineIds, user: CurrentUser = Depend
 
 @router.get("/approvals/list")
 def approvals_list(user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    rows = q(db, """select c.id from claims.claim c where c.org_id = :o and (c.status = 'ready' or (c.status = 'approved' and c.payer_reference is null))
-                    order by c.status, c.expected_discharge_on""", o=user.org_id)
-    return [header(db, get_claim(db, user, r["id"])) for r in rows]
+    return [header(c) for c in q(db, CLAIM_SQL.format(extra="", join="") + """(c.status = 'ready' or (c.status = 'approved' and c.payer_reference is null))
+                                                                     order by c.status, c.expected_discharge_on""", o=user.org_id)]
 
 
 @router.get("/{claim_id}/pack")
@@ -659,9 +647,9 @@ def pack(claim_id: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Conne
                                 where rc.claim_id = :c""", c=str(claim_id))
     appr = q1(db, """select a.*, u.full_name as by from core.approval a join core.app_user u on u.id = a.decided_by_user_id
                      where a.subject_table = 'claims.claim' and a.subject_id = :c order by a.decided_at desc limit 1""", c=str(claim_id))
-    return {**header(db, c), "documents": out, "pages": sum(d["pages"] for d in out), "changed": sum(d["changed"] for d in out),
+    return {**header(c), "documents": out, "pages": sum(d["pages"] for d in out), "changed": sum(d["changed"] for d in out),
             "check": None if not chk else {"verdict": chk["verdict"], "at": chk["finished_at"] or chk["started_at"]},
-            "fixed": sorted(fixed, key=lambda x: x["resolved_at"] or datetime.min.replace(tzinfo=timezone.utc)), "found": total_found,
+            "fixed": sorted(fixed, key=lambda x: x["resolved_at"] or datetime.min.replace(tzinfo=UTC)), "found": total_found,
             "last_decision": None if not appr else {"decision": appr["decision"], "by": appr["by"], "at": appr["decided_at"], "reason": appr["reason"]},
             "can_approve": c["status"] == "ready" and c["readiness"] == "ready"}
 
@@ -679,11 +667,9 @@ def approve(claim_id: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Co
         raise HTTPException(409, "The file must be Ready before it can be approved")
     pages = scalar(db, "select coalesce(sum(d.page_count),0) from claims.claim_document cd join core.document d on d.id = cd.document_id where cd.claim_id = :c", c=str(claim_id))
     run(db, "update claims.claim set status = 'approved', approved_by_user_id = :u, approved_at = now(), updated_at = now() where id = :c", u=user.id, c=str(claim_id))
-    run(db, """insert into core.approval (org_id, module, subject_table, subject_id, decision, decided_by_user_id, decided_as_role)
-               values (:o,'claims','claims.claim',:c,'approved',:u,'billing_manager')""", o=user.org_id, c=str(claim_id), u=user.id)
+    record_approval(db, user, "claims", "claims.claim", claim_id, "approved", role="billing_manager")
     audit(db, user, MODULE, "claim.approved", "claims.claim", claim_id, before={"status": c["status"]}, after={"status": "approved", "pages": pages})
-    run(db, "update core.task set status = 'done', closed_at = now(), closed_by_user_id = :u where subject_id = :c and kind = 'approve_claim' and status <> 'done'",
-        u=user.id, c=str(claim_id))
+    close_tasks(db, user, "subject_id = :c and kind = 'approve_claim' and status <> 'done'", c=str(claim_id))
     return {"id": claim_id, "status": "approved", "approved_by": user.full_name}
 
 
@@ -691,8 +677,7 @@ def approve(claim_id: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Co
 def send_back(claim_id: uuid.UUID, body: Reason, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     c = get_claim(db, user, claim_id)
     run(db, "update claims.claim set status = 'needs_fixes', readiness = 'needs_fixes', updated_at = now() where id = :c", c=str(claim_id))
-    run(db, """insert into core.approval (org_id, module, subject_table, subject_id, decision, reason, decided_by_user_id, decided_as_role)
-               values (:o,'claims','claims.claim',:c,'sent_back',:r,:u,'billing_manager')""", o=user.org_id, c=str(claim_id), r=body.reason, u=user.id)
+    record_approval(db, user, "claims", "claims.claim", claim_id, "sent_back", reason=body.reason, role="billing_manager")
     audit(db, user, MODULE, "claim.sent_back", "claims.claim", claim_id, before={"status": c["status"]}, after={"reason": body.reason})
     return {"id": claim_id, "status": "needs_fixes"}
 
@@ -768,16 +753,14 @@ def query_detail(query_id: uuid.UUID, user: CurrentUser = Depends(staff_only), d
         segs = parse_reply(rep["body"])
         reply = {"id": rep["id"], "status": rep["status"], "body": rep["body"], "segments": segs, "template_key": rep["template_key"],
                  "checks": sum(1 for s in segs if s.get("check")), "approved_by": rep["approved_by"], "approved_at": rep["approved_at"]}
-    return {"query": {**pq, "days_left": (pq["due_on"] - date.today()).days if pq["due_on"] else None}, "claim": header(db, c), "reply": reply,
+    return {"query": {**pq, "days_left": (pq["due_on"] - date.today()).days if pq["due_on"] else None}, "claim": header(c), "reply": reply,
             "attachments": att, "available_pages": pages,
             "templates": [{"key": k, "name": v} for k, v in REPLY_TEMPLATES.items()]}
 
 
 def _query(db, user, query_id) -> dict:
-    pq = q1(db, """select pq.* from claims.payer_query pq join claims.claim c on c.id = pq.claim_id where pq.id = :id and c.org_id = :o""",
-            id=str(query_id), o=user.org_id)
-    if not pq:
-        raise HTTPException(404, "Query not found")
+    pq = or_404(q1(db, """select pq.* from claims.payer_query pq join claims.claim c on c.id = pq.claim_id where pq.id = :id and c.org_id = :o""",
+            id=str(query_id), o=user.org_id), "Query not found")
     return pq
 
 
@@ -789,11 +772,9 @@ class DraftBody(BaseModel):
 def draft_reply(query_id: uuid.UUID, body: DraftBody, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     pq = _query(db, user, query_id)
     c = get_claim(db, user, pq["claim_id"])
-    tv = q1(db, """select tv.id, tv.body from core.template t join core.template_version tv on tv.template_id = t.id
+    tv = or_404(q1(db, """select tv.id, tv.body from core.template t join core.template_version tv on tv.template_id = t.id
                    where t.org_id = :o and t.module = 'claims' and t.key = :k and tv.language = 'en' and tv.approved_at is not null
-                   order by tv.version_no desc limit 1""", o=user.org_id, k=body.template_key)
-    if not tv:
-        raise HTTPException(404, "Template not found")
+                   order by tv.version_no desc limit 1""", o=user.org_id, k=body.template_key), "Template not found")
     filled = tv["body"].replace("{patient}", c["patient_name"]).replace("{doctor}", c["doctor"] or "the treating doctor") \
         .replace("{package}", c["package_name"] or "the package")
     text = gateway.draft(f"Payer query: {pq['query_text']}\nTemplate:\n{filled}", filled, system="Fill the approved template. Do not add facts.",
@@ -827,10 +808,8 @@ def edit_reply(reply_id: uuid.UUID, body: ReplyEdit, user: CurrentUser = Depends
 
 
 def _reply(db, user, reply_id) -> dict:
-    r = q1(db, """select qr.*, pq.claim_id from claims.query_reply qr join claims.payer_query pq on pq.id = qr.payer_query_id
-                  join claims.claim c on c.id = pq.claim_id where qr.id = :id and c.org_id = :o""", id=str(reply_id), o=user.org_id)
-    if not r:
-        raise HTTPException(404, "Reply not found")
+    r = or_404(q1(db, """select qr.*, pq.claim_id from claims.query_reply qr join claims.payer_query pq on pq.id = qr.payer_query_id
+                  join claims.claim c on c.id = pq.claim_id where qr.id = :id and c.org_id = :o""", id=str(reply_id), o=user.org_id), "Reply not found")
     return r
 
 
@@ -843,9 +822,7 @@ def approve_reply(reply_id: uuid.UUID, user: CurrentUser = Depends(staff_only), 
     run(db, "update claims.query_reply set status = 'approved', body = :b, approved_by_user_id = :u, approved_at = now(), updated_at = now() where id = :id",
         b=body, u=user.id, id=str(reply_id))
     run(db, "update claims.payer_query set status = 'replied', updated_at = now() where id = :q", q=r["payer_query_id"])
-    run(db, """insert into core.approval (org_id, module, subject_table, subject_id, decision, decided_by_user_id, decided_as_role)
-               values (:o,'claims','claims.query_reply',:r,'approved',:u,:role)""", o=user.org_id, r=str(reply_id), u=user.id,
-        role="insurance_desk" if user.has_role("insurance_desk") else (user.roles[0] if user.roles else None))
+    record_approval(db, user, "claims", "claims.query_reply", reply_id, "approved", role="insurance_desk" if user.has_role("insurance_desk") else None)
     audit(db, user, MODULE, "query.reply_approved", "claims.query_reply", reply_id)
     return query_detail(r["payer_query_id"], user, db)
 
@@ -853,8 +830,7 @@ def approve_reply(reply_id: uuid.UUID, user: CurrentUser = Depends(staff_only), 
 @router.post("/replies/{reply_id}/send-back")
 def send_back_reply(reply_id: uuid.UUID, body: Reason, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     r = _reply(db, user, reply_id)
-    run(db, """insert into core.approval (org_id, module, subject_table, subject_id, decision, reason, decided_by_user_id)
-               values (:o,'claims','claims.query_reply',:r,'sent_back',:n,:u)""", o=user.org_id, r=str(reply_id), n=body.reason, u=user.id)
+    record_approval(db, user, "claims", "claims.query_reply", reply_id, "sent_back", reason=body.reason)
     audit(db, user, MODULE, "query.reply_sent_back", "claims.query_reply", reply_id, after={"reason": body.reason})
     return {"id": reply_id, "status": r["status"]}
 
@@ -945,9 +921,7 @@ def rules(scheme: str | None = None, user: CurrentUser = Depends(staff_only), db
 
 @router.get("/rules/{pack_id}")
 def rule_detail(pack_id: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    rp = q1(db, "select * from core.rule_pack where id = :id and org_id = :o and module = 'claims'", id=str(pack_id), o=user.org_id)
-    if not rp:
-        raise HTTPException(404, "Rule pack not found")
+    rp = or_404(q1(db, "select * from core.rule_pack where id = :id and org_id = :o and module = 'claims'", id=str(pack_id), o=user.org_id), "Rule pack not found")
     vs = pack_versions(db, pack_id)
     latest = vs[0]
     in_use = next((v for v in vs if v["approved_at"]), None)
@@ -1015,9 +989,7 @@ def _save_draft(db: Connection, user: CurrentUser, pack_id, items: list[dict], n
 
 @router.put("/rules/{pack_id}/draft")
 def save_rule_draft(pack_id: uuid.UUID, body: RuleItems, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    rp = q1(db, "select * from core.rule_pack where id = :id and org_id = :o and module = 'claims'", id=str(pack_id), o=user.org_id)
-    if not rp:
-        raise HTTPException(404, "Rule pack not found")
+    or_404(q1(db, "select * from core.rule_pack where id = :id and org_id = :o and module = 'claims'", id=str(pack_id), o=user.org_id), "Rule pack not found")
     _save_draft(db, user, pack_id, body.items, body.change_note)
     audit(db, user, MODULE, "rules.draft_saved", "core.rule_pack", pack_id, after={"items": len(body.items)})
     return rule_detail(pack_id, user, db)
@@ -1062,9 +1034,7 @@ def add_rule_document(pack_id: uuid.UUID, body: NewDocument, user: CurrentUser =
     targets = [pack_id] + [p for p in dict.fromkeys(body.also_pack_ids) if p != pack_id]
     added, skipped = [], []
     for pid in targets:
-        rp = q1(db, "select * from core.rule_pack where id = :id and org_id = :o and module = 'claims'", id=str(pid), o=user.org_id)
-        if not rp:
-            raise HTTPException(404, "Rule pack not found")
+        rp = or_404(q1(db, "select * from core.rule_pack where id = :id and org_id = :o and module = 'claims'", id=str(pid), o=user.org_id), "Rule pack not found")
         vs = pack_versions(db, pid)
         latest = vs[0] if vs else None
         if rp["status"] == "in_review" and latest and not latest["approved_at"]:
@@ -1093,9 +1063,8 @@ def submit_rules(pack_id: uuid.UUID, user: CurrentUser = Depends(staff_only), db
     if d["state"] == "in_use":
         raise HTTPException(409, "There is no draft to send")
     run(db, "update core.rule_pack set status = 'in_review', updated_at = now() where id = :id", id=str(pack_id))
-    run(db, """insert into core.task (org_id, module, kind, title, priority, subject_table, subject_id, assigned_role_id)
-               values (:o,'claims','approve_rules',:t,'normal','core.rule_pack',:p,(select id from core.role where key = 'billing_manager'))""",
-        o=user.org_id, t=f"Approve checklist version {d['version']}: {d['name']}", p=str(pack_id))
+    add_task(db, user.org_id, "claims", "approve_rules", f"Approve checklist version {d['version']}: {d['name']}", subject_table="core.rule_pack",
+             subject_id=pack_id, role="billing_manager")
     audit(db, user, MODULE, "rules.submitted", "core.rule_pack", pack_id, after={"version": d["version"]})
     return {"id": pack_id, "state": "waiting"}
 
@@ -1109,8 +1078,7 @@ def approve_rules(pack_id: uuid.UUID, user: CurrentUser = Depends(staff_only), d
         raise HTTPException(409, "There is no draft to approve")
     run(db, "update core.rule_pack_version set approved_by_user_id = :u, approved_at = now() where id = :v", u=user.id, v=vs[0]["id"])
     run(db, "update core.rule_pack set status = 'approved', current_version_id = :v, updated_at = now() where id = :p", v=vs[0]["id"], p=str(pack_id))
-    run(db, """insert into core.approval (org_id, module, subject_table, subject_id, decision, decided_by_user_id, decided_as_role)
-               values (:o,'claims','core.rule_pack_version',:v,'approved',:u,'billing_manager')""", o=user.org_id, v=vs[0]["id"], u=user.id)
+    record_approval(db, user, "claims", "core.rule_pack_version", vs[0]["id"], "approved", role="billing_manager")
     audit(db, user, MODULE, "rules.approved", "core.rule_pack", pack_id, after={"version": vs[0]["version_no"]})
     return {"id": pack_id, "state": "in_use", "version": vs[0]["version_no"]}
 
@@ -1133,10 +1101,8 @@ class NewPack(BaseModel):
 
 @router.post("/rules")
 def new_pack(body: NewPack, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    pk = q1(db, """select pk.*, s.key as skey from claims.package pk join claims.scheme s on s.id = pk.scheme_id where pk.id = :p and s.org_id = :o""",
-            p=str(body.package_id), o=user.org_id)
-    if not pk:
-        raise HTTPException(404, "Package not found")
+    pk = or_404(q1(db, """select pk.*, s.key as skey from claims.package pk join claims.scheme s on s.id = pk.scheme_id where pk.id = :p and s.org_id = :o""",
+            p=str(body.package_id), o=user.org_id), "Package not found")
     key = f"{pk['skey']}.{pk['code'].lower()}"
     if scalar(db, "select 1 from core.rule_pack where org_id = :o and module = 'claims' and key = :k", o=user.org_id, k=key):
         raise HTTPException(409, "This package already has a rule pack")

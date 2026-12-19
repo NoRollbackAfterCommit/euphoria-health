@@ -13,8 +13,11 @@ Admin = operations lead, IT administrator or privacy officer (others get 403). T
 | POST | `/alerts/{id}/read` · `/alerts/read-all` | Mark read | `{id,read}` · `{marked}` |
 | GET | `/me/settings?platform=android\|ios` | A06/A07 settings | `{language:'en'\|'bn'\|'hi', text_size:'small'\|'medium'\|'large'\|'extra_large', app_lock, app_lock_label, on_device_ai:{title,items[]}, consents[]}` |
 | PUT | `/me/settings` `{language?, text_size?, app_lock?, platform}` | Save settings | same as GET |
+| POST | `/devices` `{platform: android\|ios\|web, push_token?, app_version?, app_lock_enabled}` | Register this phone after sign-in, and again when the FCM token or app lock changes. Upserts `core.device` (one row per user + platform + token); a token signed in by another person is taken off the previous user's device. Audited (`device.register` / `device.update`) | `{id}` |
+| DELETE | `/devices/{id}` | Sign-out: forget this phone (own devices only, else 404). A device referenced by consultations or physio sessions is kept with its token cleared. Audited (`device.remove`) | `{id, removed: true}` |
 
 A02/A03 use `/api/auth/organisations`, `/api/auth/request-code`, `/api/auth/verify`, `/api/auth/me` (role → home route).
+`/api/auth/me` and `/api/health` also return `modules`: the product modules switched on by `EH_MODULES` (hide the others).
 
 ## Suite home and tasks (P01, P03)
 | Method | Path | Purpose | Response |

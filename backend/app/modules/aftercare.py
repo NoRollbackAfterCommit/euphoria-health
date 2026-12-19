@@ -3,40 +3,27 @@
 Coordinator work queue, red-flag tasks, enrolment at discharge, today's calls, the patient record, call scripts with
 sign-off, follow-up visits, results and calling settings. Patient-app endpoints live under /aftercare/me/*.
 """
-import csv
-import io
 import json
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 from typing import Literal
 from uuid import UUID
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy.engine import Connection
 
 from ..ai.gateway import generate
 from ..audit import audit
-from ..auth import CurrentUser, current_user, staff_only, module_access, require
+from ..auth import CurrentUser, current_user, module_access, require, staff_only
+from ..common import IST, PATIENT_COLS, add_task, close_tasks, csv_response, now, or_404, patient_obj, record_approval, today_bounds
 from ..db import get_db, q, q1, run, scalar
 
 router = APIRouter(prefix="/aftercare", tags=["aftercare"], dependencies=[Depends(module_access("aftercare"))])
-IST = ZoneInfo("Asia/Kolkata")
 KIND_ORDER = {"red_flag": 0, "unclear_reply": 1, "routine": 2}
 DEPARTMENT = {"heart_bypass": "Cardiac surgery", "heart_failure": "Cardiology", "knee_replacement": "Orthopaedics",
               "hip_fracture": "Orthopaedics", "caesarean": "Obstetrics", "gallbladder": "Surgery", "general": "Surgery",
               "pneumonia": "Medicine"}
 CONSULTANT_NAME = "Dr. Arindam Bose"
-
-
-def now() -> datetime:
-    return datetime.now(timezone.utc)
-
-
-def today_bounds() -> tuple[datetime, datetime]:
-    t0 = datetime.now(IST).replace(hour=0, minute=0, second=0, microsecond=0)
-    return t0, t0 + timedelta(days=1)
 
 
 def split_transcript(t: str | None) -> tuple[str | None, str | None]:
@@ -50,14 +37,6 @@ def split_transcript(t: str | None) -> tuple[str | None, str | None]:
 
 def coordinator(user: CurrentUser = Depends(staff_only)) -> CurrentUser:
     return user
-
-
-PATIENT_COLS = """p.id as patient_id, p.full_name as patient_name, p.mrn, p.phone as patient_phone,
-                  date_part('year', age(p.date_of_birth))::int as age, p.sex"""
-
-
-def patient_obj(r: dict) -> dict:
-    return {"id": r["patient_id"], "name": r["patient_name"], "age": r.get("age"), "mrn": r.get("mrn"), "sex": r.get("sex")}
 
 
 # =================================================================== home + queue (web P01, app A01)
@@ -165,9 +144,7 @@ def _call_detail(db, call_id) -> dict:
 @router.get("/tasks/{task_id}")
 def task_detail(task_id: UUID, user: CurrentUser = Depends(coordinator), db: Connection = Depends(get_db)) -> dict:
     """Web P02 and app A02: one callback task with the recording, every answer on that call and the facts to call back."""
-    items = _queue(db, user.org_id, task_id=task_id)
-    if not items:
-        raise HTTPException(404, "Task not found")
+    items = or_404(_queue(db, user.org_id, task_id=task_id), "Task not found")
     task = items[0]
     call = _call_detail(db, task["call"]["id"]) if task["call"]["id"] else None
     rf = q1(db, """select rf.id, rf.answer_id, rf.raised_at, rf.called_back_at, rf.outcome, rf.outcome_note, rf.closed_at, u.full_name closed_by
@@ -204,9 +181,7 @@ def task_detail(task_id: UUID, user: CurrentUser = Depends(coordinator), db: Con
 
 @router.post("/tasks/{task_id}/call-back")
 def start_call_back(task_id: UUID, user: CurrentUser = Depends(coordinator), db: Connection = Depends(get_db)) -> dict:
-    t = q1(db, "select id, patient_id, status from core.task where id=:t and org_id=:o and module='aftercare'", t=task_id, o=user.org_id)
-    if not t:
-        raise HTTPException(404, "Task not found")
+    t = or_404(q1(db, "select id, patient_id, status from core.task where id=:t and org_id=:o and module='aftercare'", t=task_id, o=user.org_id), "Task not found")
     run(db, "update core.task set status='in_progress', updated_at=now() where id=:t and status='open'", t=task_id)
     run(db, "update aftercare.red_flag set called_back_at=coalesce(called_back_at, now()) where task_id=:t", t=task_id)
     phone = scalar(db, "select phone from core.patient where id=:p", p=t["patient_id"])
@@ -229,9 +204,7 @@ ADVICE_TO_OUTCOME = {"emergency_now": "admitted", "see_consultant_today": "appoi
 @router.post("/tasks/{task_id}/outcome")
 def record_outcome(task_id: UUID, body: Outcome, user: CurrentUser = Depends(coordinator), db: Connection = Depends(get_db)) -> dict:
     """Web P02 and app A03: record who was reached and what was advised, then close the task (a named person decides)."""
-    t = q1(db, "select * from core.task where id=:t and org_id=:o and module='aftercare'", t=task_id, o=user.org_id)
-    if not t:
-        raise HTTPException(404, "Task not found")
+    t = or_404(q1(db, "select * from core.task where id=:t and org_id=:o and module='aftercare'", t=task_id, o=user.org_id), "Task not found")
     if t["status"] in ("done", "dismissed"):
         raise HTTPException(409, "This task is already closed")
     if body.spoke_to != "no_answer" and not body.advice:
@@ -240,10 +213,8 @@ def record_outcome(task_id: UUID, body: Outcome, user: CurrentUser = Depends(coo
     note = body.note.strip() or None
     run(db, """update aftercare.red_flag set called_back_at=coalesce(called_back_at, now()), outcome=:oc, outcome_note=:n,
                closed_by_user_id=:u, closed_at=now() where task_id=:t""", oc=outcome, n=note, u=user.id, t=task_id)
-    run(db, """update core.task set status='done', closed_at=now(), closed_by_user_id=:u, outcome=:oc, updated_at=now() where id=:t""",
-        u=user.id, oc=f"{outcome}: spoke to {body.spoke_to}" + (f" — {note}" if note else ""), t=task_id)
-    run(db, """insert into core.approval (org_id, module, subject_table, subject_id, decision, reason, decided_by_user_id, decided_as_role)
-               values (:o,'aftercare','core.task',:t,'approved',:r,:u,'care_coordinator')""", o=user.org_id, t=task_id, r=note, u=user.id)
+    close_tasks(db, user, "id=:t", outcome=f"{outcome}: spoke to {body.spoke_to}" + (f" — {note}" if note else ""), t=task_id)
+    record_approval(db, user, "aftercare", "core.task", task_id, "approved", reason=note, role="care_coordinator")
     if body.advice == "visit_earlier" and t["subject_id"]:
         run(db, """update aftercare.follow_up_appointment set due_on = current_date + 1, status='confirmed', confirmed_at=now(), updated_at=now(),
                    note = 'Moved earlier after red-flag call back' where enrolment_id = (select enrolment_id from aftercare.scheduled_call where id=:c)""",
@@ -254,9 +225,9 @@ def record_outcome(task_id: UUID, body: Outcome, user: CurrentUser = Depends(coo
                    values (:o,:u,:p,'in_app',:ti,:b,'core.task',:t,'sent',now())""", o=user.org_id, u=doc, p=t["patient_id"],
             ti=f"Aftercare: {t['title']}", b=note or outcome, t=task_id)
     if body.hand_over:
-        run(db, """insert into core.task (org_id, module, kind, title, detail, priority, patient_id, encounter_id, subject_table, subject_id, assigned_role_id, due_at)
-                   values (:o,'aftercare','hand_over',:ti,:d,'urgent',:p,:e,'core.task',:t,(select id from core.role where key='doctor' and org_id is null limit 1), now() + interval '30 minutes')""",
-            o=user.org_id, ti=f"Duty doctor: {t['title']}", d=note, p=t["patient_id"], e=t["encounter_id"], t=task_id)
+        add_task(db, user.org_id, "aftercare", "hand_over", f"Duty doctor: {t['title']}", detail=note, priority="urgent",
+                 patient_id=t["patient_id"], encounter_id=t["encounter_id"], subject_table="core.task", subject_id=task_id,
+                 role="doctor", due_in="30 minutes")
     audit(db, user, "aftercare", "task.close", "core.task", task_id, before={"status": t["status"]},
           after={"status": "done", "outcome": outcome, "spoke_to": body.spoke_to, "advice": body.advice})
     return {"ok": True, "outcome": outcome, "closed_by": user.full_name, "closed_at": now()}
@@ -300,16 +271,14 @@ def calls_today(state: str | None = None, show_all: bool = False, user: CurrentU
 
 @router.get("/enrolments/{enrolment_id}")
 def record(enrolment_id: UUID, user: CurrentUser = Depends(coordinator), db: Connection = Depends(get_db)) -> dict:
-    e = q1(db, f"""select e.*, pr.name condition, pr.condition_key, pr.call_days, {PATIENT_COLS}, en.discharged_at, en.admitted_at,
+    e = or_404(q1(db, f"""select e.*, pr.name condition, pr.condition_key, pr.call_days, {PATIENT_COLS}, en.discharged_at, en.admitted_at,
                           w.name ward, en.bed, nu.full_name enrolled_by, sv.version_no script_version, cs.given_at consent_at,
                           cs.method consent_method, cs.given_by consent_given_by
                    from aftercare.enrolment e join aftercare.protocol pr on pr.id=e.protocol_id join core.patient p on p.id=e.patient_id
                    left join core.encounter en on en.id=e.encounter_id left join core.ward w on w.id=en.ward_id
                    left join core.app_user nu on nu.id=e.enrolled_by_user_id left join aftercare.script_version sv on sv.id=e.script_version_id
                    left join core.consent cs on cs.id=e.consent_id
-                   where e.id=:e and e.org_id=:o""", e=enrolment_id, o=user.org_id)
-    if not e:
-        raise HTTPException(404, "Enrolment not found")
+                   where e.id=:e and e.org_id=:o""", e=enrolment_id, o=user.org_id), "Enrolment not found")
     calls = []
     for c in q(db, "select id from aftercare.scheduled_call where enrolment_id=:e order by day_offset, due_at", e=enrolment_id):
         d = _call_detail(db, c["id"])
@@ -333,9 +302,8 @@ def record(enrolment_id: UUID, user: CurrentUser = Depends(coordinator), db: Con
 
 @router.get("/patients/{patient_id}")
 def record_for_patient(patient_id: UUID, user: CurrentUser = Depends(coordinator), db: Connection = Depends(get_db)) -> dict:
-    eid = scalar(db, "select id from aftercare.enrolment where patient_id=:p and org_id=:o order by enrolled_at desc limit 1", p=patient_id, o=user.org_id)
-    if not eid:
-        raise HTTPException(404, "This patient is not enrolled")
+    eid = or_404(scalar(db, "select id from aftercare.enrolment where patient_id=:p and org_id=:o order by enrolled_at desc limit 1", p=patient_id, o=user.org_id),
+                 "This patient is not enrolled")
     return record(eid, user, db)
 
 
@@ -363,9 +331,8 @@ class EnrolmentPatch(BaseModel):
 
 @router.patch("/enrolments/{enrolment_id}")
 def change_enrolment(enrolment_id: UUID, body: EnrolmentPatch, user: CurrentUser = Depends(coordinator), db: Connection = Depends(get_db)) -> dict:
-    before = q1(db, "select phone, language, protocol_id from aftercare.enrolment where id=:e and org_id=:o", e=enrolment_id, o=user.org_id)
-    if not before:
-        raise HTTPException(404, "Enrolment not found")
+    before = or_404(q1(db, "select phone, language, protocol_id from aftercare.enrolment where id=:e and org_id=:o", e=enrolment_id, o=user.org_id),
+                    "Enrolment not found")
     ch = body.model_dump(exclude_none=True)
     if ch.get("protocol_id"):
         ch["script_version_id"] = _current_version(db, ch["protocol_id"])
@@ -436,9 +403,7 @@ BEST_HOUR = {"morning": 10, "afternoon": 14, "evening": 18}
 
 @router.post("/enrolments")
 def enrol(body: EnrolIn, user: CurrentUser = Depends(coordinator), db: Connection = Depends(get_db)) -> dict:
-    en = q1(db, "select id, patient_id, discharged_at from core.encounter where id=:e and org_id=:o", e=body.encounter_id, o=user.org_id)
-    if not en:
-        raise HTTPException(404, "Stay not found")
+    en = or_404(q1(db, "select id, patient_id, discharged_at from core.encounter where id=:e and org_id=:o", e=body.encounter_id, o=user.org_id), "Stay not found")
     if not body.draft and body.consent is None:
         raise HTTPException(422, "Record consent before enrolling")
     if scalar(db, "select 1 from aftercare.enrolment where encounter_id=:e", e=body.encounter_id):
@@ -517,9 +482,7 @@ def _questions(db, version_id):
 
 @router.get("/scripts/{script_id}")
 def script(script_id: UUID, version_id: UUID | None = None, user: CurrentUser = Depends(coordinator), db: Connection = Depends(get_db)) -> dict:
-    s = next((r for r in _script_rows(db, user.org_id) if r["id"] == script_id), None)
-    if not s:
-        raise HTTPException(404, "Script not found")
+    s = or_404(next((r for r in _script_rows(db, user.org_id) if r["id"] == script_id), None), "Script not found")
     versions = q(db, """select sv.id, sv.version_no, sv.status, sv.created_at, sv.signed_off_at, u.full_name signed_by
                         from aftercare.script_version sv left join core.app_user u on u.id=sv.signed_off_by_user_id
                         where sv.script_id=:s order by sv.version_no desc""", s=script_id)
@@ -546,10 +509,8 @@ def script(script_id: UUID, version_id: UUID | None = None, user: CurrentUser = 
 
 
 def _version_for(db, org, script_id, version_id):
-    v = q1(db, """select sv.* from aftercare.script_version sv join aftercare.script s on s.id=sv.script_id
-                  where sv.id=:v and s.id=:s and s.org_id=:o""", v=version_id, s=script_id, o=org)
-    if not v:
-        raise HTTPException(404, "Version not found")
+    v = or_404(q1(db, """select sv.* from aftercare.script_version sv join aftercare.script s on s.id=sv.script_id
+                  where sv.id=:v and s.id=:s and s.org_id=:o""", v=version_id, s=script_id, o=org), "Version not found")
     return v
 
 
@@ -568,8 +529,7 @@ def sign_off(script_id: UUID, version_id: UUID, user: CurrentUser = Depends(coor
     run(db, "update aftercare.script_version set status='approved', signed_off_by_user_id=:u, signed_off_at=now() where id=:v", u=user.id, v=version_id)
     run(db, """update aftercare.enrolment set script_version_id=:v, updated_at=now() where status='active'
                and protocol_id=(select protocol_id from aftercare.script where id=:s)""", v=version_id, s=script_id)
-    run(db, """insert into core.approval (org_id, module, subject_table, subject_id, decision, decided_by_user_id, decided_as_role)
-               values (:o,'aftercare','aftercare.script_version',:v,'approved',:u,'nursing_head')""", o=user.org_id, v=version_id, u=user.id)
+    record_approval(db, user, "aftercare", "aftercare.script_version", version_id, "approved", role="nursing_head")
     audit(db, user, "aftercare", "script.sign_off", "aftercare.script_version", version_id, before={"status": v["status"]}, after={"status": "approved"})
     return {"ok": True, "status": "approved", "signed_by": user.full_name}
 
@@ -585,8 +545,7 @@ def send_back(script_id: UUID, version_id: UUID, body: Reason, user: CurrentUser
     if v["status"] != "in_review":
         raise HTTPException(409, "Only a version waiting for sign-off can be sent back")
     run(db, "update aftercare.script_version set status='draft' where id=:v", v=version_id)
-    run(db, """insert into core.approval (org_id, module, subject_table, subject_id, decision, reason, decided_by_user_id, decided_as_role)
-               values (:o,'aftercare','aftercare.script_version',:v,'sent_back',:r,:u,'nursing_head')""", o=user.org_id, v=version_id, r=body.reason, u=user.id)
+    record_approval(db, user, "aftercare", "aftercare.script_version", version_id, "sent_back", reason=body.reason, role="nursing_head")
     audit(db, user, "aftercare", "script.send_back", "aftercare.script_version", version_id, after={"reason": body.reason})
     return {"ok": True, "status": "draft"}
 
@@ -594,10 +553,8 @@ def send_back(script_id: UUID, version_id: UUID, body: Reason, user: CurrentUser
 @router.post("/scripts/{script_id}/versions")
 def new_version(script_id: UUID, user: CurrentUser = Depends(coordinator), db: Connection = Depends(get_db)) -> dict:
     """Start a new draft version, copied from the latest version."""
-    latest = q1(db, """select sv.* from aftercare.script_version sv join aftercare.script s on s.id=sv.script_id
-                       where s.id=:s and s.org_id=:o order by version_no desc limit 1""", s=script_id, o=user.org_id)
-    if not latest:
-        raise HTTPException(404, "Script not found")
+    latest = or_404(q1(db, """select sv.* from aftercare.script_version sv join aftercare.script s on s.id=sv.script_id
+                       where s.id=:s and s.org_id=:o order by version_no desc limit 1""", s=script_id, o=user.org_id), "Script not found")
     if latest["status"] in ("draft", "in_review"):
         return {"id": latest["id"], "version_no": latest["version_no"], "status": latest["status"]}
     vid = scalar(db, "insert into aftercare.script_version (script_id, version_no, status) values (:s,:n,'draft') returning id",
@@ -636,12 +593,10 @@ def new_script(body: NewScript, user: CurrentUser = Depends(coordinator), db: Co
 
 
 def _question(db, org, qid):
-    x = q1(db, """select sq.*, sv.status version_status, sv.version_no, sv.script_id, s.name script_name, pr.name condition
+    x = or_404(q1(db, """select sq.*, sv.status version_status, sv.version_no, sv.script_id, s.name script_name, pr.name condition
                   from aftercare.script_question sq join aftercare.script_version sv on sv.id=sq.script_version_id
                   join aftercare.script s on s.id=sv.script_id join aftercare.protocol pr on pr.id=s.protocol_id
-                  where sq.id=:q and s.org_id=:o""", q=qid, o=org)
-    if not x:
-        raise HTTPException(404, "Question not found")
+                  where sq.id=:q and s.org_id=:o""", q=qid, o=org), "Question not found")
     x["answers"] = q(db, """select id, key, label_en, label_bn, label_hi, is_red_flag, then_action from aftercare.allowed_answer
                             where script_question_id=:q order by is_red_flag desc, key""", q=qid)
     return x
@@ -787,10 +742,8 @@ class Book(BaseModel):
 
 @router.post("/follow-ups/{fid}/book")
 def book_visit(fid: UUID, body: Book, user: CurrentUser = Depends(coordinator), db: Connection = Depends(get_db)) -> dict:
-    f = q1(db, """select f.* from aftercare.follow_up_appointment f join aftercare.enrolment e on e.id=f.enrolment_id where f.id=:f and e.org_id=:o""",
-           f=fid, o=user.org_id)
-    if not f:
-        raise HTTPException(404, "Visit not found")
+    f = or_404(q1(db, """select f.* from aftercare.follow_up_appointment f join aftercare.enrolment e on e.id=f.enrolment_id where f.id=:f and e.org_id=:o""",
+           f=fid, o=user.org_id), "Visit not found")
     run(db, """update aftercare.follow_up_appointment set due_on=:d, status='confirmed', confirmed_at=now(), note=:n, updated_at=now() where id=:f""",
         d=body.due_on, n=body.note or f"Booked by {user.full_name} · coordinator call", f=fid)
     audit(db, user, "aftercare", "follow_up.book", "aftercare.follow_up_appointment", fid,
@@ -844,18 +797,11 @@ def results(days: int = 30, user: CurrentUser = Depends(coordinator), db: Connec
 @router.get("/results.csv")
 def results_csv(days: int = 30, user: CurrentUser = Depends(coordinator), db: Connection = Depends(get_db)):
     r = _results(db, user.org_id, max(1, min(days, 365)))
-    buf = io.StringIO()
-    w = csv.writer(buf)
-    w.writerow(["Condition", "Patients", "Calls", "Reached", "Reached %"])
-    for x in r["reach_by_condition"]:
-        w.writerow([x["condition"], x["patients"], x["calls"], x["reached"], x["pct"]])
-    w.writerow([])
-    w.writerow(["Missed visit", "Patient", "Condition", "Due on"])
-    for m in r["missed_visits"]:
-        w.writerow(["", m["patient"]["name"], m["condition"], m["due_on"]])
+    rows = [[x["condition"], x["patients"], x["calls"], x["reached"], x["pct"]] for x in r["reach_by_condition"]]
+    rows += [[], ["Missed visit", "Patient", "Condition", "Due on"]]
+    rows += [["", m["patient"]["name"], m["condition"], m["due_on"]] for m in r["missed_visits"]]
     audit(db, user, "aftercare", "results.export", after={"days": days})
-    return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv",
-                             headers={"Content-Disposition": f'attachment; filename="aftercare-results-{days}d.csv"'})
+    return csv_response(["Condition", "Patients", "Calls", "Reached", "Reached %"], rows, f"aftercare-results-{days}d.csv")
 
 
 # =================================================================== calling settings (web P10)
@@ -866,10 +812,8 @@ LINE_STEPS = ["Check the telephone line is plugged into the hospital exchange", 
 
 @router.get("/settings")
 def get_settings(user: CurrentUser = Depends(coordinator), db: Connection = Depends(get_db)) -> dict:
-    s = q1(db, """select s.*, cn.status line_status, cn.last_error line_error, cn.name line_name
-                  from aftercare.calling_setting s left join core.connection cn on cn.id=s.telephony_connection_id where s.org_id=:o""", o=user.org_id)
-    if not s:
-        raise HTTPException(404, "Calling settings are not set up")
+    s = or_404(q1(db, """select s.*, cn.status line_status, cn.last_error line_error, cn.name line_name
+                  from aftercare.calling_setting s left join core.connection cn on cn.id=s.telephony_connection_id where s.org_id=:o""", o=user.org_id), "Calling settings are not set up")
     h = s["calling_hours"] or {}
     waiting = scalar(db, """select count(*) from aftercare.scheduled_call c join aftercare.enrolment e on e.id=c.enrolment_id
                             where e.org_id=:o and c.status in ('scheduled','retry') and c.due_at < now()""", o=user.org_id)
@@ -993,10 +937,9 @@ def record_answer(db, org, call: dict, question_id, matched: dict | None, transc
         return aid
     kind, priority, label = (("red_flag", "urgent", matched["label_en"]) if red else ("routine", "normal", matched["label_en"]) if matched
                              else ("unclear_reply", "high", "reply not understood"))
-    tid = scalar(db, """insert into core.task (org_id, module, kind, title, detail, priority, patient_id, encounter_id, subject_table, subject_id,
-                        assigned_role_id, due_at) values (:o,'aftercare',:k,:t,:d,:p,:pt,:e,'aftercare.scheduled_call',:c,
-                        (select id from core.role where key='care_coordinator' and org_id is null limit 1), now() + interval '1 hour') returning id""",
-                 o=org, k=kind, t=f"{question_en} — {label}", d=detail, p=priority, pt=call["patient_id"], e=call["encounter_id"], c=call["id"])
+    tid = add_task(db, org, "aftercare", kind, f"{question_en} — {label}", detail=detail, priority=priority, patient_id=call["patient_id"],
+                   encounter_id=call["encounter_id"], subject_table="aftercare.scheduled_call", subject_id=call["id"], role="care_coordinator",
+                   due_in="1 hour")
     if red:
         run(db, "insert into aftercare.red_flag (org_id, answer_id, enrolment_id, task_id) values (:o,:a,:e,:t)",
             o=org, a=aid, e=call["enrolment_id"], t=tid)
@@ -1005,11 +948,9 @@ def record_answer(db, org, call: dict, question_id, matched: dict | None, transc
 
 @router.post("/me/checkin/{call_id}/answer")
 def my_answer(call_id: UUID, body: CheckinAnswer, user: CurrentUser = Depends(current_user), db: Connection = Depends(get_db)) -> dict:
-    c = q1(db, """select c.id, c.status, e.id enrolment_id, e.patient_id, e.encounter_id, e.script_version_id from aftercare.scheduled_call c
+    c = or_404(q1(db, """select c.id, c.status, e.id enrolment_id, e.patient_id, e.encounter_id, e.script_version_id from aftercare.scheduled_call c
                   join aftercare.enrolment e on e.id=c.enrolment_id
-                  join core.patient_app_link l on l.patient_id=e.patient_id and l.user_id=:u where c.id=:c""", c=call_id, u=user.id)
-    if not c:
-        raise HTTPException(404, "Check-in not found")
+                  join core.patient_app_link l on l.patient_id=e.patient_id and l.user_id=:u where c.id=:c""", c=call_id, u=user.id), "Check-in not found")
     a = q1(db, """select aa.*, sq.text_en, sq.script_version_id from aftercare.allowed_answer aa join aftercare.script_question sq on sq.id=aa.script_question_id
                   where aa.id=:a and sq.id=:q""", a=body.answer_id, q=body.question_id)
     if not a or a["script_version_id"] != c["script_version_id"]:
@@ -1032,10 +973,8 @@ def my_answer(call_id: UUID, body: CheckinAnswer, user: CurrentUser = Depends(cu
 @router.get("/me/checkin/{call_id}/done")
 def my_checkin_done(call_id: UUID, user: CurrentUser = Depends(current_user), db: Connection = Depends(get_db)) -> dict:
     """App A07: calm closing state after the last answer."""
-    c = q1(db, """select c.id, c.day_offset, c.enrolment_id, e.script_version_id from aftercare.scheduled_call c join aftercare.enrolment e on e.id=c.enrolment_id
-                  join core.patient_app_link l on l.patient_id=e.patient_id and l.user_id=:u where c.id=:c""", c=call_id, u=user.id)
-    if not c:
-        raise HTTPException(404, "Check-in not found")
+    c = or_404(q1(db, """select c.id, c.day_offset, c.enrolment_id, e.script_version_id from aftercare.scheduled_call c join aftercare.enrolment e on e.id=c.enrolment_id
+                  join core.patient_app_link l on l.patient_id=e.patient_id and l.user_id=:u where c.id=:c""", c=call_id, u=user.id), "Check-in not found")
     total = scalar(db, "select count(*) from aftercare.script_question where script_version_id=:v", v=c["script_version_id"])
     got = scalar(db, "select count(distinct script_question_id) from aftercare.answer where scheduled_call_id=:c", c=call_id)
     flagged = scalar(db, "select count(*) from aftercare.answer where scheduled_call_id=:c and is_red_flag", c=call_id)
@@ -1107,10 +1046,8 @@ class SlotIn(BaseModel):
 
 @router.post("/me/missed-call")
 def ask_for_call(body: SlotIn, user: CurrentUser = Depends(current_user), db: Connection = Depends(get_db)) -> dict:
-    c = q1(db, """select c.id from aftercare.scheduled_call c join aftercare.enrolment e on e.id=c.enrolment_id
-                  join core.patient_app_link l on l.patient_id=e.patient_id and l.user_id=:u where c.id=:c""", c=body.call_id, u=user.id)
-    if not c:
-        raise HTTPException(404, "Call not found")
+    or_404(q1(db, """select c.id from aftercare.scheduled_call c join aftercare.enrolment e on e.id=c.enrolment_id
+                  join core.patient_app_link l on l.patient_id=e.patient_id and l.user_id=:u where c.id=:c""", c=body.call_id, u=user.id), "Call not found")
     hour = next(h for k, _, _, h in SLOTS if k == body.slot)
     due = datetime.now(IST).replace(hour=hour, minute=0, second=0, microsecond=0)
     if due < datetime.now(IST):

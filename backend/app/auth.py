@@ -1,6 +1,6 @@
 """Sign in with a one-time code (no passwords), JWT bearer tokens, and the current user."""
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 import jwt
@@ -32,7 +32,7 @@ class CurrentUser:
 
 
 def issue_token(user_id: UUID) -> str:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     payload = {"sub": str(user_id), "iat": now, "exp": now + timedelta(minutes=settings.jwt_ttl_minutes)}
     return jwt.encode(payload, settings.jwt_secret, algorithm="HS256")
 
@@ -58,7 +58,7 @@ def current_user(
     try:
         payload = jwt.decode(creds.credentials, settings.jwt_secret, algorithms=["HS256"])
     except jwt.PyJWTError:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Your session has ended. Sign in again")
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Your session has ended. Sign in again") from None
     user = load_user(db, payload["sub"])
     if user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "This account is not active")

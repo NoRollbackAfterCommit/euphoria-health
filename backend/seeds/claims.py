@@ -7,12 +7,12 @@ department and reason, and checklist rule packs in use / draft / waiting for app
 """
 import json
 import random
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 from app.db import q1, run, scalar
 from app.modules.claims import run_check
 
-NOW = datetime.now(timezone.utc)
+NOW = datetime.now(UTC)
 TODAY = date.today()
 RNG = random.Random(7)
 
@@ -302,7 +302,7 @@ def seed(db, ctx: dict) -> None:
             cid = ins(db, """insert into claims.claim (org_id, patient_id, scheme_id, package_id, status, readiness, owner_user_id, payer_reference,
                                                        submitted_at, approved_by_user_id, approved_at, created_at)
                              values (:o,:p,:s,:pk,:st,'ready',:ow,'[REFERENCE]',:sa,:a,:sa,:sa)""", o=org, p=P[k % len(P)], s=schemes[sk], pk=pkg[pkey],
-                      st="rejected" if outcome == "rejected" else "settled", ow=soma, sa=datetime.combine(decided - timedelta(days=14), datetime.min.time(), tzinfo=timezone.utc), a=arup)
+                      st="rejected" if outcome == "rejected" else "settled", ow=soma, sa=datetime.combine(decided - timedelta(days=14), datetime.min.time(), tzinfo=UTC), a=arup)
             run(db, """insert into claims.claim_outcome (claim_id, outcome, claimed_amount, settled_amount, reason_code, reason_text, department, decided_on)
                        values (:c,:o,null,null,:r,:t,:d,:dd)""", c=cid, o=outcome, r=reason, t=texts.get(reason or ""), d=dept, dd=decided)
     # a few this month so "open to appeal" is shown

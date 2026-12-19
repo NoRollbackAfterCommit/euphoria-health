@@ -4,11 +4,11 @@ import, committee report sections, limits (all [LIMIT] placeholders) and definit
 """
 import json
 import random
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, time, timedelta
 
 from app.db import q, run, scalar
 
-NOW = datetime.now(timezone.utc)
+NOW = datetime.now(UTC)
 TODAY = NOW.date()
 
 ORGANISMS = [  # code, name, gram, watch
@@ -58,7 +58,7 @@ def ins(db, sql, **p):
 
 def at(days_ago: float, hour: int = 9) -> datetime:
     d = TODAY - timedelta(days=int(days_ago))
-    return datetime.combine(d, time(hour, 0), tzinfo=timezone.utc)
+    return datetime.combine(d, time(hour, 0), tzinfo=UTC)
 
 
 def seed(db, ctx: dict) -> None:
@@ -110,7 +110,7 @@ def seed(db, ctx: dict) -> None:
               s="failing" if failing else "ok", t=at(1 if failing else 0, 2),
               e="File not found: pharmacy_issues_%s.csv" % (TODAY - timedelta(days=1)).isoformat() if failing else None)
         for n in range(7, -1, -1):
-            started = datetime.combine(TODAY - timedelta(days=n), time(2, 0), tzinfo=timezone.utc)
+            started = datetime.combine(TODAY - timedelta(days=n), time(2, 0), tzinfo=UTC)
             fail = failing and n == 0
             run(db, """insert into core.connection_run (connection_id, started_at, finished_at, rows_read, rows_failed, status, error)
                        values (:c,:s,:f,:r,:rf,:st,:e)""", c=conns[key], s=started, f=started + timedelta(minutes=10),
@@ -269,7 +269,7 @@ def seed(db, ctx: dict) -> None:
              "HDU": ("watch", "Meropenem use is up"), "SW1": ("watch", "2 MRSA isolates")}
     for code, wid in wards.items():
         st, note = notes.get(code, ("routine", "No match to baseline"))
-        for back in range(0, 14):
+        for back in range(14):
             s2 = st if back < 2 else "routine"
             run(db, "insert into infection.ward_state (org_id, ward_id, as_of, state, note) values (:o,:w,:d,:s,:n)",
                 o=org, w=wid, d=TODAY - timedelta(days=back), s=s2, n=note if back < 2 else None)

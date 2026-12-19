@@ -8,12 +8,12 @@ seven days of activity with staff corrections, FAQs, a share link, and suite tas
 import json
 import math
 import random
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from app.db import q1, run, scalar
 from app.modules.reports import build_explanation, flag_for
 
-NOW = datetime.now(timezone.utc)
+NOW = datetime.now(UTC)
 RNG = random.Random(42)
 
 # code, name, unit, group, (female low, high), (male low, high) or None, crit_low, crit_high, normal value
@@ -130,7 +130,7 @@ def ins(db, sql, **p):
 
 
 def seed(db, ctx: dict) -> None:
-    org, lab = ctx["org"], ctx["lab_facility"]
+    org = ctx["org"]
     path, tech = ctx["users"]["pathologist"], ctx["users"]["labtech"]
     P = ctx["patients"]
     run(db, "update core.patient set preferred_language = 'hi' where id = :p", p=P[6])
@@ -245,7 +245,7 @@ def seed(db, ctx: dict) -> None:
                    values (:o,'reports','reports.report',:r,'approved',:u,'pathologist',:a)""", o=org, r=rid, u=approver, a=appr)
 
     # ---- Mitali Das: six reports, haemoglobin falling (A01–A06 and P05)
-    d = lambda y, m, dd: datetime(y, m, dd, 9, 30, tzinfo=timezone.utc)  # noqa: E731
+    d = lambda y, m, dd: datetime(y, m, dd, 9, 30, tzinfo=UTC)  # noqa: E731
     hist = [(d(2025, 2, 8), "Health check, 18 tests", {"HB": 12.9, "FBS": 96}),
             (d(2025, 11, 2), "Complete blood count", {"HB": 12.6}),
             (d(2026, 3, 14), "Health check, 18 tests", {"HB": 11.8, "FBS": 104, "TSH": 3.1}),

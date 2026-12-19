@@ -13,7 +13,8 @@ from sqlalchemy.engine import Connection
 from ..ai import Ctx
 from ..ai.documents import read_document, save_reading
 from ..audit import audit
-from ..auth import CurrentUser, staff_only, module_access
+from ..auth import CurrentUser, module_access, staff_only
+from ..common import add_task, close_tasks, or_404
 from ..db import get_db, q, q1, run, scalar
 from .claims import READINESS_WORD, doc_meta
 
@@ -70,10 +71,8 @@ async def capture(file: UploadFile = File(...), request_id: uuid.UUID | None = F
     """A02/A03/A07. `simulate` = blurred | corner_cut | dark forces a failed check for demos."""
     cr = None
     if request_id:
-        cr = q1(db, """select cr.*, cd.claim_id, cd.doc_type from claims.capture_request cr join claims.claim_document cd on cd.id = cr.claim_document_id
-                       join claims.claim c on c.id = cd.claim_id where cr.id = :id and c.org_id = :o""", id=str(request_id), o=user.org_id)
-        if not cr:
-            raise HTTPException(404, "Request not found")
+        cr = or_404(q1(db, """select cr.*, cd.claim_id, cd.doc_type from claims.capture_request cr join claims.claim_document cd on cd.id = cr.claim_document_id
+                       join claims.claim c on c.id = cd.claim_id where cr.id = :id and c.org_id = :o""", id=str(request_id), o=user.org_id), "Request not found")
         claim_document_id = cr["claim_document_id"]
     cd = q1(db, """select cd.*, c.patient_id, c.encounter_id from claims.claim_document cd join claims.claim c on c.id = cd.claim_id
                    where cd.id = :id and c.org_id = :o""", id=str(claim_document_id), o=user.org_id) if claim_document_id else None
@@ -102,9 +101,8 @@ async def capture(file: UploadFile = File(...), request_id: uuid.UUID | None = F
     run(db, "update claims.claim_document set document_id = :d, state = 'present', provided_at = now(), updated_at = now() where id = :id", d=doc, id=cd["id"])
     run(db, """update claims.capture_request set status = 'captured', captured_document_id = :d, done_at = now()
                where claim_document_id = :id and status = 'open'""", d=doc, id=cd["id"])
-    run(db, """update core.task set status = 'done', closed_at = now(), closed_by_user_id = :u, outcome = 'photo_sent'
-               where subject_table = 'claims.capture_request' and subject_id in (select id from claims.capture_request where claim_document_id = :id)
-               and status in ('open','in_progress')""", u=user.id, id=cd["id"])
+    close_tasks(db, user, "subject_table = 'claims.capture_request' and subject_id in (select id from claims.capture_request where claim_document_id = :id) and status in ('open','in_progress')",
+                outcome="photo_sent", id=cd["id"])
     audit(db, user, "claims", "capture.sent", "claims.claim_document", cd["id"], after={"document_id": str(doc), "bytes": len(data)})
     return {"result": "passed", "checks": checks, "detected_type": detected, "label": doc_meta(detected)["label"], "document_id": doc, "sent": True}
 
@@ -112,12 +110,10 @@ async def capture(file: UploadFile = File(...), request_id: uuid.UUID | None = F
 @router.get("/claims/{claim_id}/progress")
 def progress(claim_id: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     """A04: documents in / owed by the ward, readiness and a short timeline."""
-    c = q1(db, """select c.*, p.full_name, date_part('year', age(p.date_of_birth))::int as age, e.bed, w.name as ward, pk.name as package_name, s.name as scheme
+    c = or_404(q1(db, """select c.*, p.full_name, date_part('year', age(p.date_of_birth))::int as age, e.bed, w.name as ward, pk.name as package_name, s.name as scheme
                   from claims.claim c join core.patient p on p.id = c.patient_id left join core.encounter e on e.id = c.encounter_id
                   left join core.ward w on w.id = e.ward_id left join claims.package pk on pk.id = c.package_id join claims.scheme s on s.id = c.scheme_id
-                  where c.id = :id and c.org_id = :o""", id=str(claim_id), o=user.org_id)
-    if not c:
-        raise HTTPException(404, "Claim not found")
+                  where c.id = :id and c.org_id = :o""", id=str(claim_id), o=user.org_id), "Claim not found")
     docs = q(db, """select cd.id, cd.doc_type, cd.state, cd.provided_at,
                            (select cr.id from claims.capture_request cr where cr.claim_document_id = cd.id and cr.status = 'open' limit 1) as request_id
                     from claims.claim_document cd where cd.claim_id = :c order by cd.created_at""", c=str(claim_id))
@@ -141,15 +137,13 @@ def progress(claim_id: uuid.UUID, user: CurrentUser = Depends(staff_only), db: C
 @router.get("/query-tasks/{task_id}")
 def query_task(task_id: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     """A05: a payer query that needs one page photographed."""
-    t = q1(db, """select t.*, cr.claim_document_id, cr.status as request_status, cd.doc_type, cd.claim_id, p.full_name as patient_name, e.bed, w.name as ward,
+    t = or_404(q1(db, """select t.*, cr.claim_document_id, cr.status as request_status, cd.doc_type, cd.claim_id, p.full_name as patient_name, e.bed, w.name as ward,
                          s.name as scheme, ru.full_name as requested_by
                   from core.task t join claims.capture_request cr on cr.id = t.subject_id join claims.claim_document cd on cd.id = cr.claim_document_id
                   join claims.claim c on c.id = cd.claim_id join core.patient p on p.id = c.patient_id join claims.scheme s on s.id = c.scheme_id
                   left join core.encounter e on e.id = c.encounter_id left join core.ward w on w.id = e.ward_id
                   left join core.app_user ru on ru.id = cr.requested_by_user_id
-                  where t.id = :id and t.org_id = :o and t.module = 'claims'""", id=str(task_id), o=user.org_id)
-    if not t:
-        raise HTTPException(404, "Task not found")
+                  where t.id = :id and t.org_id = :o and t.module = 'claims'""", id=str(task_id), o=user.org_id), "Task not found")
     pq = q1(db, "select query_text, due_on, received_at from claims.payer_query where claim_id = :c order by received_at desc limit 1", c=t["claim_id"])
     return {"id": t["id"], "status": t["status"], "priority": t["priority"], "title": t["title"], "due_at": t["due_at"],
             "patient": t["patient_name"], "ward": t["ward"], "bed": t["bed"], "scheme": t["scheme"], "requested_by": t["requested_by"],
@@ -164,15 +158,12 @@ class CannotFind(BaseModel):
 
 @router.post("/query-tasks/{task_id}/cannot-find")
 def cannot_find(task_id: uuid.UUID, body: CannotFind | None = None, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    t = q1(db, "select * from core.task where id = :id and org_id = :o and module = 'claims'", id=str(task_id), o=user.org_id)
-    if not t:
-        raise HTTPException(404, "Task not found")
+    t = or_404(q1(db, "select * from core.task where id = :id and org_id = :o and module = 'claims'", id=str(task_id), o=user.org_id), "Task not found")
     note = (body.note if body else None) or "The page cannot be found on the ward"
-    run(db, "update core.task set status = 'dismissed', outcome = 'cannot_find', closed_at = now(), closed_by_user_id = :u where id = :id", u=user.id, id=str(task_id))
+    close_tasks(db, user, "id = :id", status="dismissed", outcome="cannot_find", id=str(task_id))
     if t["subject_table"] == "claims.capture_request":
         run(db, "update claims.capture_request set status = 'rejected', reject_reason = :n, done_at = now() where id = :id", n=note, id=t["subject_id"])
-    run(db, """insert into core.task (org_id, module, kind, title, detail, priority, patient_id, subject_table, subject_id, assigned_role_id)
-               values (:o,'claims','page_not_found',:ti,:d,'high',:p,:st,:s,(select id from core.role where key = 'insurance_desk'))""",
-        o=user.org_id, ti="Ward cannot find a page the payer asked for", d=note, p=t["patient_id"], st=t["subject_table"], s=t["subject_id"])
+    add_task(db, user.org_id, "claims", "page_not_found", "Ward cannot find a page the payer asked for", detail=note, priority="high",
+             patient_id=t["patient_id"], subject_table=t["subject_table"], subject_id=t["subject_id"], role="insurance_desk")
     audit(db, user, "claims", "capture.cannot_find", "core.task", task_id, after={"note": note})
     return {"id": task_id, "status": "dismissed"}

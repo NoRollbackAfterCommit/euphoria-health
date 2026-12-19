@@ -19,3 +19,26 @@ def login(client, phone: str) -> dict:
 def admin(client):
     """Headers for the demo admin, who holds every staff role."""
     return login(client, "9000000000")
+
+
+@pytest.fixture
+def count_queries():
+    """`with count_queries() as n: ...; n[0]` is the number of SQL statements run inside the block."""
+    from contextlib import contextmanager
+
+    from sqlalchemy import event
+
+    from app.db import engine
+
+    @contextmanager
+    def counting():
+        n = [0]
+
+        def bump(*_args, **_kw):
+            n[0] += 1
+        event.listen(engine, "before_cursor_execute", bump)
+        try:
+            yield n
+        finally:
+            event.remove(engine, "before_cursor_execute", bump)
+    return counting

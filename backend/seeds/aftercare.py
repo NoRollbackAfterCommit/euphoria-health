@@ -5,13 +5,13 @@ Sample data only (Meghna Hospital, Kolkata). Official values stay placeholders l
 """
 import json
 import random
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from app.db import q1, run, scalar
 
 IST = ZoneInfo("Asia/Kolkata")
-NOW = datetime.now(timezone.utc)
+NOW = datetime.now(UTC)
 TODAY0 = datetime.now(IST).replace(hour=0, minute=0, second=0, microsecond=0)
 
 

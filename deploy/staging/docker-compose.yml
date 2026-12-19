@@ -1,4 +1,4 @@
-# Staging: Postgres (private), API, web portal, and Caddy for automatic HTTPS.
+# Staging: Postgres (private), API, background worker, web portal, and Caddy for automatic HTTPS.
 # Run from the repo root:  docker compose -f deploy/staging/docker-compose.yml --env-file deploy/staging/.env up -d --build
 services:
   db:
@@ -20,7 +20,20 @@ services:
     command: >
       sh -c "python -c 'from sqlalchemy import text; from app.db import engine;
       import sys; c=engine.connect(); sys.exit(0 if c.execute(text(\"select to_regclass(\x27core.organisation\x27)\")).scalar() else 1)'
-      || python -m seeds.run; exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2 --proxy-headers"
+      || python -m seeds.run; python -m seeds.run --indexes-only;
+      exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2 --proxy-headers"
+    volumes: [media:/srv/backend/var/media]
+  # Scheduled and queued work (app/worker.py): outbox, aftercare calls when EH_CALL_SCHEDULER=on in .env.
+  # The api never runs these loops; more replicas are safe (jobs are claimed with FOR UPDATE SKIP LOCKED).
+  worker:
+    build: { context: ../.., dockerfile: backend/Dockerfile }
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      EH_DATABASE_URL: postgresql+psycopg://postgres:${DB_PASSWORD}@db:5432/euphoria
+    depends_on: [api]
+    command: python -m app.worker
+    volumes: [media:/srv/backend/var/media]
   web:
     build: ../../web
     restart: unless-stopped
@@ -34,4 +47,4 @@ services:
       API_ADDRESS: "${API_ADDRESS:-}"
     volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, caddy_data:/data]
     depends_on: [web]
-volumes: { pgdata: {}, caddy_data: {} }
+volumes: { pgdata: {}, caddy_data: {}, media: {} }

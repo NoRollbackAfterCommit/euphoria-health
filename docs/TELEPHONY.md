@@ -7,10 +7,13 @@ Code: `backend/app/telephony.py` (providers, one HTTP helper) and `backend/app/m
    calling hours of web P10 (`calling_setting.calling_hours`: days, start, end).
 2. A `call_attempt` is written and the provider dials the patient. The attempt id doubles as the provider's channel/call id.
 3. Questions come from the enrolment's **approved** script version (else the protocol's latest approved one), filtered to the
-   call day, in the patient's language, followed by "Press 1 for Yes…". Audio: `audio_uri_<lang>` → `app.ai` `synthesize(text, lang)`
-   (if any `app.ai` module provides it, returning an audio URI) → text only.
-4. Replies: DTMF 1/2/3 map to the allowed answers (yes/all, no/some, not sure/none); speech goes through `app.ai` `transcribe(uri, lang)`
-   if present and the same fixed matching as P07 "test a reply". Branching (`next_question_id`, `then_action=end`) is honoured.
+   call day, in the patient's language, followed by "Press 1 for Yes…". Audio: `audio_uri_<lang>` → local TTS
+   (`app.ai.speech.synthesize`, when `EH_TTS_BACKEND` is not the stub): the WAV is stored once per language+text under
+   `EH_MEDIA_DIR/calls/` and played from `EH_TELEPHONY_MEDIA_URL` + `/api/aftercare/telephony/audio/<hash>.wav` (no sign-in;
+   content-hash names) → text only (stub TTS or any failure).
+4. Replies: DTMF 1/2/3 map to the allowed answers (yes/all, no/some, not sure/none); speech: the provider's recording is
+   fetched (`Provider.fetch_recording`: Asterisk stored recordings via ARI, or an http(s) URL such as Exotel's) and transcribed by
+   local STT (`app.ai.speech.transcribe`); stub STT or a failed fetch → "(no reply)", an unclear task. Then the same fixed matching as P07 "test a reply". Branching (`next_question_id`, `then_action=end`) is honoured.
 5. Every reply is stored in `aftercare.answer`; red-flag answers open an **urgent** `core.task` + `aftercare.red_flag`,
    `raise_task` answers a normal routine task, unmatched replies a high `unclear_reply` task (same helper as the patient app).
 6. On hang-up: reached → `reached`. Not reached → `retry` after `retry_wait_min` while attempts ≤ `max_retries`; after the last try
@@ -25,7 +28,8 @@ Code: `backend/app/telephony.py` (providers, one HTTP helper) and `backend/app/m
 | `EH_TELEPHONY_SEED` | `meghna` | Seed for the simulated provider's answers |
 | `EH_TELEPHONY_WEBHOOK_SECRET` | *(empty = webhook refuses everything)* | Must match header `X-Telephony-Secret` |
 | `EH_TELEPHONY_TIMEOUT_SECONDS` | `10` | HTTP timeout to the provider |
-| `EH_CALL_SCHEDULER` | `off` | `on` = run due calls every minute in the API process (keep off in tests; run one API worker with it on) |
+| `EH_CALL_SCHEDULER` | `off` | `on` = the background worker (`python -m app.worker`, see CONVENTIONS) places due calls every tick. The API never runs the loop; several workers are safe (calls are claimed with `FOR UPDATE SKIP LOCKED`) |
+| `EH_TELEPHONY_MEDIA_URL` | (empty) | Public base URL of the API from which the provider fetches synthesised prompts |
 | `EH_ASTERISK_URL` / `_USER` / `_PASSWORD` | `http://localhost:8088` | ARI base URL and ARI user (`ari.conf`) |
 | `EH_ASTERISK_APP` | `euphoria-aftercare` | Stasis application name |
 | `EH_ASTERISK_ENDPOINT` | `PJSIP/{number}@trunk` | Dial string; `{number}` = `91XXXXXXXXXX` |

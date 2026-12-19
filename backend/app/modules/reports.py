@@ -5,7 +5,7 @@ Every query is scoped by the signed-in user's organisation.
 """
 import json
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
@@ -16,8 +16,9 @@ from ..ai import Ctx, gateway
 from ..ai.documents import read_document, save_reading
 from ..ai.speech import synthesize
 from ..audit import audit
+from ..auth import CurrentUser, module_access, require, staff_only
+from ..common import add_task, close_tasks, now, or_404, record_approval
 from ..config import settings
-from ..auth import CurrentUser, staff_only, module_access, require
 from ..db import get_db, q, q1, run, scalar
 
 router = APIRouter(prefix="/reports", tags=["reports"], dependencies=[Depends(module_access("reports"))])
@@ -33,9 +34,6 @@ CASE_LABEL = {"below": "Below range", "above": "Above range", "in_range": "In ra
 
 
 # ----------------------------------------------------------------------------- helpers
-
-def now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 def flag_for(value: float | None, low, high, crit_low=None, crit_high=None) -> str:
@@ -72,16 +70,14 @@ def _n(v) -> str:
 
 
 def get_report(db: Connection, user: CurrentUser, report_id) -> dict:
-    r = q1(db, """select r.*, d.doc_type as panel, d.source, d.page_count, d.file_uri, d.quality,
+    r = or_404(q1(db, """select r.*, d.doc_type as panel, d.source, d.page_count, d.file_uri, d.quality,
                          p.full_name as patient_name, p.sex, p.phone, p.preferred_language, p.mrn,
                          date_part('year', age(p.date_of_birth))::int as age,
                          cu.full_name as checked_by
                   from reports.report r join core.document d on d.id = r.document_id
                   join core.patient p on p.id = r.patient_id
                   left join core.app_user cu on cu.id = r.checked_by_user_id
-                  where r.id = :id and r.org_id = :org""", id=str(report_id), org=user.org_id)
-    if not r:
-        raise HTTPException(404, "Report not found")
+                  where r.id = :id and r.org_id = :org""", id=str(report_id), org=user.org_id), "Report not found")
     return r
 
 
@@ -120,28 +116,25 @@ def _f(v):
     return float(v) if v is not None else None
 
 
-def queue_note(db: Connection, r: dict) -> str:
+def queue_note(r: dict) -> str:
+    """One-line queue note. `r` carries the aggregates selected by `queue` (held test, counts, last delivery)."""
     status = r["status"]
-    if status == "on_hold":
-        h = q1(db, """select res.test_name_as_printed as t, res.flag from reports.critical_hold h join reports.result res on res.id = h.result_id
-                      where h.report_id = :r and h.status = 'held' limit 1""", r=r["id"])
-        if h:
-            return f"{h['t']} is {'above' if h['flag'] == 'critical_high' else 'below'} the critical limit"
+    if status == "on_hold" and r["held_test"]:
+        return f"{r['held_test']} is {'above' if r['held_flag'] == 'critical_high' else 'below'} the critical limit"
     if status == "needs_check":
-        n = scalar(db, "select count(*) from reports.result where report_id = :r and needs_check", r=r["id"])
+        n = r["unsure"]
         return f"The reader was unsure of {n} value{'s' if n != 1 else ''}"
     if status == "reading":
         return f"Reading page 1 of {r.get('page_count') or 1}"
     if status == "failed":
         return "The PDF could not be opened"
-    out = scalar(db, "select count(*) from reports.result where report_id = :r and flag not in ('normal','unknown')", r=r["id"])
     if status == "sent":
-        d = q1(db, "select channel, status, read_at from reports.delivery where report_id = :r order by created_at desc limit 1", r=r["id"])
-        if d and d["status"] == "read":
-            return f"Read on {d['channel'].title()}"
-        if d and d["status"] == "failed":
+        if r["delivery_status"] == "read":
+            return f"Read on {r['delivery_channel'].title()}"
+        if r["delivery_status"] == "failed":
             return "Message failed"
         return "Sent"
+    out = r["outside"]
     return "All values in range" if not out else f"{out} value{'s' if out != 1 else ''} outside range"
 
 
@@ -286,28 +279,27 @@ def intake_state(db: Connection, org) -> list[dict]:
 @router.get("/queue")
 def queue(status: str | None = None, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     rows = q(db, """select r.id, r.patient_id, r.status, r.received_at, r.lab_report_no, d.doc_type as panel, d.source, d.page_count,
-                           p.full_name as patient_name, p.sex, p.preferred_language, date_part('year', age(p.date_of_birth))::int as age
+                           p.full_name as patient_name, p.sex, p.preferred_language, date_part('year', age(p.date_of_birth))::int as age,
+                           n.total, n.outside, n.unsure, h.held_test, h.held_flag, dl.channel as delivery_channel, dl.status as delivery_status
                     from reports.report r join core.document d on d.id = r.document_id join core.patient p on p.id = r.patient_id
+                    cross join lateral (select count(*)::int total, count(*) filter (where flag not in ('normal','unknown'))::int outside,
+                                               count(*) filter (where needs_check)::int unsure from reports.result where report_id = r.id) n
+                    left join lateral (select res.test_name_as_printed as held_test, res.flag as held_flag from reports.critical_hold ch
+                                       join reports.result res on res.id = ch.result_id where ch.report_id = r.id and ch.status = 'held' limit 1) h on true
+                    left join lateral (select channel, status from reports.delivery where report_id = r.id order by created_at desc limit 1) dl on true
                     where r.org_id = :o and r.received_at::date = current_date and (cast(:s as text) is null or r.status = :s)
                     order by case r.status when 'failed' then 0 when 'on_hold' then 1 when 'needs_check' then 2 when 'reading' then 3
                              when 'ready' then 4 else 5 end, r.received_at desc""", o=user.org_id, s=status)
-    out = []
-    for r in rows:
-        counts = q1(db, """select count(*)::int total, count(*) filter (where flag not in ('normal','unknown'))::int outside,
-                                  count(*) filter (where needs_check)::int unsure from reports.result where report_id = :r""", r=r["id"])
-        out.append({"id": r["id"], "patient": patient_card(r), "panel": r["panel"], "status": r["status"],
-                    "received_at": r["received_at"], "source": r["source"], "source_label": SOURCE_LABEL.get(r["source"], r["source"]),
-                    "note": queue_note(db, r), "tests": counts["total"], "outside": counts["outside"], "unsure": counts["unsure"],
-                    "language": r["preferred_language"], "lab_report_no": r["lab_report_no"]})
-    return out
+    return [{"id": r["id"], "patient": patient_card(r), "panel": r["panel"], "status": r["status"],
+             "received_at": r["received_at"], "source": r["source"], "source_label": SOURCE_LABEL.get(r["source"], r["source"]),
+             "note": queue_note(r), "tests": r["total"], "outside": r["outside"], "unsure": r["unsure"],
+             "language": r["preferred_language"], "lab_report_no": r["lab_report_no"]} for r in rows]
 
 
 @router.post("/upload")
 async def upload(patient_id: str = Form(...), panel: str = Form("Lab report"), file: UploadFile = File(...),
                  user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    p = q1(db, "select id from core.patient where id = :p and org_id = :o", p=patient_id, o=user.org_id)
-    if not p:
-        raise HTTPException(404, "Patient not found")
+    or_404(q1(db, "select id from core.patient where id = :p and org_id = :o", p=patient_id, o=user.org_id), "Patient not found")
     data = await file.read()
     doc = scalar(db, """insert into core.document (org_id, patient_id, source, doc_type, file_uri, mime_type, page_count, uploaded_by_user_id)
                         values (:o, :p, 'upload', :t, :u, :m, 1, :by) returning id""", o=user.org_id, p=patient_id, t=panel,
@@ -377,12 +369,10 @@ class Correction(BaseModel):
 
 @router.patch("/results/{result_id}")
 def correct_value(result_id: uuid.UUID, body: Correction, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    x = q1(db, """select res.*, r.org_id, r.id as rid, rr.critical_low, rr.critical_high from reports.result res
+    x = or_404(q1(db, """select res.*, r.org_id, r.id as rid, rr.critical_low, rr.critical_high from reports.result res
                   join reports.report r on r.id = res.report_id
                   left join reports.reference_range rr on rr.lab_test_id = res.lab_test_id
-                  where res.id = :id and r.org_id = :o limit 1""", id=str(result_id), o=user.org_id)
-    if not x:
-        raise HTTPException(404, "Result not found")
+                  where res.id = :id and r.org_id = :o limit 1""", id=str(result_id), o=user.org_id), "Result not found")
     try:
         num = float(body.value_text.replace(",", ""))
     except ValueError:
@@ -468,9 +458,7 @@ def holds(state: str = "held", user: CurrentUser = Depends(staff_only), db: Conn
 
 @router.get("/holds/{hold_id}")
 def hold_detail(hold_id: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    rows = _hold_rows(db, user.org_id, None, hold_id)
-    if not rows:
-        raise HTTPException(404, "Hold not found")
+    rows = or_404(_hold_rows(db, user.org_id, None, hold_id), "Hold not found")
     h = rows[0]
     pts = trend_values(db, h["patient_id"], h["lab_test_id"])
     enc = q1(db, """select u.full_name from reports.report r left join core.encounter e on e.id = r.encounter_id
@@ -495,10 +483,8 @@ def hold_detail(hold_id: uuid.UUID, user: CurrentUser = Depends(staff_only), db:
 
 
 def _get_hold(db, user, hold_id) -> dict:
-    h = q1(db, """select h.*, r.org_id from reports.critical_hold h join reports.report r on r.id = h.report_id
-                  where h.id = :id and r.org_id = :o""", id=str(hold_id), o=user.org_id)
-    if not h:
-        raise HTTPException(404, "Hold not found")
+    h = or_404(q1(db, """select h.*, r.org_id from reports.critical_hold h join reports.report r on r.id = h.report_id
+                  where h.id = :id and r.org_id = :o""", id=str(hold_id), o=user.org_id), "Hold not found")
     return h
 
 
@@ -512,14 +498,12 @@ def release_hold(hold_id: uuid.UUID, body: Reason | None = None, user: CurrentUs
     note = body.note if body else None
     run(db, """update reports.critical_hold set status = 'released', released_by_user_id = :u, released_at = now(), note = :n
                where id = :id""", u=user.id, n=note, id=str(hold_id))
-    run(db, """insert into core.approval (org_id, module, subject_table, subject_id, decision, reason, decided_by_user_id, decided_as_role)
-               values (:o, 'reports', 'reports.critical_hold', :id, 'released', :n, :u, 'pathologist')""", o=user.org_id, id=str(hold_id), n=note, u=user.id)
+    record_approval(db, user, "reports", "reports.critical_hold", hold_id, "released", reason=note, role="pathologist")
     audit(db, user, MODULE, "hold.released", "reports.critical_hold", hold_id, before={"status": "held"}, after={"status": "released"})
     left = scalar(db, "select count(*) from reports.critical_hold where report_id = :r and status = 'held'", r=h["report_id"])
     if not left:
         mark_ready(db, user.org_id, h["report_id"])
-    run(db, "update core.task set status = 'done', closed_at = now(), closed_by_user_id = :u where subject_id = :id and status <> 'done'",
-        u=user.id, id=str(hold_id))
+    close_tasks(db, user, "subject_id = :id and status <> 'done'", id=str(hold_id))
     return {"id": hold_id, "status": "released", "report_status": "on_hold" if left else "ready", "released_by": user.full_name}
 
 
@@ -527,8 +511,7 @@ def release_hold(hold_id: uuid.UUID, body: Reason | None = None, user: CurrentUs
 def send_back_hold(hold_id: uuid.UUID, body: Reason, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     h = _get_hold(db, user, hold_id)
     run(db, "update reports.critical_hold set status = 'escalated', note = :n where id = :id", n=body.reason or "Repeat test asked", id=str(hold_id))
-    run(db, """insert into core.approval (org_id, module, subject_table, subject_id, decision, reason, decided_by_user_id, decided_as_role)
-               values (:o, 'reports', 'reports.critical_hold', :id, 'sent_back', :n, :u, 'pathologist')""", o=user.org_id, id=str(hold_id), n=body.reason, u=user.id)
+    record_approval(db, user, "reports", "reports.critical_hold", hold_id, "sent_back", reason=body.reason, role="pathologist")
     audit(db, user, MODULE, "hold.sent_back", "reports.critical_hold", hold_id, after={"reason": body.reason})
     return {"id": hold_id, "status": "escalated", "report_id": h["report_id"]}
 
@@ -601,9 +584,7 @@ def approve_explanation(report_id: uuid.UUID, body: Lang | None = None, user: Cu
         run(db, """insert into reports.delivery (report_id, explanation_id, channel, recipient, status, sent_at)
                    values (:r, :e, :c, :rec, 'sent', now())""", r=str(report_id), e=main["id"], c=ch, rec=rec)
     run(db, "update reports.report set status = 'sent', updated_at = now() where id = :r", r=str(report_id))
-    run(db, """insert into core.approval (org_id, module, subject_table, subject_id, decision, decided_by_user_id, decided_as_role)
-               values (:o, 'reports', 'reports.report', :r, 'approved', :u, :role)""", o=user.org_id, r=str(report_id), u=user.id,
-        role="pathologist" if user.has_role("pathologist") else (user.roles[0] if user.roles else None))
+    record_approval(db, user, "reports", "reports.report", report_id, "approved", role="pathologist" if user.has_role("pathologist") else None)
     audit(db, user, MODULE, "explanation.approved_sent", "reports.report", report_id, after={"languages": [e["language"] for e in exps]})
     return {"id": report_id, "status": "sent", "approved_by": user.full_name}
 
@@ -612,8 +593,7 @@ def approve_explanation(report_id: uuid.UUID, body: Lang | None = None, user: Cu
 def send_back_explanation(report_id: uuid.UUID, body: Lang, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     get_report(db, user, report_id)
     run(db, "update reports.report set status = 'needs_check', updated_at = now() where id = :r", r=str(report_id))
-    run(db, """insert into core.approval (org_id, module, subject_table, subject_id, decision, reason, decided_by_user_id)
-               values (:o, 'reports', 'reports.report', :r, 'sent_back', :n, :u)""", o=user.org_id, r=str(report_id), n=body.reason, u=user.id)
+    record_approval(db, user, "reports", "reports.report", report_id, "sent_back", reason=body.reason)
     audit(db, user, MODULE, "explanation.sent_back", "reports.report", report_id, after={"reason": body.reason})
     return {"id": report_id, "status": "needs_check"}
 
@@ -632,10 +612,8 @@ def ai_note(report_id: uuid.UUID, user: CurrentUser = Depends(staff_only), db: C
 
 @router.get("/patients/{patient_id}/history")
 def history(patient_id: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    p = q1(db, """select id, full_name as name, sex, mrn, preferred_language as language, date_part('year', age(date_of_birth))::int as age
-                  from core.patient where id = :p and org_id = :o""", p=str(patient_id), o=user.org_id)
-    if not p:
-        raise HTTPException(404, "Patient not found")
+    p = or_404(q1(db, """select id, full_name as name, sex, mrn, preferred_language as language, date_part('year', age(date_of_birth))::int as age
+                  from core.patient where id = :p and org_id = :o""", p=str(patient_id), o=user.org_id), "Patient not found")
     reps = q(db, """select r.id, r.status, coalesce(r.collected_at, r.received_at) as at, d.doc_type as panel,
                            (select count(*) from reports.result x where x.report_id = r.id)::int as tests,
                            (select count(*) from reports.result x where x.report_id = r.id and x.flag not in ('normal','unknown'))::int as outside,
@@ -662,9 +640,17 @@ def history(patient_id: uuid.UUID, user: CurrentUser = Depends(staff_only), db: 
 
 # ----------------------------------------------------------------------------- P06/P07 catalogue + wording
 
-def wording_status(db: Connection, org, code: str) -> dict:
+def wording_versions(db: Connection, org) -> dict[str, list[dict]]:
+    """Patient-wording template versions (keys test.<code>.<case>) grouped by test code."""
     vs = q(db, """select tv.language, tv.version_no, tv.approved_at, t.key from core.template t join core.template_version tv on tv.template_id = t.id
-                  where t.org_id = :o and t.module = 'reports' and t.key like :k""", o=org, k=f"test.{code}.%")
+                  where t.org_id = :o and t.module = 'reports' and t.key like 'test.%'""", o=org)
+    out: dict[str, list[dict]] = {}
+    for v in vs:
+        out.setdefault(v["key"][5:v["key"].rindex(".")], []).append(v)
+    return out
+
+
+def wording_status(vs: list[dict]) -> dict:
     if not vs:
         return {"state": "none", "label": "No wording yet", "languages": [], "version": None}
     approved = {v["language"] for v in vs if v["approved_at"]}
@@ -683,6 +669,7 @@ def catalogue(user: CurrentUser = Depends(staff_only), db: Connection = Depends(
     tests = q(db, """select t.*, (select json_agg(json_build_object('sex', rr.sex, 'low', rr.low, 'high', rr.high, 'critical_low', rr.critical_low,
                             'critical_high', rr.critical_high)) from reports.reference_range rr where rr.lab_test_id = t.id) as ranges
                      from reports.lab_test t where t.org_id = :o order by t.specimen, t.name""", o=user.org_id)
+    wording = wording_versions(db, user.org_id)
     out = []
     for t in tests:
         rngs = t["ranges"] or []
@@ -692,7 +679,7 @@ def catalogue(user: CurrentUser = Depends(staff_only), db: Connection = Depends(
         out.append({"id": t["id"], "code": t["code"], "name": t["name"], "group": t["specimen"], "unit": t["unit"], "active": t["is_active"],
                     "range": ("Women [RANGE] · Men [RANGE]" if any(x["sex"] for x in rngs) else "[RANGE]") if rngs else "Not set",
                     "critical": ("Below [LIMIT] or above [LIMIT]" if has_lo and has_hi else "Below [LIMIT]" if has_lo else "Above [LIMIT]" if has_hi else None),
-                    "wording": wording_status(db, user.org_id, t["code"])})
+                    "wording": wording_status(wording.get(t["code"], []))})
     return out
 
 
@@ -715,9 +702,7 @@ def add_test(body: NewTest, user: CurrentUser = Depends(staff_only), db: Connect
 
 @router.get("/catalogue/tests/{test_id}/wording")
 def wording(test_id: uuid.UUID, case: str = "below", user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    t = q1(db, "select * from reports.lab_test where id = :id and org_id = :o", id=str(test_id), o=user.org_id)
-    if not t:
-        raise HTTPException(404, "Test not found")
+    t = or_404(q1(db, "select * from reports.lab_test where id = :id and org_id = :o", id=str(test_id), o=user.org_id), "Test not found")
     key = f"test.{t['code']}.{case}"
     tpl = q1(db, "select * from core.template where org_id = :o and module = 'reports' and key = :k", o=user.org_id, k=key)
     langs, versions = {}, []
@@ -757,9 +742,7 @@ class WordingDraft(BaseModel):
 
 @router.put("/catalogue/tests/{test_id}/wording")
 def save_wording(test_id: uuid.UUID, body: WordingDraft, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    t = q1(db, "select * from reports.lab_test where id = :id and org_id = :o", id=str(test_id), o=user.org_id)
-    if not t:
-        raise HTTPException(404, "Test not found")
+    t = or_404(q1(db, "select * from reports.lab_test where id = :id and org_id = :o", id=str(test_id), o=user.org_id), "Test not found")
     key = f"test.{t['code']}.{body.case}"
     tid = scalar(db, "select id from core.template where org_id = :o and module = 'reports' and key = :k", o=user.org_id, k=key)
     if not tid:
@@ -782,12 +765,9 @@ class CaseBody(BaseModel):
 
 
 def _tpl(db, user, test_id, case) -> dict:
-    t = q1(db, "select code from reports.lab_test where id = :id and org_id = :o", id=str(test_id), o=user.org_id)
-    if not t:
-        raise HTTPException(404, "Test not found")
-    tpl = q1(db, "select * from core.template where org_id = :o and module = 'reports' and key = :k", o=user.org_id, k=f"test.{t['code']}.{case}")
-    if not tpl:
-        raise HTTPException(404, "No wording for this case")
+    t = or_404(q1(db, "select code from reports.lab_test where id = :id and org_id = :o", id=str(test_id), o=user.org_id), "Test not found")
+    tpl = or_404(q1(db, "select * from core.template where org_id = :o and module = 'reports' and key = :k", o=user.org_id, k=f"test.{t['code']}.{case}"),
+                 "No wording for this case")
     return tpl
 
 
@@ -795,9 +775,7 @@ def _tpl(db, user, test_id, case) -> dict:
 def submit_wording(test_id: uuid.UUID, body: CaseBody, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     tpl = _tpl(db, user, test_id, body.case)
     run(db, "update core.template set status = 'in_review', updated_at = now() where id = :t", t=tpl["id"])
-    run(db, """insert into core.task (org_id, module, kind, title, priority, subject_table, subject_id, assigned_role_id)
-               values (:o, 'reports', 'wording_review', :ti, 'normal', 'core.template', :t, (select id from core.role where key = 'pathologist'))""",
-        o=user.org_id, ti=f"Approve wording: {tpl['name']}", t=tpl["id"])
+    add_task(db, user.org_id, "reports", "wording_review", f"Approve wording: {tpl['name']}", subject_table="core.template", subject_id=tpl["id"], role="pathologist")
     audit(db, user, MODULE, "wording.submitted", "core.template", tpl["id"])
     return {"status": "in_review"}
 
@@ -809,8 +787,7 @@ def approve_wording(test_id: uuid.UUID, body: CaseBody, user: CurrentUser = Depe
     tpl = _tpl(db, user, test_id, body.case)
     run(db, "update core.template_version set approved_by_user_id = :u, approved_at = now() where template_id = :t and approved_at is null", u=user.id, t=tpl["id"])
     run(db, "update core.template set status = 'approved', updated_at = now() where id = :t", t=tpl["id"])
-    run(db, """insert into core.approval (org_id, module, subject_table, subject_id, decision, decided_by_user_id, decided_as_role)
-               values (:o, 'reports', 'core.template', :t, 'approved', :u, 'pathologist')""", o=user.org_id, t=tpl["id"], u=user.id)
+    record_approval(db, user, "reports", "core.template", tpl["id"], "approved", role="pathologist")
     audit(db, user, MODULE, "wording.approved", "core.template", tpl["id"])
     return {"status": "approved"}
 
@@ -855,10 +832,8 @@ class Resend(BaseModel):
 
 
 def _delivery(db, user, did) -> dict:
-    d = q1(db, """select dl.*, r.patient_id from reports.delivery dl join reports.report r on r.id = dl.report_id
-                  where dl.id = :id and r.org_id = :o""", id=str(did), o=user.org_id)
-    if not d:
-        raise HTTPException(404, "Message not found")
+    d = or_404(q1(db, """select dl.*, r.patient_id from reports.delivery dl join reports.report r on r.id = dl.report_id
+                  where dl.id = :id and r.org_id = :o""", id=str(did), o=user.org_id), "Message not found")
     return d
 
 

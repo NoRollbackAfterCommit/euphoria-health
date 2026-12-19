@@ -175,6 +175,7 @@ def test_rules_add_document(client, admin):
     s3 = client.put(f"/api/claims/rules/{pack['id']}/draft", json={"items": items}, headers=admin).json()
     assert next(i for i in s3["items"] if i["doc_type"] == "gp_referral_letter")["label"] == "GP referral letter"
     from sqlalchemy import text
+
     from app.db import engine
     with engine.connect() as c:
         n = c.execute(text("select count(*) from core.audit_log where action = 'rules.document_added' and subject_id = any(cast(:ids as uuid[]))"),

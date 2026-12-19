@@ -17,6 +17,7 @@ from sqlalchemy.engine import Connection
 
 from ..audit import audit
 from ..auth import CurrentUser, current_user, module_access
+from ..common import or_404, require_link
 from ..config import settings
 from ..db import get_db, q, q1, run, scalar
 from .reports import FLAG_WORD, _f, case_for, falling, latest_template, now, range_text, trend_values
@@ -29,6 +30,8 @@ UI = {  # short labels the app may show, by language
     "hi": {"outside": "सीमा से बाहर", "all_in": "सब सामान्य सीमा में", "new": "नया"},
 }
 
+DENIED = "You cannot see this person's reports"
+
 
 def allowed_patients(db: Connection, user: CurrentUser) -> list[dict]:
     if user.kind == "staff":
@@ -39,22 +42,11 @@ def allowed_patients(db: Connection, user: CurrentUser) -> list[dict]:
                     where l.user_id = :u and p.org_id = :o order by (l.relation = 'self') desc, p.full_name""", u=user.id, o=user.org_id)
 
 
-def check_patient(db: Connection, user: CurrentUser, patient_id) -> None:
-    if user.kind == "staff":
-        if not scalar(db, "select 1 from core.patient where id = :p and org_id = :o", p=str(patient_id), o=user.org_id):
-            raise HTTPException(404, "Patient not found")
-        return
-    if str(patient_id) not in {str(p["id"]) for p in allowed_patients(db, user)}:
-        raise HTTPException(403, "You cannot see this person's reports")
-
-
 def visible_report(db: Connection, user: CurrentUser, report_id) -> dict:
-    r = q1(db, """select r.*, d.doc_type as panel, d.page_count, d.file_uri, p.full_name as patient_name, p.preferred_language
+    r = or_404(q1(db, """select r.*, d.doc_type as panel, d.page_count, d.file_uri, p.full_name as patient_name, p.preferred_language
                   from reports.report r join core.document d on d.id = r.document_id join core.patient p on p.id = r.patient_id
-                  where r.id = :id and r.org_id = :o""", id=str(report_id), o=user.org_id)
-    if not r:
-        raise HTTPException(404, "Report not found")
-    check_patient(db, user, r["patient_id"])
+                  where r.id = :id and r.org_id = :o""", id=str(report_id), o=user.org_id), "Report not found")
+    require_link(db, user, r["patient_id"], DENIED)
     if user.kind != "staff" and r["status"] != "sent":
         raise HTTPException(404, "Report not found")
     return r
@@ -78,7 +70,7 @@ def my_reports(patient_id: uuid.UUID | None = None, lang: str = "bn", user: Curr
         if not ps:
             return {"patient": None, "reports": []}
         patient_id = ps[0]["id"]
-    check_patient(db, user, patient_id)
+    require_link(db, user, patient_id, DENIED)
     p = q1(db, "select id, full_name as name from core.patient where id = :p", p=str(patient_id))
     rows = q(db, """select r.id, coalesce(r.collected_at, r.received_at) as date, d.doc_type as panel,
                            (select count(*) from reports.result x where x.report_id = r.id)::int as tests,
@@ -131,10 +123,8 @@ def voice(explanation_id: uuid.UUID, user: CurrentUser = Depends(current_user), 
 @router.get("/reports/{report_id}/tests/{result_id}")
 def test_detail(report_id: uuid.UUID, result_id: uuid.UUID, lang: str = "bn", user: CurrentUser = Depends(current_user), db: Connection = Depends(get_db)):
     r = visible_report(db, user, report_id)
-    x = q1(db, """select res.*, t.code, t.name from reports.result res left join reports.lab_test t on t.id = res.lab_test_id
-                  where res.id = :id and res.report_id = :r""", id=str(result_id), r=str(report_id))
-    if not x:
-        raise HTTPException(404, "Test not found")
+    x = or_404(q1(db, """select res.*, t.code, t.name from reports.result res left join reports.lab_test t on t.id = res.lab_test_id
+                  where res.id = :id and res.report_id = :r""", id=str(result_id), r=str(report_id)), "Test not found")
     pts = trend_values(db, r["patient_id"], x["lab_test_id"], r["collected_at"] or r["received_at"])
     tpl = latest_template(db, user.org_id, f"test.{x['code']}.{case_for(x['flag'])}", lang) if x["code"] else None
     body = json.loads(tpl["body"]) if tpl else {}
@@ -149,9 +139,7 @@ def test_detail(report_id: uuid.UUID, result_id: uuid.UUID, lang: str = "bn", us
 
 @router.get("/tests/{lab_test_id}/questions")
 def questions(lab_test_id: uuid.UUID, lang: str = "bn", user: CurrentUser = Depends(current_user), db: Connection = Depends(get_db)):
-    t = q1(db, "select id, name from reports.lab_test where id = :t and org_id = :o", t=str(lab_test_id), o=user.org_id)
-    if not t:
-        raise HTTPException(404, "Test not found")
+    t = or_404(q1(db, "select id, name from reports.lab_test where id = :t and org_id = :o", t=str(lab_test_id), o=user.org_id), "Test not found")
     rows = q(db, """select id, question, answer from reports.faq where lab_test_id = :t and language = :l and status = 'approved'
                     order by created_at""", t=str(lab_test_id), l=lang)
     s = q1(db, "select branding from reports.lab_setting where org_id = :o", o=user.org_id)
@@ -182,9 +170,8 @@ def confirm_family(body: FamilyConfirm, user: CurrentUser = Depends(current_user
         raise HTTPException(403, "Family members are added from the patient's own app")
     if body.code != settings.dev_otp_code:
         raise HTTPException(401, "That code is not right")
-    p = q1(db, "select id, full_name from core.patient where org_id = :o and phone = :ph", o=user.org_id, ph=body.phone.strip())
-    if not p:
-        raise HTTPException(404, "No patient with this phone at this lab yet")
+    p = or_404(q1(db, "select id, full_name from core.patient where org_id = :o and phone = :ph", o=user.org_id, ph=body.phone.strip()),
+               "No patient with this phone at this lab yet")
     run(db, """insert into core.patient_app_link (patient_id, user_id, relation) values (:p, :u, 'family')
                on conflict do nothing""", p=p["id"], u=user.id)
     audit(db, user, "reports", "family.linked", "core.patient", p["id"])
@@ -215,14 +202,11 @@ def list_shares(report_id: uuid.UUID, user: CurrentUser = Depends(current_user),
 
 @router.delete("/share/{link_id}")
 def revoke_share(link_id: uuid.UUID, user: CurrentUser = Depends(current_user), db: Connection = Depends(get_db)):
-    s = q1(db, """select s.id, r.patient_id from reports.share_link s join reports.report r on r.id = s.report_id
-                  where s.id = :id and r.org_id = :o""", id=str(link_id), o=user.org_id)
-    if not s:
-        raise HTTPException(404, "Link not found")
-    check_patient(db, user, s["patient_id"])
+    s = or_404(q1(db, """select s.id, r.patient_id from reports.share_link s join reports.report r on r.id = s.report_id
+                  where s.id = :id and r.org_id = :o""", id=str(link_id), o=user.org_id), "Link not found")
+    require_link(db, user, s["patient_id"], DENIED)
     run(db, "update reports.share_link set revoked_at = now() where id = :id", id=str(link_id))
     audit(db, user, "reports", "share.revoked", "reports.share_link", link_id)
     return {"id": link_id, "active": False}
-
 
 

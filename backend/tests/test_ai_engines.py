@@ -10,7 +10,8 @@ from app.ai import Ctx, engine, gateway
 from app.ai.documents import read_document, rows
 from app.ai.speech import synthesize, transcribe
 from app.config import settings
-from app.db import engine as db_engine, q, q1, run, scalar
+from app.db import engine as db_engine
+from app.db import q, q1, run, scalar
 
 from .conftest import login
 

@@ -4,7 +4,7 @@ session detail, clinic results and settings. Plus the patient's phone endpoints 
 Only numbers reach the server; video never leaves the phone.
 """
 import uuid
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -12,20 +12,14 @@ from pydantic import BaseModel, Field
 from sqlalchemy.engine import Connection
 
 from ..audit import audit
-from ..auth import CurrentUser, current_user, staff_only, module_access, require
+from ..auth import CurrentUser, current_user, module_access, require, staff_only
+from ..common import add_task, age, close_tasks, now, or_404, record_approval, week_start
 from ..db import get_db, q, q1, run, scalar
 
 router = APIRouter(prefix="/physio", tags=["Physio"], dependencies=[Depends(module_access("physio"))])
 MODULE = "physio"
 HIGH_PAIN = 7  # sample internal value behind the [LIMIT] shown to staff
 
-
-def _org(u: CurrentUser) -> str:
-    return str(u.org_id)
-
-
-def _week_start(d: date) -> date:
-    return d - timedelta(days=d.weekday())
 
 
 def _programme_for_patient(db, org, pid):
@@ -58,32 +52,47 @@ def _session_angles(db, prog_id, exercise_id=None):
 
 @router.get("/overview")
 def overview(user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    org = _org(user)
+    org = str(user.org_id)
     progs = q(db, """select pr.id programme_id, pr.status programme_status, pr.condition, pr.starts_on, p.id patient_id, p.full_name name, p.phone, p.mrn,
                             p.date_of_birth from physio.programme pr join core.patient p on p.id=pr.patient_id where pr.org_id=:o order by p.full_name""", o=org)
-    wk = _week_start(date.today())
+    ids = [pr["programme_id"] for pr in progs]
+    wk = week_start(date.today())
+    # The first exercise of each programme, sessions this week and best angle per session (for that exercise): three statements for all rows.
+    firsts = {r["programme_id"]: r for r in q(db, """select distinct on (pe.programme_id) pe.programme_id, pe.days_of_week, pe.target_angle,
+                                                            e.id exercise_id, e.name from physio.programme_exercise pe join physio.exercise e on e.id=pe.exercise_id
+                                                     where pe.programme_id = any(:ids) order by pe.programme_id, pe.position""", ids=ids)}
+    done_by = {r["programme_id"]: r["n"] for r in q(db, """select programme_id, count(*) n from physio.session
+                                                           where programme_id = any(:ids) and started_at >= :w group by 1""", ids=ids, w=wk)}
+    angles_by: dict = {}
+    for a in q(db, """with f as (select distinct on (programme_id) programme_id, exercise_id from physio.programme_exercise
+                                 where programme_id = any(:ids) order by programme_id, position)
+                      select s.programme_id, s.started_at, s.pain_score, max(r.peak_angle) best_angle
+                      from physio.session s left join f on f.programme_id=s.programme_id
+                      left join physio.session_set ss on ss.session_id=s.id
+                      left join physio.programme_exercise pe on pe.id=ss.programme_exercise_id
+                      left join physio.repetition r on r.session_set_id=ss.id
+                      where s.programme_id = any(:ids) and (f.exercise_id is null or pe.exercise_id=f.exercise_id)
+                      group by s.id order by s.started_at""", ids=ids):
+        angles_by.setdefault(a["programme_id"], []).append(a)
     tasks = _tasks(db, org, "open")
     task_by_patient = {}
     for t in tasks:
         task_by_patient.setdefault(t["patient_id"], t)
     patients = []
     for pr in progs:
-        pes = _programme_exercises(db, pr["programme_id"])
-        first = pes[0] if pes else None
-        planned_days = set(first["days_of_week"]) if first else set()
+        first = firsts.get(pr["programme_id"])
+        planned_days = set(first["days_of_week"] or []) if first else set()
         planned = sum(1 for i in range(7) if (wk + timedelta(days=i)).isoweekday() in planned_days)
-        done = scalar(db, "select count(*) from physio.session where programme_id=:p and started_at >= :w", p=pr["programme_id"], w=wk)
-        angles = _session_angles(db, pr["programme_id"], first["exercise_id"] if first else None)
+        angles = angles_by.get(pr["programme_id"], [])
         trend = [float(a["best_angle"]) for a in angles if a["best_angle"] is not None][-10:]
         last = angles[-1] if angles else None
         t = task_by_patient.get(pr["patient_id"])
         flag = t["kind"] if t else ("no_sessions" if not angles else "on_track")
-        patients.append({**pr, "age": (date.today() - pr["date_of_birth"]).days // 365 if pr["date_of_birth"] else None,
-                         "sessions_planned": planned, "sessions_done": done, "rom_trend": trend, "target_angle": first["target_angle"] if first else None,
-                         "exercise": first["name"] if first else None, "last_pain": last["pain_score"] if last else None,
-                         "last_session_at": last["started_at"] if last else None, "flag": flag, "task_id": t["id"] if t else None})
-    for p in patients:
-        p.pop("date_of_birth", None)
+        dob = pr.pop("date_of_birth")
+        patients.append({**pr, "age": age(dob), "sessions_planned": planned, "sessions_done": done_by.get(pr["programme_id"], 0), "rom_trend": trend,
+                         "target_angle": first["target_angle"] if first else None, "exercise": first["name"] if first else None,
+                         "last_pain": last["pain_score"] if last else None, "last_session_at": last["started_at"] if last else None,
+                         "flag": flag, "task_id": t["id"] if t else None})
     done_week = sum(p["sessions_done"] for p in patients)
     plan_week = sum(p["sessions_planned"] for p in patients)
     return {"stats": {"patients": len(patients), "open_tasks": len(tasks), "sessions_week": done_week, "planned_week": plan_week,
@@ -104,14 +113,23 @@ def _tasks(db, org, status: str = "open", reason: str | None = None):
 
 @router.get("/tasks")
 def tasks(status: Literal["open", "closed"] = "open", reason: str | None = None, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    org = _org(user)
+    org = str(user.org_id)
     items = _tasks(db, org, status, reason)
+    pids = list({t["patient_id"] for t in items if t["patient_id"]})
+    # Each patient's current programme and its last four sessions, in two statements for the whole list.
+    progs = {r["patient_id"]: r for r in q(db, """select distinct on (patient_id) patient_id, id, condition from physio.programme
+                                                  where org_id=:o and patient_id = any(:p) order by patient_id, (status='active') desc, created_at desc""",
+                                           o=org, p=pids)}
+    sessions: dict = {}
+    for r in q(db, """select programme_id, id, started_at, status, pain_score, difficulty from (
+                        select s.*, row_number() over (partition by programme_id order by started_at desc) rn from physio.session s
+                        where programme_id = any(:p)) x where rn <= 4 order by programme_id, started_at desc""", p=[p["id"] for p in progs.values()]):
+        sessions.setdefault(r.pop("programme_id"), []).append(r)
     for t in items:
-        prog = _programme_for_patient(db, org, t["patient_id"]) if t["patient_id"] else None
+        prog = progs.get(t["patient_id"])
         t["programme_id"] = prog["id"] if prog else None
         t["condition"] = prog["condition"] if prog else None
-        t["last_sessions"] = q(db, """select id, started_at, status, pain_score, difficulty from physio.session where programme_id=:p
-                                      order by started_at desc limit 4""", p=prog["id"]) if prog else []
+        t["last_sessions"] = sessions.get(prog["id"], []) if prog else []
         ev = []
         if t["kind"] == "high_pain" and t["last_sessions"]:
             s = t["last_sessions"][0]
@@ -123,8 +141,13 @@ def tasks(status: Literal["open", "closed"] = "open", reason: str | None = None,
             ev = [{"label": t["detail"] or "Sessions missed", "source": "Phone app sync"}]
         t["evidence"] = ev
         t["calls"] = []
-    counts = {k: sum(1 for t in _tasks(db, org, "open") if t["kind"] == k) for k in ("high_pain", "range_drop", "missed_sessions")}
-    return {"items": items, "counts": counts, "closed_count": len(_tasks(db, org, "closed"))}
+    c = q1(db, """select count(*) filter (where status in ('open','in_progress') and kind='high_pain')::int high_pain,
+                         count(*) filter (where status in ('open','in_progress') and kind='range_drop')::int range_drop,
+                         count(*) filter (where status in ('open','in_progress') and kind='missed_sessions')::int missed_sessions,
+                         count(*) filter (where status in ('done','dismissed'))::int closed
+                  from core.task where org_id=:o and module='physio'""", o=org)
+    closed = c.pop("closed")
+    return {"items": items, "counts": c, "closed_count": closed}
 
 
 class SeenIn(BaseModel):
@@ -133,13 +156,10 @@ class SeenIn(BaseModel):
 
 @router.post("/tasks/{tid}/seen")
 def task_seen(tid: uuid.UUID, body: SeenIn, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    t = q1(db, "select id, status from core.task where id=:t and org_id=:o and module='physio'", t=tid, o=_org(user))
-    if not t:
-        raise HTTPException(404, "Task not found")
+    t = or_404(q1(db, "select id, status from core.task where id=:t and org_id=:o and module='physio'", t=tid, o=str(user.org_id)), "Task not found")
     if t["status"] in ("done", "dismissed"):
         raise HTTPException(409, "Task already closed")
-    run(db, "update core.task set status='done', closed_at=now(), closed_by_user_id=:u, outcome=:o, updated_at=now() where id=:t",
-        u=user.id, o=body.note or "Seen", t=tid)
+    close_tasks(db, user, "id=:t", outcome=body.note or "Seen", t=tid)
     audit(db, user, MODULE, "task_seen", "core.task", tid, before={"status": t["status"]}, after={"status": "done", "note": body.note})
     return {"id": tid, "status": "done", "closed_by": user.full_name}
 
@@ -148,11 +168,10 @@ def task_seen(tid: uuid.UUID, body: SeenIn, user: CurrentUser = Depends(staff_on
 
 @router.get("/patients/{pid}")
 def patient_progress(pid: uuid.UUID, exercise_id: uuid.UUID | None = None, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    org = _org(user)
-    p = q1(db, "select id, full_name, mrn, phone, date_of_birth, sex, preferred_language from core.patient where id=:p and org_id=:o", p=pid, o=org)
-    if not p:
-        raise HTTPException(404, "Patient not found")
-    p["age"] = (date.today() - p.pop("date_of_birth")).days // 365 if p.get("date_of_birth") else None
+    org = str(user.org_id)
+    p = or_404(q1(db, "select id, full_name, mrn, phone, date_of_birth, sex, preferred_language from core.patient where id=:p and org_id=:o", p=pid, o=org),
+               "Patient not found")
+    p["age"] = age(p.pop("date_of_birth", None))
     prog = _programme_for_patient(db, org, pid)
     if not prog:
         return {"patient": p, "programme": None, "exercises": [], "sessions": [], "grid": [], "weeks": [], "notes": [], "task": None}
@@ -163,7 +182,7 @@ def patient_progress(pid: uuid.UUID, exercise_id: uuid.UUID | None = None, user:
     sessions = [{**a, "best_angle": float(a["best_angle"]) if a["best_angle"] is not None else None, "day": a["started_at"].date().isoformat()} for a in angles]
     by_day = {s["day"]: s for s in sessions}
     today = date.today()
-    start = _week_start(today) - timedelta(weeks=4)
+    start = week_start(today) - timedelta(weeks=4)
     planned_days = set(pes[0]["days_of_week"]) if pes else set()
     grid = []
     for w in range(5):
@@ -204,9 +223,7 @@ class NoteIn(BaseModel):
 
 @router.post("/patients/{pid}/notes")
 def add_note(pid: uuid.UUID, body: NoteIn, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    prog = _programme_for_patient(db, _org(user), pid)
-    if not prog:
-        raise HTTPException(404, "No programme")
+    prog = or_404(_programme_for_patient(db, str(user.org_id), pid), "No programme")
     nid = scalar(db, "insert into physio.therapist_note (programme_id, author_user_id, body) values (:p,:u,:b) returning id", p=prog["id"], u=user.id, b=body.body)
     audit(db, user, MODULE, "note_added", "physio.therapist_note", nid)
     return {"id": nid}
@@ -216,10 +233,8 @@ def add_note(pid: uuid.UUID, body: NoteIn, user: CurrentUser = Depends(staff_onl
 
 @router.get("/patients/{pid}/programme")
 def get_programme(pid: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    org = _org(user)
-    p = q1(db, "select id, full_name, preferred_language from core.patient where id=:p and org_id=:o", p=pid, o=org)
-    if not p:
-        raise HTTPException(404, "Patient not found")
+    org = str(user.org_id)
+    p = or_404(q1(db, "select id, full_name, preferred_language from core.patient where id=:p and org_id=:o", p=pid, o=org), "Patient not found")
     prog = _programme_for_patient(db, org, pid)
     reminders = q(db, "select time_of_day, days_of_week, enabled from physio.reminder where programme_id=:p order by time_of_day", p=prog["id"]) if prog else []
     sent = q1(db, """select a.decided_at, u.full_name by from core.approval a join core.app_user u on u.id=a.decided_by_user_id
@@ -283,7 +298,7 @@ def _write_exercises(db, prog_id, items: list[PEIn]):
 def create_programme(body: ProgrammeIn, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     if not body.patient_id:
         raise HTTPException(400, "Choose a patient")
-    if not q1(db, "select 1 from core.patient where id=:p and org_id=:o", p=body.patient_id, o=_org(user)):
+    if not q1(db, "select 1 from core.patient where id=:p and org_id=:o", p=body.patient_id, o=str(user.org_id)):
         raise HTTPException(404, "Patient not found")
     pid = scalar(db, """insert into physio.programme (org_id, patient_id, prescribed_by_user_id, condition, starts_on, status, note)
                         values (:o,:p,:u,:c,current_date,'paused',:n) returning id""", o=user.org_id, p=body.patient_id, u=user.id, c=body.condition, n=body.note)
@@ -294,9 +309,7 @@ def create_programme(body: ProgrammeIn, user: CurrentUser = Depends(staff_only),
 
 @router.put("/programmes/{prog_id}")
 def update_programme(prog_id: uuid.UUID, body: ProgrammeIn, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    prog = q1(db, "select * from physio.programme where id=:p and org_id=:o", p=prog_id, o=_org(user))
-    if not prog:
-        raise HTTPException(404, "Programme not found")
+    or_404(q1(db, "select * from physio.programme where id=:p and org_id=:o", p=prog_id, o=str(user.org_id)), "Programme not found")
     for it in body.exercises:
         if it.sets < 1 or it.repetitions < 1:
             raise HTTPException(400, "Sets and repetitions must be at least 1")
@@ -307,7 +320,7 @@ def update_programme(prog_id: uuid.UUID, body: ProgrammeIn, user: CurrentUser = 
         run(db, "delete from physio.reminder where programme_id=:p", p=prog_id)
         run(db, "insert into physio.reminder (programme_id, time_of_day) values (:p, cast(:t as time))", p=prog_id, t=body.reminder_time)
     audit(db, user, MODULE, "programme_saved", "physio.programme", prog_id, before={"exercises": len(before)}, after={"exercises": len([e for e in body.exercises if e.enabled])})
-    return {"id": prog_id, "status": "draft_saved", "saved_at": datetime.now(timezone.utc)}
+    return {"id": prog_id, "status": "draft_saved", "saved_at": now()}
 
 
 class SendIn(BaseModel):
@@ -317,16 +330,13 @@ class SendIn(BaseModel):
 
 @router.post("/programmes/{prog_id}/send", dependencies=[Depends(require("physio", "approve"))])
 def send_programme(prog_id: uuid.UUID, body: SendIn, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    prog = q1(db, "select * from physio.programme where id=:p and org_id=:o", p=prog_id, o=_org(user))
-    if not prog:
-        raise HTTPException(404, "Programme not found")
+    or_404(q1(db, "select * from physio.programme where id=:p and org_id=:o", p=prog_id, o=str(user.org_id)), "Programme not found")
     run(db, "update physio.programme set status='active', updated_at=now() where id=:p", p=prog_id)
     run(db, "insert into physio.patient_message (programme_id, from_user_id, body, body_bn) values (:p,:u,:b,:bn)", p=prog_id, u=user.id,
         b=body.message or "Your programme has been updated.", bn=body.message_bn or "আপনার ব্যায়াম বদলানো হয়েছে।")
-    run(db, """insert into core.approval (org_id, module, subject_table, subject_id, decision, decided_by_user_id, decided_as_role)
-               values (:o,'physio','physio.programme',:p,'released',:u,'physiotherapist')""", o=user.org_id, p=prog_id, u=user.id)
+    record_approval(db, user, "physio", "physio.programme", prog_id, "released", role="physiotherapist")
     audit(db, user, MODULE, "programme_sent", "physio.programme", prog_id)
-    return {"id": prog_id, "status": "sent", "sent_by": user.full_name, "sent_at": datetime.now(timezone.utc)}
+    return {"id": prog_id, "status": "sent", "sent_by": user.full_name, "sent_at": now()}
 
 
 # ============================================================================ P04/P05 Exercise library & set-up
@@ -340,21 +350,19 @@ def exercises(joint: str | None = None, search: str | None = None, user: Current
                     from physio.exercise e left join physio.exercise_setting s on s.exercise_id=e.id
                     where e.org_id=:o and (cast(:j as text) is null or :j = any(e.joints_measured))
                       and (cast(:q as text) is null or e.name ilike '%'||:q||'%' or e.name_bn ilike '%'||:q||'%')
-                    order by e.body_region, e.name""", o=_org(user), j=joint, q=search)
+                    order by e.body_region, e.name""", o=str(user.org_id), j=joint, q=search)
     for r in rows:
         r["state"] = "limits_not_set" if r["angle_max"] is None else ("not_in_use" if not r["is_active"] or not r["patients"] else "ready")
-    joints = sorted({j for r in q(db, "select unnest(joints_measured) j from physio.exercise where org_id=:o", o=_org(user)) for j in [r["j"]]})
+    joints = sorted({j for r in q(db, "select unnest(joints_measured) j from physio.exercise where org_id=:o", o=str(user.org_id)) for j in [r["j"]]})
     return {"items": rows, "joints": joints}
 
 
 @router.get("/exercises/{eid}")
 def exercise(eid: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    e = q1(db, """select e.*, s.angle_min, s.angle_max, s.default_target_angle, s.default_hold_seconds, s.camera_position, s.updated_at settings_updated_at,
+    e = or_404(q1(db, """select e.*, s.angle_min, s.angle_max, s.default_target_angle, s.default_hold_seconds, s.camera_position, s.updated_at settings_updated_at,
                          u.full_name updated_by
                   from physio.exercise e left join physio.exercise_setting s on s.exercise_id=e.id left join core.app_user u on u.id=s.updated_by_user_id
-                  where e.id=:e and e.org_id=:o""", e=eid, o=_org(user))
-    if not e:
-        raise HTTPException(404, "Exercise not found")
+                  where e.id=:e and e.org_id=:o""", e=eid, o=str(user.org_id)), "Exercise not found")
     e["cues"] = q(db, "select id, cue_key, text_en, text_bn, text_hi, audio_uri_bn is not null has_audio from physio.exercise_cue where exercise_id=:e order by cue_key", e=eid)
     e["state"] = "limits_not_set" if e["angle_max"] is None else "ready"
     return e
@@ -421,10 +429,8 @@ def add_exercise(body: NewExercise, user: CurrentUser = Depends(staff_only), db:
 # ============================================================================ P06 Session detail
 
 def _session_detail(db, sid, org):
-    s = q1(db, """select s.*, pr.patient_id, pr.condition, p.full_name patient, p.phone from physio.session s join physio.programme pr on pr.id=s.programme_id
-                  join core.patient p on p.id=pr.patient_id where s.id=:s and pr.org_id=:o""", s=sid, o=org)
-    if not s:
-        raise HTTPException(404, "Session not found")
+    s = or_404(q1(db, """select s.*, pr.patient_id, pr.condition, p.full_name patient, p.phone from physio.session s join physio.programme pr on pr.id=s.programme_id
+                  join core.patient p on p.id=pr.patient_id where s.id=:s and pr.org_id=:o""", s=sid, o=org), "Session not found")
     pes = _programme_exercises(db, s["programme_id"])
     sets = q(db, "select ss.id, ss.programme_exercise_id, ss.set_no, ss.repetitions_done, ss.rest_seconds from physio.session_set ss where ss.session_id=:s order by ss.set_no", s=sid)
     reps = q(db, """select r.session_set_id, r.rep_no, r.side, r.peak_angle, r.hold_ms, r.within_limits, r.cue_key from physio.repetition r
@@ -455,19 +461,19 @@ def _session_detail(db, sid, org):
 
 @router.get("/sessions/{sid}")
 def session_detail(sid: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    return _session_detail(db, sid, _org(user))
+    return _session_detail(db, sid, str(user.org_id))
 
 
 # ============================================================================ P08 Clinic results
 
 @router.get("/results")
 def results(weeks: int = 8, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    org = _org(user)
+    org = str(user.org_id)
     rows = q(db, """select w.week_start, sum(w.sessions_planned) planned, sum(w.sessions_done) done from physio.weekly_progress w
                     join physio.programme p on p.id=w.programme_id where p.org_id=:o and w.week_start >= :s group by 1 order by 1""",
-             o=org, s=_week_start(date.today()) - timedelta(weeks=weeks - 1))
+             o=org, s=week_start(date.today()) - timedelta(weeks=weeks - 1))
     weekly = [{"week": r["week_start"].strftime("%d %b"), "planned": int(r["planned"] or 0), "done": int(r["done"] or 0)} for r in rows]
-    cur = _week_start(date.today())
+    cur = week_start(date.today())
     cur_done = scalar(db, "select count(*) from physio.session s join physio.programme p on p.id=s.programme_id where p.org_id=:o and s.started_at >= :w", o=org, w=cur)
     if rows and rows[-1]["week_start"] == cur:
         weekly[-1]["in_progress"] = True
@@ -495,7 +501,7 @@ def results(weeks: int = 8, user: CurrentUser = Depends(staff_only), db: Connect
 
 @router.get("/settings")
 def settings_get(user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
-    org = _org(user)
+    org = str(user.org_id)
     s = q1(db, "select languages, default_reminder_time, on_phone_statement, updated_at from physio.clinic_setting where org_id=:o", o=org) or {
         "languages": ["bn", "en"], "default_reminder_time": None, "on_phone_statement": None, "updated_at": None}
     staff = q(db, """select u.id, u.full_name, u.phone, array_agg(r.key) roles from core.app_user u join core.user_role ur on ur.user_id=u.id
@@ -530,9 +536,8 @@ def settings_put(body: SettingsIn, user: CurrentUser = Depends(staff_only), db: 
 # ============================================================================ Patient phone (A01–A09)
 
 def _my_programme(db, user: CurrentUser):
-    pid = scalar(db, "select patient_id from core.patient_app_link where user_id=:u and relation='self' limit 1", u=user.id)
-    if not pid:
-        raise HTTPException(404, "No patient record linked to this account")
+    pid = or_404(scalar(db, "select patient_id from core.patient_app_link where user_id=:u and relation='self' limit 1", u=user.id),
+                 "No patient record linked to this account")
     return pid, _programme_for_patient(db, str(user.org_id), pid)
 
 
@@ -558,9 +563,7 @@ def me_today(user: CurrentUser = Depends(current_user), db: Connection = Depends
 @router.get("/me/exercises/{pe_id}")
 def me_exercise(pe_id: uuid.UUID, user: CurrentUser = Depends(current_user), db: Connection = Depends(get_db)):
     _, prog = _my_programme(db, user)
-    pe = next((e for e in _programme_exercises(db, prog["id"]) if e["programme_exercise_id"] == pe_id), None) if prog else None
-    if not pe:
-        raise HTTPException(404, "Exercise not in your programme")
+    pe = or_404(next((e for e in _programme_exercises(db, prog["id"]) if e["programme_exercise_id"] == pe_id), None) if prog else None, "Exercise not in your programme")
     pe["cues"] = q(db, "select cue_key, text_en, text_bn, text_hi, audio_uri_bn from physio.exercise_cue where exercise_id=:e order by cue_key", e=pe["exercise_id"])
     pe["setup_steps_bn"] = ["ফোনটি কোমরের উচ্চতায় রাখুন", "দুই মিটার পিছনে দাঁড়ান", "পুরো শরীর পর্দায় দেখা যাচ্ছে কিনা দেখুন"]
     pe["setup_steps_en"] = ["Stand the phone at hip height", "Step back two metres", "Check your whole body is on the screen"]
@@ -578,7 +581,7 @@ def me_start(body: StartIn, user: CurrentUser = Depends(current_user), db: Conne
     if not prog:
         raise HTTPException(404, "No programme")
     sid = scalar(db, "insert into physio.session (programme_id, device_id, started_at, status) values (:p,:d,:t,'partial') returning id",
-                 p=prog["id"], d=body.device_id, t=body.started_at or datetime.now(timezone.utc))
+                 p=prog["id"], d=body.device_id, t=body.started_at or now())
     return {"id": sid}
 
 
@@ -600,9 +603,7 @@ class SetIn(BaseModel):
 
 def _my_session(db, user, sid):
     _, prog = _my_programme(db, user)
-    s = q1(db, "select * from physio.session where id=:s and programme_id=:p", s=sid, p=prog["id"]) if prog else None
-    if not s:
-        raise HTTPException(404, "Session not found")
+    s = or_404(q1(db, "select * from physio.session where id=:s and programme_id=:p", s=sid, p=prog["id"]) if prog else None, "Session not found")
     return s, prog
 
 
@@ -632,11 +633,11 @@ def me_done(sid: uuid.UUID, body: DoneIn, user: CurrentUser = Depends(current_us
         st=body.status, p=body.pain_score, d=body.difficulty, s=sid)
     task = None
     if body.pain_score >= HIGH_PAIN:
-        task = scalar(db, """insert into core.task (org_id, module, kind, title, detail, priority, patient_id, subject_table, subject_id, assigned_to_user_id, due_at)
-                             values (:o,'physio','high_pain','High pain after session',:d,'urgent',:p,'physio.session',:s,:u, now() + interval '6 hours') returning id""",
-                      o=user.org_id, d=f"Pain {body.pain_score} of 10", p=prog["patient_id"], s=sid, u=prog["prescribed_by_user_id"])
+        task = add_task(db, user.org_id, "physio", "high_pain", "High pain after session", detail=f"Pain {body.pain_score} of 10",
+                        priority="urgent", patient_id=prog["patient_id"], subject_table="physio.session", subject_id=sid,
+                        assigned_to_user_id=prog["prescribed_by_user_id"], due_in="6 hours")
     # Roll up this week
-    ws = _week_start(date.today())
+    ws = week_start(date.today())
     agg = q1(db, """select count(*) n, avg(pain_score) pain from physio.session where programme_id=:p and started_at >= :w""", p=prog["id"], w=ws)
     best = scalar(db, """select max(r.peak_angle) from physio.repetition r join physio.session_set ss on ss.id=r.session_set_id join physio.session s on s.id=ss.session_id
                          join physio.programme_exercise pe on pe.id=ss.programme_exercise_id where s.programme_id=:p and s.started_at >= :w and pe.position=1""", p=prog["id"], w=ws)
@@ -676,7 +677,6 @@ def me_messages(user: CurrentUser = Depends(current_user), db: Connection = Depe
 @router.post("/me/messages/{mid}/read")
 def me_read(mid: uuid.UUID, user: CurrentUser = Depends(current_user), db: Connection = Depends(get_db)):
     _, prog = _my_programme(db, user)
-    n = run(db, "update physio.patient_message set read_at=coalesce(read_at, now()) where id=:m and programme_id=:p", m=mid, p=prog["id"]) if prog else 0
-    if not n:
-        raise HTTPException(404, "Message not found")
+    or_404(run(db, "update physio.patient_message set read_at=coalesce(read_at, now()) where id=:m and programme_id=:p", m=mid, p=prog["id"]) if prog else 0,
+           "Message not found")
     return {"ok": True}
