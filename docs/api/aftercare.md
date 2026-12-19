@@ -21,7 +21,7 @@ Official values stay placeholders: `[PHONE]`, `[DOSE]`, `[MEDICINE]`.
 | Method | Path | Purpose | Returns |
 |---|---|---|---|
 | GET | `/calls/today` | Every call today with state (`to_call, on_call, retry, reached, moved_to_whatsapp, no_answer`) and result | `{line:{status,last_error}, counts, items}` |
-| POST | `/calls/{call_id}/call-now` | Bring a scheduled call forward | `{ok}` |
+| POST | `/calls/{call_id}/call-now` | Place this call now through the telephony provider (any hour); 409 if already on the line | `{ok, attempt_id, state, result}` |
 | GET | `/enrolments/{id}` · `/patients/{patient_id}` | Patient record timeline (calls, answers, red flags, follow-ups) | `{patient, enrolment, timeline, ...}` |
 | POST | `/enrolments/{id}/pause` `{paused}` | Pause cancels scheduled calls | `{ok, status}` |
 | PATCH | `/enrolments/{id}` | Change language / best time / contact | `{ok}` |
@@ -62,3 +62,11 @@ Official values stay placeholders: `[PHONE]`, `[DOSE]`, `[MEDICINE]`.
 | POST | `/me/plan/medicines/{morning\|afternoon\|night}/taken` | Mark a dose taken | `{ok, key, status}` |
 | GET | `/me/missed-call` | A06 the hospital could not reach you | `{patient, missed, call, slots:[{key,label_en,label_bn}], emergency_number}` |
 | POST | `/me/missed-call` `{call_id, slot: morning\|afternoon\|evening}` | Ask for a call back | `{ok, call_at}` |
+
+## Automated calls (telephony) — see `docs/TELEPHONY.md`
+
+| Method | Path | Purpose | Returns |
+|---|---|---|---|
+| POST | `/calls/run-due` `{call_ids?, ignore_hours?}` | Place every due call now (aftercare **approve**); outside calling hours returns `skipped` | `{provider, placed, calls:[{call_id, attempt_id, attempt, result, status}], skipped}` |
+| GET | `/telephony/status` | Provider, missing env vars, scheduler, TTS/STT, calls due / on the line | `{provider, configured, missing, due_now, on_call, in_calling_hours, scheduler, webhook_secret_set, speech}` |
+| GET · POST | `/telephony/webhook` | Provider callbacks (ARI events, Exotel passthru/status, or `{event, attempt_id, digit\|text\|result}`). No sign-in; header `X-Telephony-Secret` must equal `EH_TELEPHONY_WEBHOOK_SECRET` (401 otherwise) | `{ok, handled, event}` |

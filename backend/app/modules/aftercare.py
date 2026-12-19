@@ -296,18 +296,6 @@ def calls_today(state: str | None = None, show_all: bool = False, user: CurrentU
     return {"counts": {"all": len(rows), **counts}, "items": items, "line": {"connected": line.get("status") == "ok", "status": line.get("status")}}
 
 
-@router.post("/calls/{call_id}/call-now")
-def call_now(call_id: UUID, user: CurrentUser = Depends(coordinator), db: Connection = Depends(get_db)) -> dict:
-    c = q1(db, """select c.id, c.status from aftercare.scheduled_call c join aftercare.enrolment e on e.id=c.enrolment_id
-                  where c.id=:c and e.org_id=:o""", c=call_id, o=user.org_id)
-    if not c:
-        raise HTTPException(404, "Call not found")
-    aid = scalar(db, "insert into aftercare.call_attempt (scheduled_call_id) values (:c) returning id", c=call_id)
-    run(db, "update aftercare.scheduled_call set attempts = attempts + 1, last_attempt_at = now(), updated_at=now() where id=:c", c=call_id)
-    audit(db, user, "aftercare", "call.start", "aftercare.scheduled_call", call_id)
-    return {"ok": True, "attempt_id": aid, "state": "on_call"}
-
-
 # =================================================================== patient record (web P05)
 
 @router.get("/enrolments/{enrolment_id}")
@@ -745,22 +733,24 @@ SYNONYMS = {"yes": ["yes", "yeah", "haan", "ha", "হ্যাঁ", "হ্য�
             "not_sure": ["not sure", "don't know", "জানি না", "নিশ্চিত নই", "पता नहीं", "पक्का नहीं"]}
 
 
+def match_reply(answers: list[dict], text: str) -> dict | None:
+    """Fixed matching of a spoken reply to one allowed answer (never free text). The longest label or synonym found wins."""
+    text = text.strip().lower()
+    best, score = None, 0
+    for a in answers:
+        words = [w.lower() for w in [a["label_en"], a["label_bn"] or "", a["label_hi"] or ""] + SYNONYMS.get(a["key"], []) if w]
+        hit = max((len(w) for w in words if w in text), default=0)
+        if hit > score:
+            best, score = a, hit
+    return best
+
+
 @router.post("/questions/{qid}/test-reply")
 def test_reply(qid: UUID, body: TestReply, user: CurrentUser = Depends(coordinator), db: Connection = Depends(get_db)) -> dict:
-    """Web P07: try a spoken reply against the allowed answers (fixed matching, never free text)."""
-    x = _question(db, user.org_id, qid)
-    text = body.text.strip().lower()
-    best = None
-    for a in x["answers"]:
-        words = [w.lower() for w in [a["label_en"], a["label_bn"] or "", a["label_hi"] or ""] + SYNONYMS.get(a["key"], []) if w]
-        hit = [w for w in words if w and w in text]
-        if hit:
-            score = max(len(w) for w in hit)
-            if not best or score > best[1]:
-                best = (a, score)
-    if not best:
+    """Web P07: try a spoken reply against the allowed answers."""
+    a = match_reply(_question(db, user.org_id, qid)["answers"], body.text)
+    if not a:
         return {"matched": None, "confidence": 0.3, "result": "no_match", "what_happens": "Asked once more, then passed to a person"}
-    a = best[0]
     return {"matched": {"id": a["id"], "key": a["key"], "label_en": a["label_en"]}, "confidence": 0.94, "is_red_flag": a["is_red_flag"],
             "result": "red_flag" if a["is_red_flag"] else a["then_action"],
             "what_happens": "Red flag: task for the care coordinator" if a["is_red_flag"] else
@@ -989,6 +979,30 @@ class CheckinAnswer(BaseModel):
     answer_id: UUID
 
 
+def record_answer(db, org, call: dict, question_id, matched: dict | None, transcript: str, question_en: str, detail: str, *,
+                  attempt_id=None, confidence: float = 1.0) -> UUID:
+    """Store one reply and open the coordinator task it needs: red flag (urgent, plus aftercare.red_flag), a routine
+    `raise_task` answer (normal), or a reply that matched nothing (unclear, high). `call` needs id, patient_id,
+    encounter_id and enrolment_id. Shared by the patient app and the call engine (app/modules/aftercare_calls.py)."""
+    red = bool(matched and matched["is_red_flag"])
+    aid = scalar(db, """insert into aftercare.answer (call_attempt_id, scheduled_call_id, script_question_id, transcript, matched_answer_id,
+                        match_confidence, is_unclear, is_red_flag) values (:at,:c,:q,:t,:a,:mc,:u,:r) returning id""",
+                 at=attempt_id, c=call["id"], q=question_id, t=transcript, a=matched["id"] if matched else None,
+                 mc=confidence if matched else 0.3, u=matched is None, r=red)
+    if matched and not red and matched["then_action"] != "raise_task":
+        return aid
+    kind, priority, label = (("red_flag", "urgent", matched["label_en"]) if red else ("routine", "normal", matched["label_en"]) if matched
+                             else ("unclear_reply", "high", "reply not understood"))
+    tid = scalar(db, """insert into core.task (org_id, module, kind, title, detail, priority, patient_id, encounter_id, subject_table, subject_id,
+                        assigned_role_id, due_at) values (:o,'aftercare',:k,:t,:d,:p,:pt,:e,'aftercare.scheduled_call',:c,
+                        (select id from core.role where key='care_coordinator' and org_id is null limit 1), now() + interval '1 hour') returning id""",
+                 o=org, k=kind, t=f"{question_en} — {label}", d=detail, p=priority, pt=call["patient_id"], e=call["encounter_id"], c=call["id"])
+    if red:
+        run(db, "insert into aftercare.red_flag (org_id, answer_id, enrolment_id, task_id) values (:o,:a,:e,:t)",
+            o=org, a=aid, e=call["enrolment_id"], t=tid)
+    return aid
+
+
 @router.post("/me/checkin/{call_id}/answer")
 def my_answer(call_id: UUID, body: CheckinAnswer, user: CurrentUser = Depends(current_user), db: Connection = Depends(get_db)) -> dict:
     c = q1(db, """select c.id, c.status, e.id enrolment_id, e.patient_id, e.encounter_id, e.script_version_id from aftercare.scheduled_call c
@@ -1004,19 +1018,8 @@ def my_answer(call_id: UUID, body: CheckinAnswer, user: CurrentUser = Depends(cu
                      where a.scheduled_call_id=:c and a.script_question_id=:q""", c=call_id, q=body.question_id):
         raise HTTPException(409, "This answer has already gone to a nurse")
     run(db, "delete from aftercare.answer where scheduled_call_id=:c and script_question_id=:q and call_attempt_id is null", c=call_id, q=body.question_id)
-    aid = scalar(db, """insert into aftercare.answer (scheduled_call_id, script_question_id, transcript, matched_answer_id, match_confidence, is_red_flag)
-                        values (:c,:q,:t,:a,1.0,:r) returning id""", c=call_id, q=body.question_id, t=f"{a['label_bn'] or a['label_en']} || {a['label_en']} (tapped in the app)",
-                 a=body.answer_id, r=a["is_red_flag"])
-    if a["is_red_flag"] or a["then_action"] == "raise_task":
-        kind = "red_flag" if a["is_red_flag"] else "routine"
-        tid = scalar(db, """insert into core.task (org_id, module, kind, title, detail, priority, patient_id, encounter_id, subject_table, subject_id,
-                            assigned_role_id, due_at) values (:o,'aftercare',:k,:t,'Answered in the app',:p,:pt,:e,'aftercare.scheduled_call',:c,
-                            (select id from core.role where key='care_coordinator' and org_id is null limit 1), now() + interval '1 hour') returning id""",
-                     o=user.org_id, k=kind, t=f"{a['text_en']} — {a['label_en']}", p="urgent" if a["is_red_flag"] else "normal",
-                     pt=c["patient_id"], e=c["encounter_id"], c=call_id)
-        if a["is_red_flag"]:
-            run(db, "insert into aftercare.red_flag (org_id, answer_id, enrolment_id, task_id) values (:o,:a,:e,:t)",
-                o=user.org_id, a=aid, e=c["enrolment_id"], t=tid)
+    aid = record_answer(db, user.org_id, c, body.question_id, a, f"{a['label_bn'] or a['label_en']} || {a['label_en']} (tapped in the app)",
+                        a["text_en"], "Answered in the app")
     total = scalar(db, "select count(*) from aftercare.script_question where script_version_id=:v", v=c["script_version_id"])
     done_n = scalar(db, "select count(distinct script_question_id) from aftercare.answer where scheduled_call_id=:c", c=call_id)
     if done_n >= total:
