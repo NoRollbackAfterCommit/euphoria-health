@@ -9,7 +9,7 @@
 | Lab Reports + Claims (web + API) | Done | 20 pages, app endpoints, tests pass |
 | Aftercare + Scribe (web + API) | Done | 20 pages, app endpoints, tests pass |
 | Infection Watch + Physio + Elder Care (web + API) | Done | 29 pages, app endpoints, tests pass |
-| Mobile app (Flutter, 60 screens) | In progress | |
+| Mobile app (Flutter, 60 screens) | Done | analyze clean, 13 tests, web build; API with sample-data fallback |
 
 ## Checkpoint — 19 Dec 2026
 - Web portal: 79 pages across platform + 7 modules, all on the real API with seeded sample data.
