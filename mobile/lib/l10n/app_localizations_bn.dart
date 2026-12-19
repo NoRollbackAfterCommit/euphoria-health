@@ -112,14 +112,5 @@ class AppLocalizationsBn extends AppLocalizations {
   String get call => 'ফোন করুন';
 
   @override
-  String get offlineSaved => 'ফোনে রাখা আছে। নেট এলে যাবে।';
-
-  @override
   String get sent => 'পাঠানো হয়েছে';
-
-  @override
-  String get sampleData => 'নমুনা তথ্য';
-
-  @override
-  String get liveData => 'লাইভ';
 }

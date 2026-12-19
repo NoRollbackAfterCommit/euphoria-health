@@ -10,6 +10,7 @@ import '../repositories/reports_repository.dart';
 import '../repositories/scribe_repository.dart';
 import 'api_client.dart';
 import 'app_state.dart';
+import 'device_registration.dart';
 import 'local_store.dart';
 import 'sync_service.dart';
 
@@ -23,6 +24,9 @@ final syncService = SyncService(appState.outbox);
 /// Camera, pose, speech, push and app lock: real on Android/iOS, simulated on web and in tests.
 final Devices devices = createDevices();
 final appLock = AppLockController(devices.lock, enabled: () => appState.appLock && appState.signedIn);
+
+/// Registers this phone (push token, app lock) on sign-in and removes it on sign-out.
+final deviceRegistration = DeviceRegistration(appState, devices.push);
 
 final repos = Repos._();
 

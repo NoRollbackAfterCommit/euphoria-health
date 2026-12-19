@@ -301,29 +301,11 @@ abstract class AppLocalizations {
   /// **'Call'**
   String get call;
 
-  /// No description provided for @offlineSaved.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved on this phone. Sends when online.'**
-  String get offlineSaved;
-
   /// No description provided for @sent.
   ///
   /// In en, this message translates to:
   /// **'Sent'**
   String get sent;
-
-  /// No description provided for @sampleData.
-  ///
-  /// In en, this message translates to:
-  /// **'Sample data'**
-  String get sampleData;
-
-  /// No description provided for @liveData.
-  ///
-  /// In en, this message translates to:
-  /// **'Live'**
-  String get liveData;
 }
 
 class _AppLocalizationsDelegate

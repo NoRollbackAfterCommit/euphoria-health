@@ -36,8 +36,8 @@ class ReportsRepository extends Repository {
   // ------------------------------------------------------------------ A01 / A08 list
   Future<Loaded<Json>> reports({String? patientId, required String lang}) =>
       fetch('/reports/app/reports', demoReports, query: {'lang': lang, 'patient_id': ?patientId}, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
-        final p = m['patient'] is Map ? Map<String, dynamic>.from(m['patient'] as Map) : <String, dynamic>{};
+        final m = asJson(j);
+        final p = m.m('patient');
         return {
           'patient': {'id': p.s('id'), 'name': p.s('name')},
           'reports': [
@@ -66,7 +66,7 @@ class ReportsRepository extends Repository {
 
   // ------------------------------------------------------------------ A02 report explained
   Future<Loaded<Json>> report(String id, String lang) => fetch('/reports/app/reports/$id', demoReport, query: {'lang': lang}, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
+        final m = asJson(j);
         Json res(Json x) => {
               'id': x.s('id'),
               'lab_test_id': x.s('lab_test_id'),
@@ -78,7 +78,7 @@ class ReportsRepository extends Repository {
               'range_high': x['range_high'],
               'range_text': x.s('range_text'),
             };
-        final voice = m['voice_note'] is Map ? Map<String, dynamic>.from(m['voice_note'] as Map) : <String, dynamic>{};
+        final voice = m.m('voice_note');
         return {
           'id': m.s('id'),
           'panel': m.s('panel'),
@@ -119,8 +119,8 @@ class ReportsRepository extends Repository {
   // ------------------------------------------------------------------ A03 one test
   Future<Loaded<Json>> test(String reportId, String testId, String lang) =>
       fetch('/reports/app/reports/$reportId/tests/$testId', demoTest(testId), query: {'lang': lang}, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
-        final r = Map<String, dynamic>.from((m['range'] ?? {}) as Map);
+        final m = asJson(j);
+        final r = m.m('range');
         return {
           'id': m.s('id'),
           'lab_test_id': m.s('lab_test_id'),
@@ -131,7 +131,7 @@ class ReportsRepository extends Repository {
           'flag': m.s('flag'),
           'low': r['low'],
           'high': r['high'],
-          'trend': [for (final p in m.l('trend')) {'label': _month(p.s('date')), 'value': p.d('value')}],
+          'trend': [for (final p in m.l('trend')) {'label': monthOf(p.s('date')), 'value': p.d('value')}],
           'trend_word': m.s('trend_word'),
           'meaning': m['what_it_means'] ?? demoTest(testId)['meaning'],
           'questions': (m['questions'] as List?)?.map((e) => '$e').toList() ?? const <String>[],
@@ -186,7 +186,7 @@ class ReportsRepository extends Repository {
 
   // ------------------------------------------------------------------ A04 questions
   Future<Loaded<Json>> questions(String labTestId, String lang) => fetch('/reports/app/tests/$labTestId/questions', demoQuestions, query: {'lang': lang}, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
+        final m = asJson(j);
         final items = m.l('items');
         if (items.isEmpty) throw StateError('no faq');
         return {
@@ -234,13 +234,10 @@ class ReportsRepository extends Repository {
         {'name': 'Dr. Sourav Chatterjee', 'time': const L('Today 11:42 am', 'আজ সকাল ১১:৪২', 'आज 11:42')}
       ],
     };
-    if (!online) return Loaded(demo);
-    try {
-      final j = Map<String, dynamic>.from(await api.post('/reports/app/reports/$reportId/share') as Map);
-      return Loaded({'id': j.s('id'), 'url': j.s('url'), 'expires_at': j.s('expires_at'), 'opened': const <Json>[]}, live: true);
-    } catch (_) {
-      return Loaded(demo);
-    }
+    return attempt(() async {
+      final j = asJson(await api.post('/reports/app/reports/$reportId/share'));
+      return Loaded<Json>({'id': j.s('id'), 'url': j.s('url'), 'expires_at': j.s('expires_at'), 'opened': const <Json>[]}, live: true);
+    }, Loaded<Json>(demo));
   }
 
   Future<bool> closeShare(String linkId) => act('DELETE', '/reports/app/share/$linkId', {}, 'Close share link');
@@ -249,7 +246,7 @@ class ReportsRepository extends Repository {
   Future<Loaded<List<Json>>> holds() => fetch('/reports/holds/list', [demoHold], query: {'state': 'held'}, parse: (j) => [for (final h in asList(j)) _hold(h)]);
 
   Future<Loaded<Json>> hold(String id) => fetch('/reports/holds/$id', demoHold, parse: (j) {
-        final h = Map<String, dynamic>.from(j as Map);
+        final h = asJson(j);
         return {
           ..._hold(h),
           'range_text': h.s('range_text'),
@@ -263,7 +260,7 @@ class ReportsRepository extends Repository {
       });
 
   Json _hold(Json h) {
-    final p = h['patient'] is Map ? Map<String, dynamic>.from(h['patient'] as Map) : <String, dynamic>{};
+    final p = h.m('patient');
     return {
       'id': h.s('id'),
       'test': h.s('test'),
@@ -298,11 +295,4 @@ class ReportsRepository extends Repository {
   };
 
   Future<bool> release(String id) => act('POST', '/reports/holds/$id/release', {}, 'Release held result');
-}
-
-String _month(String iso) {
-  final d = DateTime.tryParse(iso);
-  if (d == null) return iso;
-  const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return m[d.month - 1];
 }

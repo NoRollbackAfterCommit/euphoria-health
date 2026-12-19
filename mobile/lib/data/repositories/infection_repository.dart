@@ -4,19 +4,6 @@ import 'repository.dart';
 class InfectionRepository extends Repository {
   InfectionRepository(super.api, super.outbox);
 
-  static String _day(dynamic iso) {
-    final d = DateTime.tryParse('$iso')?.toLocal();
-    if (d == null) return '';
-    const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return '${d.day} ${m[d.month - 1]}';
-  }
-
-  static String _hm(dynamic iso) {
-    final d = DateTime.tryParse('$iso')?.toLocal();
-    if (d == null) return '';
-    return '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
-  }
-
   static String waited(int? minutes) {
     if (minutes == null) return '';
     if (minutes < 60) return '$minutes min';
@@ -26,10 +13,10 @@ class InfectionRepository extends Repository {
 
   // ------------------------------------------------------------------ A01 / A06
   Future<Loaded<Json>> alerts(String tab) => fetch('/infection/alerts', tab == 'decided' ? demoDecided : demoAlerts, query: {'tab': tab}, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
-        final li = Map<String, dynamic>.from((m['last_import'] ?? {}) as Map);
+        final m = asJson(j);
+        final li = m.m('last_import');
         return {
-          'last_import': {'status': li.s('status', 'complete'), 'time': _hm(li['finished_at'])},
+          'last_import': {'status': li.s('status', 'complete'), 'time': hm(li['finished_at'])},
           'items': [
             for (final i in m.l('items'))
               {
@@ -66,7 +53,7 @@ class InfectionRepository extends Repository {
 
   // ------------------------------------------------------------------ A02 cluster
   Future<Loaded<Json>> cluster(String id) => fetch('/infection/clusters/$id', demoCluster, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
+        final m = asJson(j);
         final resistant = [for (final p in m.l('pattern')) if (p.s('result') == 'R') p.s('antibiotic')];
         final susceptible = [for (final p in m.l('pattern')) if (p.s('result') == 'S') p.s('antibiotic')];
         return {
@@ -79,11 +66,11 @@ class InfectionRepository extends Repository {
           'waiting': waited(m['waiting_minutes'] is num ? (m['waiting_minutes'] as num).toInt() : null),
           'window_days': m.i('window_days', 6),
           'patients': [
-            for (final p in m.l('patients')) {'bed': p.s('bed', '?'), 'name': '${p.s('name')}${p['age'] != null ? ', ${p['age']}' : ''}', 'sample': '${p.s('sample')}, ${_day(p['collected_at'])}'}
+            for (final p in m.l('patients')) {'bed': p.s('bed', '?'), 'name': '${p.s('name')}${p['age'] != null ? ', ${p['age']}' : ''}', 'sample': '${p.s('sample')}, ${dayMonth(p['collected_at'], orElse: '')}'}
           ],
           'checks': [for (final c in m.l('checks')) {'label': c.s('label'), 'detail': c.s('detail'), 'ok': c.b('ok'), 'source': c.s('source')}],
           'weekly': [for (final w in m.l('weekly')) w.i('count')],
-          'decide_as': (m['decide_as'] as Map?)?['name'] ?? '',
+          'decide_as': m.m('decide_as')['name'] ?? '',
           'reviewed_by': m.s('reviewed_by'),
         };
       });
@@ -116,7 +103,7 @@ class InfectionRepository extends Repository {
   // ------------------------------------------------------------------ A03 checklist
   Future<Loaded<Json>> checklist(String id) async {
     final r = await fetch<Json>('/infection/clusters/$id/checklist', demoChecklist, parse: (j) {
-      final m = Map<String, dynamic>.from(j as Map);
+      final m = asJson(j);
       final items = m.l('items');
       if (items.isEmpty) return demoChecklist;
       return {'items': [for (final i in items) {'key': i.s('key'), 'label': i.s('label'), 'done': i.b('done')}], 'note': m.s('note')};
@@ -143,7 +130,7 @@ class InfectionRepository extends Repository {
 
   // ------------------------------------------------------------------ A04 decide
   Future<Loaded<Json>> reasons() => fetch('/infection/decision-reasons', demoReasons, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
+        final m = asJson(j);
         return {
           'confirm': [for (final r in m.l('confirm')) {'key': r.s('key'), 'label': r.s('label')}],
           'dismiss': [for (final r in m.l('dismiss')) {'key': r.s('key'), 'label': r.s('label')}],
@@ -169,7 +156,7 @@ class InfectionRepository extends Repository {
 
   // ------------------------------------------------------------------ A05 tell the team
   Future<Loaded<Json>> message(String id) => fetch('/infection/clusters/$id/message', demoMessage, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
+        final m = asJson(j);
         return {
           'time': m.s('confirmed_time'),
           'body': m.s('body'),

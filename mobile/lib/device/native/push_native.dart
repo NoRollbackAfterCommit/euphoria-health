@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../push.dart';
 
@@ -51,10 +50,13 @@ Future<void> _onBackground(RemoteMessage m) async {
 /// off and [token] is null. Local fall alerts work either way.
 class FirebasePush implements PushService {
   final _opened = StreamController<String>.broadcast();
+  final _tokens = StreamController<String?>.broadcast();
   String? _token;
 
   @override
   String? get token => _token;
+  @override
+  Stream<String?> get tokens => _tokens.stream;
   @override
   Stream<String> get opened => _opened.stream;
 
@@ -81,16 +83,17 @@ class FirebasePush implements PushService {
 
     FirebaseMessaging.onMessageOpenedApp.listen(open);
     if (await fcm.getInitialMessage() case final m?) open(m);
-    // No device endpoint in docs/api/platform.md yet: keep the token on the phone.
-    Future<void> keep(String? t) async {
+    // DeviceRegistration listens to [tokens] and sends it to POST /platform/devices.
+    void keep(String? t) {
+      if (t == _token) return;
       _token = t;
-      if (t != null) await (await SharedPreferences.getInstance()).setString('eh.fcmToken', t);
+      _tokens.add(t);
     }
 
     // Token registration is the default path; register()/onRegistered need
     // FID registration switched on in the native config first.
     // ignore: deprecated_member_use
-    await keep(await fcm.getToken());
+    keep(await fcm.getToken());
     // ignore: deprecated_member_use
     fcm.onTokenRefresh.listen(keep);
   }

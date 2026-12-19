@@ -112,14 +112,5 @@ class AppLocalizationsHi extends AppLocalizations {
   String get call => 'कॉल करें';
 
   @override
-  String get offlineSaved => 'फ़ोन में सेव है। नेट आने पर जाएगा।';
-
-  @override
   String get sent => 'भेजा गया';
-
-  @override
-  String get sampleData => 'नमूना डेटा';
-
-  @override
-  String get liveData => 'लाइव';
 }

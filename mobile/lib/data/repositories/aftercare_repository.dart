@@ -10,8 +10,8 @@ class AftercareRepository extends Repository {
 
   // ------------------------------------------------------------------ A01 callbacks
   Future<Loaded<Json>> callbacks(String view) => fetch('/aftercare/app/callbacks', view == 'done' ? demoDone : demoCallbacks, query: {'view': view}, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
-        final c = Map<String, dynamic>.from((m['counts'] ?? {}) as Map);
+        final m = asJson(j);
+        final c = m.m('counts');
         return {
           'counts': {'to_call': c.i('to_call'), 'done': c.i('done')},
           'unread': m.i('unread_notifications'),
@@ -20,8 +20,8 @@ class AftercareRepository extends Repository {
               {
                 'id': t.s('task_id'),
                 'kind': t.s('kind'),
-                'name': '${(t['patient'] as Map?)?['name'] ?? ''}${(t['patient'] as Map?)?['age'] != null ? ', ${(t['patient'] as Map)['age']}' : ''}',
-                'condition': 'Day ${(t['call'] as Map?)?['day'] ?? '-'}, ${t.s('condition').toLowerCase()}',
+                'name': '${t.m('patient')['name'] ?? ''}${t.m('patient')['age'] != null ? ', ${t.m('patient')['age']}' : ''}',
+                'condition': 'Day ${t.m('call')['day'] ?? '-'}, ${t.s('condition').toLowerCase()}',
                 'detail': t.s('heard_en').isNotEmpty ? t.s('heard_en') : t.s('detail', t.s('title')),
                 'waiting': _waiting(t.i('waiting_min')),
                 'outcome': t.s('outcome'),
@@ -53,21 +53,21 @@ class AftercareRepository extends Repository {
 
   // ------------------------------------------------------------------ A02 one task
   Future<Loaded<Json>> task(String id) => fetch('/aftercare/tasks/$id', demoTask, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
-        final p = Map<String, dynamic>.from((m['patient'] ?? {}) as Map);
-        final call = m['call_detail'] is Map ? Map<String, dynamic>.from(m['call_detail'] as Map) : <String, dynamic>{};
+        final m = asJson(j);
+        final p = m.m('patient');
+        final call = m.m('call_detail');
         final answers = call.l('answers');
         final flaggedId = m.s('flagged_answer_id');
         final a = answers.firstWhere((x) => x.s('id') == flaggedId, orElse: () => answers.isEmpty ? <String, dynamic>{} : answers.first);
-        final enr = m['enrolment'] is Map ? Map<String, dynamic>.from(m['enrolment'] as Map) : <String, dynamic>{};
-        final contact = m['contact'] is Map ? Map<String, dynamic>.from(m['contact'] as Map) : <String, dynamic>{};
-        final visit = m['follow_up'] is Map ? Map<String, dynamic>.from(m['follow_up'] as Map) : <String, dynamic>{};
+        final enr = m.m('enrolment');
+        final contact = m.m('contact');
+        final visit = m.m('follow_up');
         return {
           'id': m.s('task_id'),
           'kind': m.s('kind'),
           'waiting': _waiting(m.i('waiting_min')),
           'name': '${p.s('name')}${p['age'] != null ? ', ${p['age']}' : ''}',
-          'condition': 'Day ${(m['call'] as Map?)?['day'] ?? '-'} after ${enr.s('condition', m.s('condition')).toLowerCase()}',
+          'condition': 'Day ${m.m('call')['day'] ?? '-'} after ${enr.s('condition', m.s('condition')).toLowerCase()}',
           'question': {'en': a.s('text_en', m.s('title')), 'bn': a.s('text_bn', a.s('text_en'))},
           'position': a.i('position', 1),
           'total': answers.isEmpty ? 5 : answers.length,
@@ -119,7 +119,7 @@ class AftercareRepository extends Repository {
 
   // ------------------------------------------------------------------ A04 check-in
   Future<Loaded<Json>> checkin(String lang) => fetch('/aftercare/me/checkin', demoCheckin, query: {'lang': lang}, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
+        final m = asJson(j);
         if (m['call_id'] == null) throw StateError('no check-in');
         return {
           'call_id': m.s('call_id'),
@@ -166,23 +166,15 @@ class AftercareRepository extends Repository {
     'walking': L('A little, only when walking', 'একটু, শুধু হাঁটলে', 'थोड़ा, चलने पर'),
   };
 
-  Future<Json> answer(String callId, String questionId, String answerId) async {
-    if (!online || callId.startsWith('call-')) {
-      await outbox.queue('POST', '/aftercare/me/checkin/$callId/answer', {'question_id': questionId, 'answer_id': answerId}, 'Check-in answer');
-      return {'ok': false};
-    }
-    try {
-      return Map<String, dynamic>.from(await api.post('/aftercare/me/checkin/$callId/answer', {'question_id': questionId, 'answer_id': answerId}) as Map);
-    } catch (_) {
-      await outbox.queue('POST', '/aftercare/me/checkin/$callId/answer', {'question_id': questionId, 'answer_id': answerId}, 'Check-in answer');
-      return {'ok': false};
-    }
-  }
+  Future<Json> answer(String callId, String questionId, String answerId) async =>
+      await postOrQueue('/aftercare/me/checkin/$callId/answer', {'question_id': questionId, 'answer_id': answerId}, 'Check-in answer',
+          local: callId.startsWith('call-')) ??
+      {'ok': false};
 
   // ------------------------------------------------------------------ A07 done
   Future<Loaded<Json>> checkinDone(String callId) => fetch('/aftercare/me/checkin/$callId/done', demoDoneCheckin, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
-        final next = m['next_call'] is Map ? Map<String, dynamic>.from(m['next_call'] as Map) : <String, dynamic>{};
+        final m = asJson(j);
+        final next = m.m('next_call');
         return {...demoDoneCheckin, 'nurse_will_call': m.b('nurse_will_call'), 'next_call': next.s('due_at', '2026-12-22'), 'emergency': m.s('emergency_number', '[PHONE]')};
       });
 
@@ -190,8 +182,8 @@ class AftercareRepository extends Repository {
 
   // ------------------------------------------------------------------ A05 plan
   Future<Loaded<Json>> plan(String lang) => fetch('/aftercare/me/plan', demoPlan, query: {'lang': lang}, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
-        final visit = m['appointment'] is Map ? Map<String, dynamic>.from(m['appointment'] as Map) : null;
+        final m = asJson(j);
+        final visit = m.mOrNull('appointment');
         return {
           ...demoPlan,
           'medicines': [
@@ -234,8 +226,8 @@ class AftercareRepository extends Repository {
 
   // ------------------------------------------------------------------ A06 missed call
   Future<Loaded<Json>> missedCall() => fetch('/aftercare/me/missed-call', demoMissed, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
-        final c = m['call'] is Map ? Map<String, dynamic>.from(m['call'] as Map) : <String, dynamic>{};
+        final m = asJson(j);
+        final c = m.m('call');
         return {
           ...demoMissed,
           'call_id': c.s('id', 'call-1'),

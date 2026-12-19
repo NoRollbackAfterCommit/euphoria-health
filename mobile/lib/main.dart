@@ -11,6 +11,7 @@ Future<void> main() async {
   syncService.start(); // send the outbox on reconnect, on resume and every minute
   devices.push.opened.listen(router.go); // a tapped notification opens its screen
   unawaited(devices.push.init());
+  deviceRegistration.start(); // POST /platform/devices on sign-in, token refresh and app-lock change
   unawaited(appLock.start()); // biometric lock on start and after time away
   runApp(const EuphoriaApp());
 }

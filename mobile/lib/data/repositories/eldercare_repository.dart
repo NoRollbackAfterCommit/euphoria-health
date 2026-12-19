@@ -10,7 +10,7 @@ class EldercareRepository extends Repository {
 
   Map<String, String>? get _q => homeId == null ? null : {'home_id': homeId!};
 
-  static String hm(dynamic iso) {
+  static String _clock(Object? iso) {
     final d = DateTime.tryParse('$iso')?.toLocal();
     if (d == null) return '$iso';
     return '${d.hour}:${d.minute.toString().padLeft(2, '0')}';
@@ -34,27 +34,27 @@ class EldercareRepository extends Repository {
   // ------------------------------------------------------------------ A01 / A07 / A09
   Future<Loaded<Json>> home(String? force) async {
     final r = await fetch<Json>('/eldercare/family/home', demoHome, query: _q, parse: (j) {
-      final m = Map<String, dynamic>.from(j as Map);
-      homeId = '${(m['home'] as Map?)?['id'] ?? homeId}';
-      final la = m['last_activity'] is Map ? Map<String, dynamic>.from(m['last_activity'] as Map) : null;
+      final m = asJson(j);
+      homeId = '${m.m('home')['id'] ?? homeId}';
+      final la = m.mOrNull('last_activity');
       final rem = m.l('reminders_today');
-      final p = m['pause'] is Map ? Map<String, dynamic>.from(m['pause'] as Map) : null;
-      final off = m['offline'] is Map ? Map<String, dynamic>.from(m['offline'] as Map) : null;
+      final p = m.mOrNull('pause');
+      final off = m.mOrNull('offline');
       final sleep = m.d('sleep_hours', 6.67);
       return {
         ...demoHome,
         'state': m.s('state', 'all_well'),
         'resident': m.s('resident', 'Gopal Biswas'),
-        'address': m['home'] is Map ? '${(m['home'] as Map)['address_line']}' : demoHome['address'],
+        'address': m['home'] is Map ? '${m.m('home')['address_line']}' : demoHome['address'],
         'phone': m.s('resident_phone', '[PHONE]'),
         if (la != null) 'last_room': roomName('${la['room']}'),
         if (la != null) 'last_mins': _minsAgo(la['at']),
         'sleep': '${sleep.floor()}h ${((sleep - sleep.floor()) * 60).round()}m',
         'meds_taken': rem.where((x) => x['status'] == 'taken').length,
         'meds_total': rem.isEmpty ? 3 : rem.length,
-        'open_alert': m['open_alert'] is Map ? '${(m['open_alert'] as Map)['id']}' : null,
-        'pause_until': p == null ? demoHome['pause_until'] : hm(p['until']),
-        'offline_since': off == null ? demoHome['offline_since'] : hm(off['since']),
+        'open_alert': m['open_alert'] is Map ? '${m.m('open_alert')['id']}' : null,
+        'pause_until': p == null ? demoHome['pause_until'] : _clock(p['until']),
+        'offline_since': off == null ? demoHome['offline_since'] : _clock(off['since']),
       };
     });
     if (force == null) return r;
@@ -84,15 +84,15 @@ class EldercareRepository extends Repository {
 
   // ------------------------------------------------------------------ A02 possible fall
   Future<Loaded<Json>> alert(String id) => fetch('/eldercare/family/alerts/$id', demoAlert, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
-        final trig = m['trigger'] is Map ? Map<String, dynamic>.from(m['trigger'] as Map) : <String, dynamic>{};
-        final nxt = m['next_contact'] is Map ? Map<String, dynamic>.from(m['next_contact'] as Map) : null;
+        final m = asJson(j);
+        final trig = m.m('trigger');
+        final nxt = m.mOrNull('next_contact');
         return {
           ...demoAlert,
           'id': m.s('id', id),
           'kind': m.s('kind', 'possible_fall'),
           'status': m.s('status'),
-          'time': hm(m['raised_at']),
+          'time': _clock(m['raised_at']),
           'room': trig['room'] != null ? roomName('${trig['room']}') : demoAlert['room'],
           'resident': m.s('resident', 'Gopal Biswas'),
           'voice_check': m.s('voice_check', 'no_answer'),
@@ -115,18 +115,18 @@ class EldercareRepository extends Repository {
 
   // ------------------------------------------------------------------ A03 timeline
   Future<Loaded<Json>> timeline(String id) => fetch('/eldercare/family/alerts/$id/timeline', demoTimeline, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
-        final a = Map<String, dynamic>.from((m['alert'] ?? {}) as Map);
+        final m = asJson(j);
+        final a = m.m('alert');
         return {
           'status': a.s('status'),
           'outcome': a.s('outcome', 'real'),
           'note': a['outcome_note'] == null ? demoTimeline['note'] : L(a.s('outcome_note'), a.s('outcome_note')),
-          'closed': hm(a['closed_at']),
-          'time': hm(a['raised_at']),
+          'closed': _clock(a['closed_at']),
+          'time': _clock(a['raised_at']),
           'events': [
             for (final e in m.l('events'))
               {
-                'time': hm(e['at']),
+                'time': _clock(e['at']),
                 'kind': e.s('kind'),
                 'title': switch (e.s('kind')) {
                   'raised' => const L('Sensor noticed a possible fall', 'সেন্সর পড়ে যাওয়া ধরল', 'सेंसर ने गिरना पकड़ा'),
@@ -163,8 +163,8 @@ class EldercareRepository extends Repository {
 
   // ------------------------------------------------------------------ A04 yesterday
   Future<Loaded<Json>> yesterday() => fetch('/eldercare/family/summary/yesterday', demoYesterday, query: _q, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
-        final s = m['summary'] is Map ? Map<String, dynamic>.from(m['summary'] as Map) : <String, dynamic>{};
+        final m = asJson(j);
+        final s = m.m('summary');
         final hourly = [for (final h in (m['hourly_activity'] as List? ?? const [])) (h as num).toInt()];
         final sleep = s.d('sleep_hours', 7.17);
         final active = s.d('active_hours', 9.33);
@@ -193,7 +193,7 @@ class EldercareRepository extends Repository {
 
   // ------------------------------------------------------------------ A05 medicines
   Future<Loaded<Json>> medicines() => fetch('/eldercare/family/medicines', demoMedicines, query: _q, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
+        final m = asJson(j);
         final today = m.l('today');
         if (today.isEmpty) return demoMedicines;
         final hist = m.l('history');
@@ -204,7 +204,7 @@ class EldercareRepository extends Repository {
                 'time': r.s('time_of_day').length >= 5 ? r.s('time_of_day').substring(0, 5) : r.s('time_of_day'),
                 'label': L(r.s('label'), r.s('label')),
                 'status': r.s('status', 'due'),
-                'note': r['confirmed_at'] != null ? L('Confirmed at ${hm(r['confirmed_at'])}', '${hm(r['confirmed_at'])}-এ নেওয়া হয়েছে', '${hm(r['confirmed_at'])} पर लिया') : null,
+                'note': r['confirmed_at'] != null ? L('Confirmed at ${_clock(r['confirmed_at'])}', '${_clock(r['confirmed_at'])}-এ নেওয়া হয়েছে', '${_clock(r['confirmed_at'])} पर लिया') : null,
               }
           ],
           'week': [for (final h in hist) {'day': h.s('day'), 'taken': h.i('taken'), 'total': h.i('taken') + h.i('missed')}],
@@ -230,7 +230,7 @@ class EldercareRepository extends Repository {
 
   // ------------------------------------------------------------------ A06 contacts
   Future<Loaded<Json>> contacts() => fetch('/eldercare/family/contacts', demoContacts, query: _q, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
+        final m = asJson(j);
         if (m['home_id'] != null) homeId = '${m['home_id']}';
         return {
           'items': [
@@ -241,7 +241,7 @@ class EldercareRepository extends Repository {
                 'relation': L(c.s('relation'), c.s('relation')),
                 'reach': (c['reach_by'] as List? ?? const []).join(', '),
                 'hours': () {
-                  final h = Map<String, dynamic>.from((c['available_hours'] ?? {}) as Map);
+                  final h = c.m('available_hours');
                   final f = h.s('from', '00:00'), t = h.s('to', '23:59');
                   return f == '00:00' && t.startsWith('23:59') ? const L('Day and night', 'সারা দিন-রাত', 'दिन-रात') : L('$f – $t', '$f – $t');
                 }(),
@@ -268,10 +268,10 @@ class EldercareRepository extends Repository {
 
   // ------------------------------------------------------------------ A08 sensors
   Future<Loaded<Json>> sensors() => fetch('/eldercare/family/sensors', demoSensors, query: _q, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
+        final m = asJson(j);
         final rows = m.l('sensors');
         if (rows.isEmpty) return demoSensors;
-        final box = m['box'] is Map ? Map<String, dynamic>.from(m['box'] as Map) : <String, dynamic>{};
+        final box = m.m('box');
         return {
           'box_online': box.s('status', 'online') == 'online',
           'items': [

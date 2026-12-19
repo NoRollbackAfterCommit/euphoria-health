@@ -17,7 +17,7 @@ void main() {
     final outbox = Outbox(api, MemoryLocalStore());
     final scribe = await ScribeRepository(api, outbox).today();
     expect(scribe.live, isFalse);
-    expect((scribe.data['items'] as List), isNotEmpty);
+    expect(scribe.data['items'] as List, isNotEmpty);
     final cluster = await InfectionRepository(api, outbox).cluster('cl-4b');
     expect(cluster.data['organism'], 'Klebsiella pneumoniae');
     final home = await EldercareRepository(api, outbox).home('paused');

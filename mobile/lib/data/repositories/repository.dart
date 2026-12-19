@@ -2,7 +2,12 @@ import '../services/api_client.dart';
 import '../services/local_store.dart';
 import '../services/outbox.dart';
 
+export '../../domain/format.dart';
+
 typedef Json = Map<String, dynamic>;
+
+/// A JSON object; throws when [j] is not one (a parse failure falls back to saved or demo data).
+Json asJson(Object? j) => j is Json ? j : Map<String, dynamic>.from(j as Map);
 
 /// Data plus where it came from: the hospital server (live) or bundled sample data.
 /// [savedAt] is set when the data is the phone's saved copy of an earlier
@@ -68,6 +73,28 @@ abstract class Repository {
     }
     return outbox.send(method, path, body, label: label);
   }
+
+  /// POST and return the server's answer; when that fails (or [local] / offline)
+  /// the action waits in the outbox and null is returned.
+  Future<Json?> postOrQueue(String path, Json body, String label, {bool local = false}) async {
+    if (online && !local) {
+      try {
+        return asJson(await api.post(path, body));
+      } catch (_) {/* queued below */}
+    }
+    await outbox.queue('POST', path, body, label);
+    return null;
+  }
+
+  /// [call] when online; [fallback] when offline or when it fails.
+  Future<T> attempt<T>(Future<T> Function() call, T fallback) async {
+    if (!online) return fallback;
+    try {
+      return await call();
+    } catch (_) {
+      return fallback;
+    }
+  }
 }
 
 /// Helpers for reading loosely shaped API JSON.
@@ -77,9 +104,13 @@ extension JsonX on Json {
   double d(String key, [double fallback = 0]) => this[key] is num ? (this[key] as num).toDouble() : double.tryParse('${this[key]}') ?? fallback;
   List<Json> l(String key) => [for (final e in (this[key] as List? ?? const [])) if (e is Map) Map<String, dynamic>.from(e)];
   bool b(String key) => this[key] == true;
+
+  /// A nested object; empty when missing.
+  Json m(String key) => mOrNull(key) ?? <String, dynamic>{};
+  Json? mOrNull(String key) => switch (this[key]) { final Json j => j, final Map<Object?, Object?> j => Map<String, dynamic>.from(j), _ => null };
 }
 
-List<Json> asList(dynamic j, [String key = 'items']) {
+List<Json> asList(Object? j, [String key = 'items']) {
   if (j is List) return [for (final e in j) if (e is Map) Map<String, dynamic>.from(e)];
   if (j is Map && j[key] is List) return asList(j[key]);
   return const [];

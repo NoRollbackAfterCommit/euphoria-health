@@ -112,14 +112,5 @@ class AppLocalizationsEn extends AppLocalizations {
   String get call => 'Call';
 
   @override
-  String get offlineSaved => 'Saved on this phone. Sends when online.';
-
-  @override
   String get sent => 'Sent';
-
-  @override
-  String get sampleData => 'Sample data';
-
-  @override
-  String get liveData => 'Live';
 }

@@ -4,11 +4,13 @@
 /// are in the app, see mobile/README.md) plus local notifications for Elder
 /// Care fall alerts. Web and tests: [NoPush].
 ///
-/// The API has no device-registration endpoint yet (docs/api/platform.md), so
-/// the FCM token is only kept on the phone ([token]) for when one is added.
+/// The token is sent to the server by `DeviceRegistration` (POST /platform/devices).
 abstract class PushService {
   /// FCM token once registered; null when push is off.
   String? get token;
+
+  /// Emits whenever [token] is first known or refreshed.
+  Stream<String?> get tokens;
 
   /// Routes to open when a notification is tapped (for example `/eldercare/alert/12`).
   Stream<String> get opened;
@@ -32,6 +34,8 @@ bool isFallAlert(Map<String, dynamic> data) => data['module'] == 'eldercare' && 
 class NoPush implements PushService {
   @override
   String? get token => null;
+  @override
+  Stream<String?> get tokens => const Stream.empty();
   @override
   Stream<String> get opened => const Stream.empty();
   @override

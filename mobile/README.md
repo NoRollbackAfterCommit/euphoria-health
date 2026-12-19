@@ -21,8 +21,8 @@ The **Gallery** (`/#/gallery`, or "See all 60 screens" on the welcome screen) op
 export PATH=/opt/flutter/bin:$PATH
 cd mobile
 flutter pub get            # also generates lib/l10n/app_localizations*.dart (generate: true)
-flutter analyze            # no issues
-flutter test               # 43 tests
+flutter analyze            # no issues (strict casts/raw types, avoid_dynamic_calls, unawaited_futures, const lints)
+flutter test               # 45 tests
 # Web (used for screenshots):
 flutter build web --no-web-resources-cdn --dart-define=API_BASE=http://localhost:8005/api
 python3 -m http.server 8095 -d build/web
@@ -66,17 +66,19 @@ lib/
                                  one for patient+family (Home/Reports/Plan/Exercise/Home news)
   l10n/                          app_en/bn/hi.arb + generated AppLocalizations
   domain/models/user.dart        AppUser, demo personas
+  domain/format.dart             short date/time words for API timestamps (hm, dayMonth, timeOrDay)
   device/                        one interface per phone feature + its web/test simulation:
                                  pose.dart (PoseTracker, angle + rep maths), speech.dart, document_camera.dart
                                  (photo checks), push.dart, app_lock.dart; devices.dart picks native/ or simulated
   data/local/                    drift database: tables + generated app_database.g.dart
   data/models/                   local-store models (OutboxRecord, CachedResponse)
   data/services/                 ApiClient (http, bearer token), LocalStore (SQLite via drift; memory on web),
-                                 Outbox (offline queue), SyncService, AppState, locator
-  data/repositories/             one repository per module; reads fall back to the saved copy, then demo data
+                                 Outbox (offline queue), SyncService, AppState, DeviceRegistration, locator
+  data/repositories/             one repository per module on one base (repository.dart): fetch (live → saved copy → demo),
+                                 act (send or outbox), postOrQueue, attempt; JsonX helpers (s/i/d/b/l/m)
   ui/core/                       theme (EhColors, EhModule), i18n (L, context.tr / n / date),
                                  widgets (ModulePage hero, TaskCard, StatusChip, ProgressRing, CameraStage…)
-  ui/features/<module>/views/    the screens
+  ui/features/<module>/views/    the screens; app.dart loads each module's views as a deferred library (smaller first download on web)
 test/                            i18n, repositories, outbox flush + response cache (drift in memory), screen smoke tests
 assets/fonts/                    Anek Latin, Anek Bangla, Hind Siliguri, Hind (bundled, works offline)
 ```
@@ -85,7 +87,7 @@ assets/fonts/                    Anek Latin, Anek Bangla, Hind Siliguri, Hind (b
 
 All reads call the endpoints in `docs/api/*.md`. When there's no token, or the call fails, the read falls back to demo data.
 
-- **Platform**: `/auth/request-code`, `/auth/verify`, `/auth/me`, `/platform/staff-home`, `/platform/alerts` (+read, read-all), `/platform/me/settings` GET/PUT, `/platform/family-home` (+all-fine), `/platform/tasks` (the claims "paper is faint" task).
+- **Platform**: `/auth/request-code`, `/auth/verify`, `/auth/me`, `/platform/devices` POST/DELETE, `/platform/staff-home`, `/platform/alerts` (+read, read-all), `/platform/me/settings` GET/PUT, `/platform/family-home` (+all-fine), `/platform/tasks` (the claims "paper is faint" task).
 - **Reports**: profiles, reports list/detail, test detail, questions, family add/confirm, share create/close, holds list/detail/release.
 - **Claims**: documents to photograph, multipart capture upload (the server does the quality check), claim progress, query task, "cannot find".
 - **Aftercare**: callbacks, task, start call-back, outcome, patient check-in/answers/done, plan, medicine taken, missed call, ask for a call.
@@ -130,7 +132,7 @@ Each feature is one interface in `lib/device/`. `createDevices()` (`devices.dart
 | Physio pose (A03, A04, A09) | Front camera (`camera`) → `google_mlkit_pose_detection` on the phone. Landmarks → joint angle per exercise (`Joint.forExercise(key)`: knee, hip, shoulder, elbow, ankle; side from the programme or the better-seen side) → `RepCounter` (smoothing + hysteresis: a rep starts at 85 % of the target angle, counts on return below 35 %; peak and hold per rep). "In view" = needed landmarks seen with ≥ 0.5 confidence inside the frame; 3 s out of view stops counting and opens A09. Aqua lines are drawn from the landmarks. Only numbers are uploaded. | `SimulatedPoseTracker` moves the measured joint of a drawn seated figure through the same maths |
 | Scribe speech (A03) | `speech_to_text` with `onDevice: true` (never falls back to a cloud recogniser, so "Runs on this phone" stays true); live caption, one segment per final result (speaker `other`), Bengali / English / Hindi chosen on screen. Segments (text only) go to `/scribe/consultations/{id}/segments` on stop, or the `upload` outbox item offline. If the phone has no offline model for the language the screen says so. | `SimulatedSpeech` plays the sample lines |
 | Claims photo (A02, A03, A07) | Back camera photo, then a phone check on a 320 px grey copy: Laplacian variance (blur), mean brightness (light), bright page with a dark margin on all sides (edges). Failing → A07 with the failed checks; passing → A03, then the real JPEG is uploaded (the server checks again). | Drawn stand-in; tap the picture to switch good/bad |
-| Push (Elder Care fall alerts) | `firebase_messaging` when Firebase config is present; fall alerts (`data: {module: eldercare, kind: fall, alert_id}`) show as urgent local notifications (`flutter_local_notifications`, channel `fall_alerts`), also from a closed app; a tap opens `/eldercare/alert/{id}` (or `data.route`). No device endpoint exists in `docs/api/platform.md`, so the FCM token is kept on the phone (`eh.fcmToken`) until one is added. | Off |
+| Push (Elder Care fall alerts) | `firebase_messaging` when Firebase config is present; fall alerts (`data: {module: eldercare, kind: fall, alert_id}`) show as urgent local notifications (`flutter_local_notifications`, channel `fall_alerts`), also from a closed app; a tap opens `/eldercare/alert/{id}` (or `data.route`). `DeviceRegistration` sends `POST /platform/devices {platform, push_token, app_version, app_lock_enabled}` on sign-in, token refresh and app-lock change (through the outbox when offline; a new token's device replaces the old one) and `DELETE /platform/devices/{id}` on sign-out. | Off |
 | App lock (A06/A07 switch) | `local_auth` (fingerprint, face, or the phone PIN) on start and after 2 min in the background, while the setting is on and someone is signed in. | Never locks |
 
 `record` was not added: on-device recognition already holds the microphone, and audio is never stored or uploaded.
@@ -151,5 +153,4 @@ Needs the Android SDK / Xcode (not on the build machine used so far, so native b
 ## Next steps
 
 - Offline storage: typed tables for the 51 "Synced to app" tables, a background sync worker (WorkManager/BGTaskScheduler) for when the app is closed. Claims photos taken offline are queued without the image (the outbox holds JSON only).
-- A device-registration endpoint for the FCM token.
 - Real phone dialling on web uses `tel:`.

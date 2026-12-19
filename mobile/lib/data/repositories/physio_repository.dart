@@ -45,9 +45,9 @@ class PhysioRepository extends Repository {
 
   // ------------------------------------------------------------------ A01
   Future<Loaded<Json>> today() => fetch('/physio/me/today', demoToday(), parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
-        final msg = m['new_message'] is Map ? Map<String, dynamic>.from(m['new_message'] as Map) : null;
-        final prog = m['programme'] is Map ? Map<String, dynamic>.from(m['programme'] as Map) : <String, dynamic>{};
+        final m = asJson(j);
+        final msg = m.mOrNull('new_message');
+        final prog = m.m('programme');
         if (prog.s('prescribed_by').isNotEmpty) physio = prog.s('prescribed_by');
         return {
           'state': m.s('state', 'due'),
@@ -91,12 +91,7 @@ class PhysioRepository extends Repository {
     final changed = s.exercises.indexWhere((e) => e.changed);
     if (!online) s.index = changed < 0 ? 0 : changed;
     session = s;
-    if (online) {
-      try {
-        final r = Map<String, dynamic>.from(await api.post('/physio/me/sessions', {'started_at': DateTime.now().toUtc().toIso8601String()}) as Map);
-        s.id = '${r['id']}';
-      } catch (_) {}
-    }
+    s.id = await attempt(() async => '${asJson(await api.post('/physio/me/sessions', {'started_at': DateTime.now().toUtc().toIso8601String()}))['id']}', null);
     return s;
   }
 
@@ -166,7 +161,7 @@ class PhysioRepository extends Repository {
 
   // ------------------------------------------------------------------ A07
   Future<Loaded<Json>> progress() => fetch('/physio/me/progress', demoProgress, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
+        final m = asJson(j);
         final weeks = m.l('weeks');
         if (weeks.isEmpty) return demoProgress;
         final tw = weeks.last;
@@ -195,7 +190,7 @@ class PhysioRepository extends Repository {
 
   // ------------------------------------------------------------------ A08
   Future<Loaded<Json>> latestMessage() => fetch('/physio/me/messages', demoMessage, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
+        final m = asJson(j);
         final items = m.l('items');
         if (items.isEmpty) return demoMessage;
         final i = items.first;

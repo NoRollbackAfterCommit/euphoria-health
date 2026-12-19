@@ -34,8 +34,5 @@
   "emergency": "Emergency call",
   "listen": "Listen",
   "call": "Call",
-  "offlineSaved": "Saved on this phone. Sends when online.",
-  "sent": "Sent",
-  "sampleData": "Sample data",
-  "liveData": "Live"
+  "sent": "Sent"
 }

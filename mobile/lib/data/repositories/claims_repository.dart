@@ -9,18 +9,18 @@ class ClaimsRepository extends Repository {
 
   // ------------------------------------------------------------------ A01 / A06
   Future<Loaded<Json>> documents(String tab) => fetch('/claims/app/documents', tab == 'sent' ? demoSent : demoTodo, query: {'tab': tab}, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
-        final counts = Map<String, dynamic>.from((m['counts'] ?? {}) as Map);
+        final m = asJson(j);
+        final counts = m.m('counts');
         return {
           'counts': {'todo': counts.i('todo'), 'sent_today': counts.i('sent_today')},
           'groups': [
             for (final g in m.l('groups'))
               {
                 'claim_id': g.s('claim_id'),
-                'patient': (g['patient'] is Map ? g['patient']['name'] : g['patient']) ?? '',
+                'patient': g.mOrNull('patient')?['name'] ?? g['patient'] ?? '',
                 'bed': g.s('bed', '-'),
                 'urgent': g.b('urgent'),
-                'due': g.s('discharge_on').isEmpty ? 'Before discharge' : 'Leaves ${_day(g.s('discharge_on'))}',
+                'due': g.s('discharge_on').isEmpty ? 'Before discharge' : 'Leaves ${dayMonth(g.s('discharge_on'), today: 'today')}',
                 'items': [
                   for (final it in g.l('items'))
                     {
@@ -109,7 +109,7 @@ class ClaimsRepository extends Repository {
     try {
       final j = await api.upload('/claims/app/capture',
           bytes: photo ?? Uint8List(4096), filename: 'photo.jpg', fields: {'request_id': ?requestId, 'doc_type': ?docType, 'simulate': ?simulate});
-      final m = Map<String, dynamic>.from(j as Map);
+      final m = asJson(j);
       return {
         'result': m.s('result'),
         'checks': [for (final c in m.l('checks')) {'label': c.s('label'), 'passed': c.b('passed')}],
@@ -146,8 +146,8 @@ class ClaimsRepository extends Repository {
 
   // ------------------------------------------------------------------ A04 claim progress
   Future<Loaded<Json>> progress(String claimId) => fetch('/claims/app/claims/$claimId/progress', demoProgress, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
-        final p = Map<String, dynamic>.from((m['patient'] ?? {}) as Map);
+        final m = asJson(j);
+        final p = m.m('patient');
         return {
           'patient': p.s('name'),
           'detail': 'Bed ${m.s('bed', '-')}, ${m.s('scheme')} claim',
@@ -186,8 +186,8 @@ class ClaimsRepository extends Repository {
 
   // ------------------------------------------------------------------ A05 query task
   Future<Loaded<Json>> queryTask(String id) => fetch('/claims/app/query-tasks/$id', demoQuery, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
-        final pq = m['query'] is Map ? Map<String, dynamic>.from(m['query'] as Map) : <String, dynamic>{};
+        final m = asJson(j);
+        final pq = m.m('query');
         return {
           'id': m.s('id'),
           'due': pq.s('due_on').isEmpty ? m.s('due_at') : pq.s('due_on'),
@@ -220,13 +220,4 @@ class ClaimsRepository extends Repository {
   };
 
   Future<bool> cannotFind(String taskId) => act('POST', '/claims/app/query-tasks/$taskId/cannot-find', {}, 'Page cannot be found');
-}
-
-String _day(String iso) {
-  final d = DateTime.tryParse(iso);
-  if (d == null) return iso;
-  final now = DateTime.now();
-  if (d.year == now.year && d.month == now.month && d.day == now.day) return 'today';
-  const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return '${d.day} ${m[d.month - 1]}';
 }

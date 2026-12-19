@@ -48,19 +48,19 @@ class AppState extends ChangeNotifier {
     locale = Locale(code);
     languageChosen = true;
     notifyListeners();
-    (await SharedPreferences.getInstance()).setString('eh.lang', code);
+    await (await SharedPreferences.getInstance()).setString('eh.lang', code);
   }
 
   Future<void> setTextScale(double v) async {
     textScale = v;
     notifyListeners();
-    (await SharedPreferences.getInstance()).setDouble('eh.textScale', v);
+    await (await SharedPreferences.getInstance()).setDouble('eh.textScale', v);
   }
 
   Future<void> setAppLock(bool v) async {
     appLock = v;
     notifyListeners();
-    (await SharedPreferences.getInstance()).setBool('eh.appLock', v);
+    await (await SharedPreferences.getInstance()).setBool('eh.appLock', v);
   }
 
   void setIosPreview(bool v) {
@@ -84,7 +84,7 @@ class AppState extends ChangeNotifier {
   /// Verify the code, fetch /auth/me, and remember the person.
   Future<String?> verify(String phone, String code) async {
     try {
-      final r = await api.post('/auth/verify', {'login': phone, 'code': code});
+      final r = await api.post('/auth/verify', {'login': phone, 'code': code}) as Map<String, dynamic>;
       api.token = r['token'] as String;
       final me = await api.get('/auth/me') as Map<String, dynamic>;
       await _setUser(AppUser.fromJson({...me, 'phone': phone}), offline: false);
@@ -132,7 +132,15 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// Run by [signOut] while the sign-in token still works (for example: forget this phone's registration).
+  final List<Future<void> Function()> beforeSignOut = [];
+
   Future<void> signOut() async {
+    for (final hook in List.of(beforeSignOut)) {
+      try {
+        await hook();
+      } catch (_) {/* signing out never fails */}
+    }
     user = null;
     api.token = null;
     // Their waiting items stay on the phone and go out when they sign in again.

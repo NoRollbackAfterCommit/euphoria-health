@@ -8,7 +8,7 @@ class PlatformRepository extends Repository {
 
   // ------------------------------------------------------------------ A01 staff home
   Future<Loaded<Json>> staffHome(String tab) => fetch('/platform/staff-home', demoStaffHome(tab), query: {'tab': tab}, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
+        final m = asJson(j);
         return {
           'counts': m['counts'] ?? {},
           'unread_alerts': m['unread_alerts'] ?? 0,
@@ -52,7 +52,7 @@ class PlatformRepository extends Repository {
 
   // ------------------------------------------------------------------ A05 alerts
   Future<Loaded<Json>> alerts() => fetch('/platform/alerts', demoAlerts, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
+        final m = asJson(j);
         Json shape(Json a) => {
               'id': a.s('id'),
               'title': a.s('title'),
@@ -60,7 +60,7 @@ class PlatformRepository extends Repository {
               'module': a.s('module', 'platform'),
               'unread': a.b('unread'),
               'urgent': a.b('urgent'),
-              'time': _time(a.s('created_at')),
+              'time': timeOrDay(a.s('created_at')),
             };
         return {'today': m.l('today').map(shape).toList(), 'earlier': m.l('earlier').map(shape).toList()};
       });
@@ -89,11 +89,11 @@ class PlatformRepository extends Repository {
 
   // ------------------------------------------------------------------ A04 family home
   Future<Loaded<Json>> familyHome() => fetch('/platform/family-home', demoFamilyHome, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
-        final p = Map<String, dynamic>.from(m['person'] as Map);
-        final ex = Map<String, dynamic>.from((m['exercises'] ?? {}) as Map);
-        final alert = m['care_alert'] is Map ? Map<String, dynamic>.from(m['care_alert'] as Map) : null;
-        final report = m['report'] is Map ? Map<String, dynamic>.from(m['report'] as Map) : null;
+        final m = asJson(j);
+        final p = asJson(m['person']);
+        final ex = m.m('exercises');
+        final alert = m.mOrNull('care_alert');
+        final report = m.mOrNull('report');
         final name = p.s('full_name');
         return {
           ...demoFamilyHome,
@@ -136,16 +136,3 @@ class PlatformRepository extends Repository {
   Future<bool> allFine(String patientId, String? alertId) =>
       act('POST', '/platform/family-home/all-fine', {'patient_id': patientId, 'alert_id': ?alertId}, 'All is fine');
 }
-
-String _time(String iso) {
-  final d = DateTime.tryParse(iso)?.toLocal();
-  if (d == null) return iso;
-  final now = DateTime.now();
-  if (d.year == now.year && d.month == now.month && d.day == now.day) {
-    return '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
-  }
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return '${d.day} ${months[d.month - 1]}';
-}
-
-String shortTime(String iso) => _time(iso);

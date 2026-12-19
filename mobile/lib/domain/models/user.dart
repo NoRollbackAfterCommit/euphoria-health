@@ -30,7 +30,7 @@ class AppUser {
         roles: [for (final r in (j['roles'] as List? ?? const [])) r is Map ? '${r['key'] ?? r['code'] ?? r['name']}' : '$r'],
         phone: (j['phone'] ?? '') as String,
         language: (j['language'] ?? 'en') as String,
-        org: (j['organisation'] is Map ? (j['organisation']['name'] ?? 'Meghna Hospital') : 'Meghna Hospital') as String,
+        org: switch (j['organisation']) { {'name': final String n} => n, _ => 'Meghna Hospital' },
       );
 
   Map<String, dynamic> toJson() =>

@@ -57,7 +57,7 @@ class MlKitPoseTracker implements PoseTracker {
     _busy = true;
     try {
       final rotation = InputImageRotationValue.fromRawValue(c.description.sensorOrientation) ?? InputImageRotation.rotation0deg;
-      final format = InputImageFormatValue.fromRawValue(frame.format.raw);
+      final format = InputImageFormatValue.fromRawValue(frame.format.raw as int);
       if (format == null) return;
       final bytes = frame.planes.length == 1
           ? frame.planes.first.bytes

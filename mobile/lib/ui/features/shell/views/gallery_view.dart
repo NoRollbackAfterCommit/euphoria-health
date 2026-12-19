@@ -68,66 +68,63 @@ const screenIndex = <(EhModule, String, String, String)>[
   (EhModule.eldercare, 'A06', 'People to alert', '/eldercare/contacts'),
   (EhModule.eldercare, 'A07', 'Monitoring is paused', '/eldercare/home?state=paused'),
   (EhModule.eldercare, 'A08', 'Sensors', '/eldercare/sensors'),
-  (EhModule.eldercare, 'A09', 'The home is offline', '/eldercare/home?state=offline'),
+  (EhModule.eldercare, 'A09', 'The home is offline', '/eldercare/home?state=offline')
 ];
 
 class GalleryScreen extends StatelessWidget {
   const GalleryScreen({super.key});
 
-  bool _shellRoute(String r) => const ['/staff/home', '/staff/alerts', '/family/home', '/reports', '/patient/plan', '/physio/today', '/eldercare/home'].any((p) => r == p || r.startsWith('$p?'));
+  bool _shellRoute(String r) => const ['/staff/home', '/staff/alerts', '/family/home', '/reports', '/patient/plan', '/physio/today', '/eldercare/home']
+      .any((p) => r == p || r.startsWith('$p?'));
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: appState,
-        builder: (context, _) => ModulePage(
-          module: EhModule.platform,
-          back: context.canPop(),
-          icon: Icons.apps_rounded,
-          title: context.tr('All app screens', 'সব স্ক্রিন', 'सभी स्क्रीन'),
-          subtitle: context.tr('60 screens, 8 areas', '৬০টি স্ক্রিন, ৮টি বিভাগ', '60 स्क्रीन, 8 हिस्से'),
-          gradient: const LinearGradient(colors: [EhColors.cobalt, EhColors.violet, EhColors.pink, EhColors.amber]),
-          showLang: true,
-          children: [
-            if (appState.user == null)
-              EhCard(
-                color: EhColors.watchTint,
-                child: Row(children: [
-                  const Icon(Icons.lock_open_rounded, color: EhColors.watch),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(context.tr('Sign in first to open a screen.', 'আগে ঢুকুন।', 'पहले साइन इन करें।'))),
-                  FilledButton(
-                    style: FilledButton.styleFrom(minimumSize: const Size(64, 44)),
-                    onPressed: () => appState.signInAs(personas.firstWhere((p) => p.phone == '9000000000')),
-                    child: const Text('Admin'),
-                  ),
-                ]),
-              ),
-            for (final m in EhModule.values)
-              if (screenIndex.any((s) => s.$1 == m))
-                EhCard(
-                  strip: m.color,
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      IconTile(m.icon, color: m.color, size: 40),
-                      const SizedBox(width: 10),
-                      Text(m == EhModule.platform ? 'Platform shell' : m.en, style: ehHeading(18)),
-                      const Spacer(),
-                      ColorChip('${screenIndex.where((s) => s.$1 == m).length}', color: m.color),
-                    ]),
-                    const SizedBox(height: 10),
-                    Wrap(spacing: 8, runSpacing: 8, children: [
-                      for (final s in screenIndex.where((s) => s.$1 == m))
-                        ActionChip(
-                          avatar: CircleAvatar(backgroundColor: m.color, child: Text(s.$2.substring(1), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800))),
-                          label: Text(s.$3),
-                          onPressed: appState.user == null && s.$4 != '/welcome' && !s.$4.startsWith('/sign-in')
-                              ? null
-                              : () => _shellRoute(s.$4) || s.$4 == '/welcome' ? context.go(s.$4) : context.push(s.$4),
-                        ),
-                    ]),
-                  ]),
-                ),
-          ],
-        ),
-      );
+      listenable: appState,
+      builder: (context, _) => ModulePage(
+              module: EhModule.platform,
+              back: context.canPop(),
+              icon: Icons.apps_rounded,
+              title: context.tr('All app screens', 'সব স্ক্রিন', 'सभी स्क्रीन'),
+              subtitle: context.tr('60 screens, 8 areas', '৬০টি স্ক্রিন, ৮টি বিভাগ', '60 स्क्रीन, 8 हिस्से'),
+              gradient: const LinearGradient(colors: [EhColors.cobalt, EhColors.violet, EhColors.pink, EhColors.amber]),
+              showLang: true,
+              children: [
+                if (appState.user == null)
+                  EhCard(
+                      color: EhColors.watchTint,
+                      child: Row(children: [
+                        const Icon(Icons.lock_open_rounded, color: EhColors.watch),
+                        const SizedBox(width: 10),
+                        Expanded(child: Text(context.tr('Sign in first to open a screen.', 'আগে ঢুকুন।', 'पहले साइन इन करें।'))),
+                        FilledButton(
+                            style: FilledButton.styleFrom(minimumSize: const Size(64, 44)),
+                            onPressed: () => appState.signInAs(personas.firstWhere((p) => p.phone == '9000000000')),
+                            child: const Text('Admin'))
+                      ])),
+                for (final m in EhModule.values)
+                  if (screenIndex.any((s) => s.$1 == m))
+                    EhCard(
+                        strip: m.color,
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Row(children: [
+                            IconTile(m.icon, color: m.color, size: 40),
+                            const SizedBox(width: 10),
+                            Text(m == EhModule.platform ? 'Platform shell' : m.en, style: ehHeading(18)),
+                            const Spacer(),
+                            ColorChip('${screenIndex.where((s) => s.$1 == m).length}', color: m.color)
+                          ]),
+                          const SizedBox(height: 10),
+                          Wrap(spacing: 8, runSpacing: 8, children: [
+                            for (final s in screenIndex.where((s) => s.$1 == m))
+                              ActionChip(
+                                  avatar: CircleAvatar(
+                                      backgroundColor: m.color,
+                                      child: Text(s.$2.substring(1), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800))),
+                                  label: Text(s.$3),
+                                  onPressed: appState.user == null && s.$4 != '/welcome' && !s.$4.startsWith('/sign-in')
+                                      ? null
+                                      : () => _shellRoute(s.$4) || s.$4 == '/welcome' ? context.go(s.$4) : context.push(s.$4))
+                          ])
+                        ]))
+              ]));
 }

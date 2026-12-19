@@ -25,17 +25,9 @@ class ApiClient {
     return Uri.parse('$baseUrl$p').replace(queryParameters: query);
   }
 
-  Future<dynamic> get(String path, {Map<String, String>? query}) async =>
-      _decode(await _http.get(_uri(path, query), headers: _headers).timeout(timeout));
+  Future<dynamic> get(String path, {Map<String, String>? query}) => send('GET', path, null, query);
 
-  Future<dynamic> post(String path, [Object? body]) async =>
-      _decode(await _http.post(_uri(path), headers: _headers, body: jsonEncode(body ?? {})).timeout(timeout));
-
-  Future<dynamic> put(String path, [Object? body]) async =>
-      _decode(await _http.put(_uri(path), headers: _headers, body: jsonEncode(body ?? {})).timeout(timeout));
-
-  Future<dynamic> patch(String path, [Object? body]) async =>
-      _decode(await _http.patch(_uri(path), headers: _headers, body: jsonEncode(body ?? {})).timeout(timeout));
+  Future<dynamic> post(String path, [Object? body]) => send('POST', path, body);
 
   /// Multipart upload (photos). Camera frames never leave the phone; only the final photo is sent.
   Future<dynamic> upload(String path, {required List<int> bytes, required String filename, Map<String, String> fields = const {}}) async {
@@ -47,12 +39,13 @@ class ApiClient {
     return _decode(await http.Response.fromStream(streamed));
   }
 
-  Future<dynamic> send(String method, String path, [Object? body]) => switch (method.toUpperCase()) {
-        'PUT' => put(path, body),
-        'PATCH' => patch(path, body),
-        'GET' => get(path),
-        _ => post(path, body),
-      };
+  /// Any JSON call (GET, POST, PUT, PATCH, DELETE); the outbox replays actions through this.
+  Future<dynamic> send(String method, String path, [Object? body, Map<String, String>? query]) async {
+    final m = method.toUpperCase();
+    final req = http.Request(m, _uri(path, query))..headers.addAll(_headers);
+    if (m != 'GET') req.body = jsonEncode(body ?? const <String, Object?>{});
+    return _decode(await _http.send(req).then(http.Response.fromStream).timeout(timeout));
+  }
 
   dynamic _decode(http.Response r) {
     final text = utf8.decode(r.bodyBytes);

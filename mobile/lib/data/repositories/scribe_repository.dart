@@ -7,12 +7,6 @@ import 'repository.dart';
 class ScribeRepository extends Repository {
   ScribeRepository(super.api, super.outbox);
 
-  static String _hm(String iso) {
-    final d = DateTime.tryParse(iso)?.toLocal();
-    if (d == null) return iso;
-    return '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
-  }
-
   static const _why = {
     'ask_consent': 'Not started. Ask for consent first.',
     'medicine_not_in_formulary': 'One medicine name is not in the formulary.',
@@ -26,8 +20,8 @@ class ScribeRepository extends Repository {
 
   // ------------------------------------------------------------------ A01 today
   Future<Loaded<Json>> today() => fetch('/scribe/app/today', demoToday, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
-        final c = Map<String, dynamic>.from((m['counts'] ?? {}) as Map);
+        final m = asJson(j);
+        final c = m.m('counts');
         return {
           'room': m.s('room', 'Medicine clinic, Room 4'),
           'unread': m.i('unread_notifications'),
@@ -39,8 +33,8 @@ class ScribeRepository extends Repository {
                 'encounter_id': i.s('encounter_id'),
                 'note_id': i.s('note_id'),
                 'state': i.s('state'),
-                'time': _hm(i.s('time')),
-                'name': '${(i['patient'] as Map?)?['name'] ?? ''}, ${(i['patient'] as Map?)?['age'] ?? ''}',
+                'time': hm(i.s('time'), orElse: i.s('time')),
+                'name': '${i.m('patient')['name'] ?? ''}, ${i.m('patient')['age'] ?? ''}',
                 'why': _why[i.s('why')] ?? i.s('complaint'),
               }
           ],
@@ -64,17 +58,11 @@ class ScribeRepository extends Repository {
   /// Records consent and starts a consultation. Returns the consultation id (or a local id offline).
   Future<String?> start({required String visitId, required bool agreed, String language = 'bn'}) async {
     final body = {'encounter_id': visitId, 'agreed': agreed, 'language': language, 'method': 'tap'};
-    if (!online || visitId.startsWith('v-')) {
-      if (agreed) await outbox.queue('POST', '/scribe/consultations', body, 'Consent recorded');
-      return agreed ? 'local-$visitId' : null;
-    }
-    try {
-      final r = Map<String, dynamic>.from(await api.post('/scribe/consultations', body) as Map);
-      return r['id']?.toString();
-    } catch (_) {
-      if (agreed) await outbox.queue('POST', '/scribe/consultations', body, 'Consent recorded');
-      return agreed ? 'local-$visitId' : null;
-    }
+    final local = visitId.startsWith('v-');
+    // A refusal is recorded when the server can take it; it is never queued.
+    if (!agreed) return local ? null : attempt(() async => asJson(await api.post('/scribe/consultations', body))['id']?.toString(), null);
+    final r = await postOrQueue('/scribe/consultations', body, 'Consent recorded', local: local);
+    return r == null ? 'local-$visitId' : r['id']?.toString();
   }
 
   // ------------------------------------------------------------------ A03 recording
@@ -95,7 +83,7 @@ class ScribeRepository extends Repository {
     }
     try {
       await api.post('/scribe/consultations/$consultationId/segments', {'segments': segs});
-      final r = Map<String, dynamic>.from(await api.post('/scribe/consultations/$consultationId/recording', {'action': 'stop', 'duration_s': seconds, 'stored_on': 'server'}) as Map);
+      final r = asJson(await api.post('/scribe/consultations/$consultationId/recording', {'action': 'stop', 'duration_s': seconds, 'stored_on': 'server'}));
       return {'status': r['status'], 'note_id': '${r['note_id']}'};
     } catch (_) {
       await outbox.queue('POST', '/scribe/consultations/$consultationId/upload', {'segments': segs, 'duration_s': seconds, 'stop': true}, 'Recording upload');
@@ -107,25 +95,20 @@ class ScribeRepository extends Repository {
       act('POST', '/scribe/consultations/$consultationId/recording', {'action': paused ? 'pause' : 'resume'}, paused ? 'Pause recording' : 'Resume recording');
 
   /// A07: is the clinic server reachable again?
-  Future<bool> ping() async {
-    if (!online) return false;
-    try {
-      await api.get('/scribe/app/sync-status');
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
+  Future<bool> ping() => attempt(() async {
+        await api.get('/scribe/app/sync-status');
+        return true;
+      }, false);
 
   // ------------------------------------------------------------------ A04 note
   Future<Loaded<Json>> note(String id) => fetch('/scribe/notes/$id', demoNote, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
-        final p = Map<String, dynamic>.from((m['patient'] ?? {}) as Map);
+        final m = asJson(j);
+        final p = m.m('patient');
         return {
           'id': m.s('id'),
           'patient': '${p.s('name')}, ${p.s('age')}',
-          'time': _hm(m.s('started_at')),
-          'to_check': (m['counts'] as Map?)?['to_check'] ?? 0,
+          'time': hm(m.s('started_at'), orElse: m.s('started_at')),
+          'to_check': m.m('counts')['to_check'] ?? 0,
           'sections': [
             for (final s in m.l('sections'))
               {
@@ -188,8 +171,8 @@ class ScribeRepository extends Repository {
 
   // ------------------------------------------------------------------ A05 medicines
   Future<Loaded<Json>> prescription(String noteId) => fetch('/scribe/notes/$noteId/prescription', demoRx, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
-        final p = Map<String, dynamic>.from((m['patient'] ?? {}) as Map);
+        final m = asJson(j);
+        final p = m.m('patient');
         return {
           'patient': '${p.s('name')}, ${p.s('age')}',
           'items': [
@@ -197,10 +180,10 @@ class ScribeRepository extends Repository {
               {
                 'id': i.s('id'),
                 'spoken': i.s('medicine_as_spoken'),
-                'name': i['formulary'] is Map ? '${i['formulary']['generic_name']} ${i['formulary']['form'] ?? ''}'.trim() : '“${i.s('medicine_as_spoken')}”',
+                'name': i['formulary'] is Map ? '${i.m('formulary')['generic_name']} ${i.m('formulary')['form'] ?? ''}'.trim() : '“${i.s('medicine_as_spoken')}”',
                 'state': i.s('match_state'),
                 'dose': [i.s('strength', '[DOSE]'), i.s('frequency', '[DOSE]'), i.s('duration')].where((x) => x.isNotEmpty).join(', '),
-                'source': (i['source'] as Map?)?['label'] ?? '',
+                'source': i.m('source')['label'] ?? '',
                 'suggestions': [for (final s in i.l('suggestions')) {'id': s.s('id'), 'name': s.s('generic_name'), 'form': s.s('form')}],
               }
           ],
@@ -228,15 +211,12 @@ class ScribeRepository extends Repository {
     ],
   };
 
-  Future<List<Json>> formulary(String q) async {
-    if (!online || q.isEmpty) return const [];
-    try {
-      final m = Map<String, dynamic>.from(await api.get('/scribe/formulary', query: {'search': q, 'limit': '8'}) as Map);
-      return [for (final f in m.l('items')) {'id': f.s('id'), 'name': f.s('generic_name'), 'form': f.s('form')}];
-    } catch (_) {
-      return const [];
-    }
-  }
+  Future<List<Json>> formulary(String q) async => q.isEmpty
+      ? const []
+      : attempt(() async {
+          final m = asJson(await api.get('/scribe/formulary', query: {'search': q, 'limit': '8'}));
+          return [for (final f in m.l('items')) {'id': f.s('id'), 'name': f.s('generic_name'), 'form': f.s('form')}];
+        }, const <Json>[]);
 
   Future<bool> chooseMedicine(String itemId, String formularyId) => act('PATCH', '/scribe/prescription-items/$itemId', {'formulary_item_id': formularyId}, 'Choose formulary medicine');
   Future<bool> keepAsSpoken(String itemId) => act('PATCH', '/scribe/prescription-items/$itemId', {'keep_as_spoken': true}, 'Keep medicine as spoken');
@@ -244,18 +224,18 @@ class ScribeRepository extends Repository {
 
   // ------------------------------------------------------------------ A06 sign
   Future<Loaded<Json>> signPreview(String noteId) => fetch('/scribe/notes/$noteId/sign-preview', demoSign, parse: (j) {
-        final m = Map<String, dynamic>.from(j as Map);
-        final p = Map<String, dynamic>.from((m['patient'] ?? {}) as Map);
-        final rx = Map<String, dynamic>.from((m['prescription'] ?? {}) as Map);
+        final m = asJson(j);
+        final p = m.m('patient');
+        final rx = m.m('prescription');
         final lines = m.l('sections').fold<int>(0, (a, s) => a + ((s['lines'] as List?)?.length ?? 0));
         return {
           'patient': '${p.s('name')}, ${p.s('age')}',
-          'time': _hm(m.s('date')),
+          'time': hm(m.s('date'), orElse: m.s('date')),
           'lines': lines,
           'medicines': (rx['items'] as List?)?.length ?? 0,
           'tests': (rx['investigations'] as List?)?.length ?? 0,
           'follow_up': rx['follow_up_on'] ?? 'Not set',
-          'summary_bn': ((m['summaries'] as Map?)?['bn'] as Map?)?['body'] ?? '',
+          'summary_bn': m.m('summaries').m('bn')['body'] ?? '',
           'signer': m.s('signer'),
         };
       });
