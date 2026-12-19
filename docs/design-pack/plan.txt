@@ -1,0 +1,907 @@
+Healthcare AI suite: development plan for
+seven modules
+ Dec 18, 2026 · SHAMBA BHANJA
+
+
+Summary
+Seven healthcare modules are built on one shared platform over an estimated 36 weeks
+and about 1,010 person-days. Claude and other frontier models are used only during
+development. In production, every module runs on fixed rules, approved templates and
+open models hosted on the customer’s phone, desktop, hospital server or EIIL’s own cloud,
+so there is no per-call AI fee.
+
+The build order runs from lowest risk to highest:
+
+ 1. Shared platform
+ 2. Medical Report Intelligence
+ 3. Claim Readiness Auditor
+ 4. Post-discharge Care Agent
+ 5. Doctor’s Assistant
+ 6. Hospital Infection Surveillance
+ 7. Physiotherapy Assistant
+ 8. Elderly Care Monitoring
+
+The first three modules are administrative and can be sold after a pilot. The last four
+influence clinical care, so each needs a clinical partner, a validation study and a regulatory
+assessment before sale. All durations, effort figures and accuracy targets in this plan are
+planning estimates, not measured results.
+
+
+Design rules
+Five rules apply to every module.
+
+ 1. Claude builds, it does not run. Claude writes code, rule sets, explanation libraries,
+    dialogue scripts, synthetic test data and accuracy reports during development. No
+    production request reaches a paid AI API.
+ 2. Use the lowest runtime tier that works. Fixed rules and templates come first because
+    they cost nothing and give the same answer every time.
+
+
+
+                                                                                             1 / 22
+ 3. Fixed workflows, narrow model steps. Small local models are weak at open-ended
+    planning. Each workflow is a defined sequence in which a model does one bounded
+    job, such as reading a scan or classifying a spoken reply.
+ 4. A person decides. Every output that affects a claim, a patient message or clinical care
+    is approved by a named member of staff, with an audit record.
+ 5. Plugin first. Each module works beside the hospital’s existing software without
+    replacing it.
+
+
+ Runtime tier   Runs on                  Does                               Cost shape
+
+ 0: no model    Any PC or phone          Rules, calculations, statistics,   None
+                                         approved templates
+
+ 1: small       Phone, desktop or        Reading scans, speech to text,     None per use
+ models         edge box                 text to speech, pose tracking
+
+ 2: mid-size    One hospital server or   Structuring long notes,            Fixed hardware
+ model          EIIL’s cloud GPU         drafting text                      or hosting
+
+
+Two costs remain outside the AI: telephone call minutes and WhatsApp message fees are
+charged by the carrier whichever model is used. Tier 2 hardware is a fixed cost for
+purchase, power and upkeep.
+
+Before any local model is fine-tuned on Claude’s outputs, Anthropic’s terms on using
+outputs as training data must be checked.
+
+
+
+
+                                                                                             2 / 22
+Shared platform
+
+
+
+
+platform architecture · 7 modules, 4 layers, 5 engines
+
+Each module is a thin layer of screens and rules on top of shared engines. The local model
+gateway is the only place a model is called, and Claude sits outside the running system.
+
+
+Shared platform components
+Ten components are built once in weeks 1 to 6 and reused by every module. Module
+numbers refer to the module sections below.
+
+
+
+
+                                                                                         3 / 22
+Component      What it does              Tier     Open building blocks     Used by
+                                                                           modules
+
+Document       Reads PDFs, scans and     1        PaddleOCR-VL, Gemma      1, 2, 4, 5
+engine         photos; sorts by                   4 E4B, Google Medical
+               document type;                     Data Toolkit
+               extracts fields into
+               FHIR-style records
+
+Rules engine   Runs versioned rule       0        Plain code, JSON rule    All
+               packs: checklists,                 packs
+               range flags, cluster
+               thresholds, angle
+               limits, escalation
+               protocols
+
+Template       Holds approved            0        Plain files              1, 2, 3, 6, 7
+library        wording in Bengali,
+               Hindi and English with
+               reviewer sign-off and
+               versions
+
+Voice stack    Speech to text, text to   1 to 2   AI4Bharat                3, 4, 7
+               speech and a                       IndicConformer and
+               telephone connector                Indic TTS, Whisper, an
+                                                  open-source PBX such
+                                                  as Asterisk
+
+Vision and     Tracks body pose from     1        MediaPipe Pose, MQTT     6, 7
+sensor stack   a camera; ingests
+               sensor events
+
+Local model    One interface to every    1 to 2   llama.cpp or Ollama on   1, 2, 3, 4
+gateway        local model, so a model            devices, vLLM on
+               can be swapped                     servers, Gemma 4
+               without changing a
+               module
+
+Workflow and   Runs each fixed           0        Plain code, PostgreSQL   All
+task queue     workflow, routes
+               approvals and
+               escalations, sends
+               notifications
+
+
+
+                                                                                           4 / 22
+ Component         What it does               Tier     Open building blocks        Used by
+                                                                                   modules
+
+ Integration       REST API, watched          0        HAPI FHIR, Docker           All
+ layer             folder, email inbox,
+                   browser extension
+                   over the existing HIS
+                   screen, Android SDK,
+                   FHIR and HL7 output
+
+ Trust layer       Consent capture, role-     0        Plain code                  All
+                   based access,
+                   encryption, audit trail,
+                   de-identification
+
+ Evaluation        Holds test sets per        Build    Claude as grader during     All
+ harness           module; scores every       time     development
+                   release; blocks a
+                   release that falls below
+                   its accuracy gate
+
+
+Bengali accuracy of the scan reader and the speech models is unmeasured. The first
+platform task is a two-week test on real sample documents and recordings.
+
+
+Module 1: Medical Report Intelligence
+A patient receives each lab report with a plain-language explanation, out-of-range flags
+and a trend against earlier reports. Diagnostic labs buy it white-label; patients and
+referring doctors use it. Effort is 60 person-days in weeks 3 to 8, with a lab pilot in weeks 9
+to 12.
+
+Features
+
+ • Reads any lab’s report format and extracts each test, value, unit and reference range.
+ • Normalises units and flags out-of-range values using the report’s own ranges.
+ • Compares with the same patient’s earlier reports and shows the trend.
+ • Explains each result in Bengali, Hindi or English, as text and as a voice note.
+ • Holds critical values for the pathologist before release.
+ • Suggests questions to ask the doctor; gives no diagnosis and no medicine advice.
+ • Answers follow-up questions from a fixed, approved FAQ per test.
+
+
+
+                                                                                             5 / 22
+ • Carries the lab’s branding and gives the lab a usage dashboard.
+Workflow
+
+ 1. The lab finalises a report; the PDF reaches the module by API, watched folder or email.
+ 2. The document engine extracts the values; any low-confidence reading goes to lab
+    staff.
+ 3. The rules engine flags results and calculates trends.
+ 4. Critical values wait in the pathologist’s queue for release.
+ 5. The template library assembles the explanation from approved wording.
+ 6. The patient receives the original report and the explanation on WhatsApp or in the
+    lab’s app.
+
+Runtime. Tier 0 for flags, trends and explanations. Tier 1 only for scanned or photographed
+reports. Digital PDFs need no model at all.
+
+Plugin form. A Docker service beside the lab’s LIMS, plus an Android SDK for labs with
+their own app.
+
+
+ Phase                        Weeks     Output
+
+ Parsers and extraction       3 to 4    Readers for the 10 most common report layouts;
+                                        extraction test set
+
+ Rules and template library   4 to 6    Flags, trends and explanations for the 150 most
+                                        ordered tests, pathologist-reviewed
+
+ Delivery and dashboard       6 to 7    WhatsApp delivery, voice note, lab dashboard
+
+ Hardening                    8         Release gate passed
+
+ Lab pilot                    9 to 12   Two labs, live reports, patient feedback
+
+
+Release gate. At least 99% of values extracted correctly on digital PDFs and 97% on
+scans, with every miss routed to staff; zero wrong-direction flags on the test set.
+
+Main risks. Labs may not pay per report. Handwritten or poorly scanned reports lower
+accuracy. WhatsApp message fees fall on the lab.
+
+
+
+
+                                                                                          6 / 22
+Module 2: Claim Readiness Auditor
+The auditor checks a hospital’s insurance claim file before submission and lists what
+would get it rejected or reduced. The hospital’s insurance desk uses it; the hospital owner
+buys it. Effort is 110 person-days in weeks 5 to 12, with a hospital pilot in weeks 13 to 16.
+
+Features
+
+ • Takes scans, photos and PDFs and sorts them by document type.
+ • Generates the mandatory-document checklist for the booked scheme and package.
+ • Compares name, age, dates, diagnosis and procedure across the discharge summary,
+    bills, operation notes and reports.
+ • Checks bill lines against the package rate and flags items outside it.
+ • Gives a red, amber or green readiness result with a fix list, each item linked to its
+    source page.
+ • Prepares query replies from templates, with the supporting pages attached.
+ • Shows rejections by reason, department and amount at risk.
+ • Records who approved each file and when.
+Workflow
+
+ 1. At admission, the desk selects the scheme and package; the checklist is generated.
+ 2. During the stay, staff add documents as they are produced; pending items stay
+    visible.
+ 3. Before discharge, the audit runs and lists gaps and mismatches.
+ 4. The desk fixes the gaps and approves the file.
+ 5. The desk submits on the payer’s portal as it does today.
+ 6. If a query or rejection arrives, the module prepares the reply for approval.
+ 7. Each month, actual rejection reasons are added to the rule pack.
+
+Runtime. Tier 1 for reading scans, Tier 0 for the checklist and consistency checks. A
+hospital desktop with 16 GB of memory is the target; a Tier 2 server is optional for free-
+text query replies.
+
+Plugin form. A desktop application or Docker service with a watched folder, and a browser
+extension that shows the readiness result beside the payer portal.
+
+
+
+
+                                                                                             7 / 22
+ Phase                            Weeks      Output
+
+ Rule packs                       5 to 7     PM-JAY checklists for the 50 most used
+                                             packages in West Bengal; one private TPA pack
+
+ Document sorting and             6 to 9     Readers for discharge summary, bill, operation
+ extraction                                  note, lab report, pre-authorisation
+
+ Consistency and bill checks      8 to 10    Cross-document rules, readiness result, fix list
+
+ Query replies and dashboard      10 to 11   Reply templates, rejection dashboard, audit trail
+
+ Hardening                        12         Release gate passed
+
+ Hospital pilot                   13 to      Two hospitals, live claims, rejection rate before
+                                  16         and after
+
+
+Release gate. On a test set of past claims with known outcomes, the auditor flags at least
+80% of the documentation faults that caused a rejection or deduction, with fewer than
+one false flag per file.
+
+Main risks. The per-package PM-JAY document rules are not yet confirmed and must
+come from the State Health Agency’s published guidelines. Past claim files for testing
+depend on a pilot hospital sharing de-identified records. The auditor cannot affect
+delayed payments or policy exclusions.
+
+
+Module 3: Post-discharge Care Agent
+The agent calls or messages each discharged patient on a schedule, asks scripted
+recovery questions in the patient’s language and passes any concern to a named care
+coordinator. Hospitals and nursing homes buy it; patients and families receive the calls.
+Effort is 100 person-days in weeks 9 to 16, with a pilot in weeks 17 to 20.
+
+Features
+
+ • Schedules calls on day 1, day 3 and day 7 after discharge, or to a protocol the hospital
+    sets.
+ • Speaks Bengali, Hindi and English with a recorded consent line at the start.
+ • Follows a clinician-approved script per condition: medicines taken, pain, wound, fever,
+    eating, mobility.
+
+
+
+
+                                                                                                 8 / 22
+ • Classifies each spoken reply into a fixed set of answers; anything unclear is repeated
+    once and then passed to a person.
+ • Raises a red-flag task to the care coordinator for listed symptoms and tells the patient
+    the emergency number.
+ • Books or confirms the follow-up appointment.
+ • Offers WhatsApp as a second channel for patients who miss calls.
+ • Reports reach rate, red flags, missed follow-ups and patient satisfaction.
+Workflow
+
+ 1. At discharge, staff record consent, language, phone number and condition; the HIS
+    can send the same by API.
+ 2. The schedule is created from the hospital’s protocol.
+ 3. The agent calls, plays the consent line and runs the script.
+ 4. Each reply is transcribed and matched to an allowed answer.
+ 5. A red-flag answer creates a task for the coordinator with the call recording.
+ 6. The coordinator calls back and closes the task with an outcome.
+ 7. Unanswered calls are retried twice, then moved to WhatsApp.
+
+Runtime. Tier 0 for the dialogue, which is a fixed script and not a free conversation. Tier 1
+for speech to text and text to speech on the hospital server. No language model is needed
+in the call. Call minutes are charged by the telecom carrier.
+
+Plugin form. A Docker service with an open-source telephone exchange and a SIP line, a
+discharge form for hospitals without an API, and a coordinator task screen.
+
+
+ Phase                            Weeks      Output
+
+ Speech test                      9 to 10    Measured Bengali and Hindi recognition
+                                             accuracy on real telephone audio
+
+ Scripts and protocols            9 to 11    Scripts for five conditions, signed off by a
+                                             clinician; red-flag list
+
+ Call engine                      11 to 14   Outbound calling, reply matching, retries,
+                                             recordings
+
+ Coordinator screen and           13 to 15   Task queue, callbacks, dashboard
+ reports
+
+ Hardening                        16         Release gate passed
+
+
+
+                                                                                            9 / 22
+ Phase                            Weeks      Output
+
+ Hospital pilot                   17 to      One hospital, 300 or more discharged patients
+                                  20
+
+
+Release gate. At least 95% of replies matched correctly on the scripted questions in the
+speech test, and every red-flag phrase in the test set raised a task.
+
+Main risks. Bengali recognition on noisy telephone lines is unmeasured and decides
+whether this module is viable. A missed red flag is a patient-safety issue, so the red-flag
+list and callback times need a clinician’s sign-off. Generic voice platforms already sell this
+service on paid cloud models; the difference here is on-premise running and Bengali.
+
+
+Module 4: Doctor’s Assistant
+The assistant listens to a consultation with the patient’s consent and prepares a
+structured clinical note and a prescription draft for the doctor to correct and sign. Private
+hospitals, clinics and individual doctors buy it. Effort is 140 person-days in weeks 13 to 22,
+with a clinical pilot in weeks 23 to 28.
+
+Features
+
+ • Records the consultation after spoken or tapped consent.
+ • Transcribes mixed Bengali, Hindi and English speech.
+ • Produces a structured note: complaints, history, examination findings, assessment,
+    plan.
+ • Drafts the prescription, investigation requests and follow-up date from what the
+    doctor said.
+ • Matches medicine names against a fixed formulary list and marks any name it cannot
+    match.
+ • Shows the draft beside the transcript so every line can be traced to the words
+    spoken.
+ • Prints or sends the signed prescription and a plain-language patient summary.
+ • Keeps specialty templates for general medicine, paediatrics, orthopaedics and
+    gynaecology.
+
+Workflow
+
+ 1. The doctor opens the patient and starts recording after consent.
+
+
+
+
+                                                                                             10 / 22
+ 2. Speech is transcribed on the device or clinic server during the consultation.
+ 3. At the end, the local model fills the note template from the transcript.
+ 4. Medicine names and doses are checked against the formulary list; unmatched items
+    are marked.
+ 5. The doctor corrects and signs; nothing is issued unsigned.
+ 6. The signed record is written to the clinic’s software or exported as a FHIR record.
+ 7. Audio is deleted after signing unless the clinic’s policy keeps it.
+
+Runtime. Tier 1 for speech to text. Tier 2 for structuring the note, on Gemma 4 at 12B or
+larger on one clinic or hospital server shared by all doctors. A single doctor’s laptop with a
+capable graphics card is a second option to test.
+
+Plugin form. An Android and desktop recorder, a Docker service for the server, and a
+browser extension that pastes the signed note into the existing HIS or clinic software.
+
+
+ Phase                                Weeks      Output
+
+ Speech and model test                13 to 15   Measured accuracy on 100 consented or
+                                                 simulated consultations; hardware size fixed
+
+ Note structuring                     15 to 18   Templates for four specialties; transcript-to-
+                                                 note with source tracing
+
+ Prescription draft and formulary     17 to 20   Medicine matching, dose format checks,
+ check                                           unmatched-item marking
+
+ Recorder apps and HIS paste          19 to 21   Android and desktop apps, browser
+                                                 extension
+
+ Hardening                            22         Release gate passed
+
+ Clinical pilot                       23 to      Ten doctors, time saved and correction rate
+                                      28         measured
+
+
+Release gate. Doctors accept at least 85% of note lines without change on the test
+consultations, and no medicine or dose appears in a draft that was not spoken.
+
+Main risks. EkaCare already supplies NHA’s Voice Scribe for public facilities and sells
+EkaScribe to private doctors, so this module competes with a funded specialist. Mixed-
+language medical speech is the hardest technical problem in this plan. A prescription
+
+
+
+
+                                                                                               11 / 22
+draft may count as medical device software and needs a regulatory assessment before
+sale. NHA’s Voice Scribe uses an open-source harness named Lipi; reusing it should be
+evaluated before building from scratch.
+
+
+Module 5: Hospital Infection Surveillance
+The module watches microbiology results, patient movements and antibiotic use, and tells
+the infection control team where a possible cluster or resistance shift needs review.
+Medical colleges and hospitals with 200 or more beds buy it; microbiologists and infection
+control nurses use it. Effort is 130 person-days in weeks 15 to 24, with validation in weeks
+25 to 32.
+
+Features
+
+ • Builds a daily line list of positive cultures with organism, sample type, ward and
+    resistance pattern.
+ • Detects possible clusters: the same organism and resistance pattern in one ward
+    within a set number of days.
+ • Produces the hospital antibiogram by ward and sample type.
+ • Tracks resistance trends per organism and antibiotic.
+ • Lists candidate device-associated infections for the nurse to confirm against the
+    committee’s adopted definitions.
+ • Tracks antibiotic consumption per ward from pharmacy issues.
+ • Shows a ward map with three states: review required, watch, routine.
+ • Prepares the monthly infection control committee report.
+ • Exports data in a form the WHO’s WHONET software can read.
+Workflow
+
+ 1. Each night, culture results arrive from the lab system, and admissions and transfers
+    from the HIS.
+ 2. Scanned or PDF culture reports are read by the document engine where the lab has
+    no export.
+ 3. Rules and statistics compare today’s pattern with each ward’s baseline.
+ 4. A possible cluster creates a review task for the infection control nurse with the
+    patients and results listed.
+ 5. The nurse confirms or dismisses; a confirmed cluster goes to the microbiologist and
+    the committee.
+
+
+
+                                                                                           12 / 22
+ 6. Dismissed alerts adjust the thresholds at the next monthly review.
+
+Runtime. Tier 0 throughout: cluster detection and trends are rules and statistics, not a
+language model. Tier 1 only where culture reports arrive as scans.
+
+Plugin form. A Docker service on the hospital network that reads lab and HIS exports by
+API, HL7 message or scheduled file, with a web dashboard.
+
+
+ Phase                            Weeks      Output
+
+ Clinical design                  15 to 16   Definitions, thresholds and report formats
+                                             agreed with a microbiologist
+
+ Data connectors                  16 to 19   Imports for two lab systems, HIS movements,
+                                             pharmacy issues
+
+ Detection rules and              18 to 22   Cluster rules, trends, antibiogram, consumption
+ antibiogram
+
+ Dashboard and reports            21 to 23   Ward map, task queue, committee report,
+                                             WHONET export
+
+ Hardening                        24         Release gate passed
+
+ Retrospective validation         25 to      Twelve months of one hospital’s past data
+                                  32         replayed; alerts compared with the committee’s
+                                             own records
+
+
+Release gate. On the replayed data, the module raises every cluster the committee
+recorded, and the nurse-rated false alert rate is below an agreed limit set in clinical
+design.
+
+Main risks. The module depends on structured data from the lab system, which many
+hospitals cannot export. It needs a microbiologist as a named clinical partner from week
+15. Sales cycles in medical colleges are long. Alerts that inform infection control decisions
+may fall under medical device software rules and need assessment.
+
+
+Module 6: Physiotherapy Assistant
+A patient does prescribed exercises at home in front of an ordinary phone camera; the
+app counts repetitions, measures joint angles and reports progress to the
+physiotherapist. Physiotherapy clinics, orthopaedic hospitals and rehabilitation centres
+
+
+
+
+                                                                                           13 / 22
+buy it. Effort is 150 person-days in weeks 19 to 28, with a validation study in weeks 29 to
+36.
+
+Features
+
+ • Lets the physiotherapist prescribe a programme from an exercise library with sets,
+    repetitions and target angles.
+ • Tracks body pose on the phone with no video leaving the device.
+ • Measures joint angle and range of motion per repetition.
+ • Counts repetitions and holds, and compares left and right sides.
+ • Gives simple spoken and on-screen cues in Bengali, Hindi or English from the
+    physiotherapist’s configured limits.
+ • Records pain score and difficulty after each session.
+ • Shows the physiotherapist adherence, range-of-motion trend and missed sessions.
+ • Starts with knee replacement recovery, then shoulder and lower back.
+Workflow
+
+ 1. The physiotherapist assesses the patient in person and prescribes the programme.
+ 2. The patient places the phone as the setup guide shows; the app confirms the whole
+    body is in frame.
+ 3. During each exercise, the pose model tracks the joints and the rules engine scores
+    each repetition.
+ 4. The app gives the configured cue when a repetition falls outside the limits.
+ 5. After the session, the patient records pain; a high score or a sharp drop in range raises
+    a task.
+ 6. The physiotherapist reviews progress weekly and adjusts the programme.
+
+Runtime. Tier 1 on the phone: MediaPipe Pose with angle rules. No language model and no
+server are needed during exercise. Only numbers, not video, are sent to the clinic.
+
+Plugin form. A patient Android app, a web console for the physiotherapist, and an Android
+SDK for hospitals that have their own patient app.
+
+
+ Phase                      Weeks      Output
+
+ Clinical design            19 to 20   Twelve knee exercises specified with a
+                                       physiotherapist: angles, limits, cues
+
+
+
+
+                                                                                              14 / 22
+ Phase                     Weeks      Output
+
+ Pose and angle engine     20 to 24   On-device tracking, repetition counting, angle
+                                      measurement
+
+ Patient app               22 to 26   Setup guide, sessions, cues, pain record, offline
+                                      use
+
+ Physiotherapist console   25 to 27   Prescribing, progress, tasks
+
+ Hardening                 28         Release gate passed
+
+ Validation study          29 to 36   App angles compared with a physiotherapist’s
+                                      goniometer readings on 30 or more patients
+
+
+Release gate. Knee angle within an agreed error of the goniometer reading, set with the
+clinical partner before the study, and repetition counts at least 95% correct.
+
+Main risks. Angle accuracy from one phone camera varies with placement, lighting and
+loose clothing. Movement feedback to patients is likely to count as medical device
+software and needs a regulatory assessment. The study needs ethics approval and a
+partner clinic. Low-cost phones may run the pose model too slowly.
+
+
+Module 7: Elderly Care Monitoring
+Sensors in the home of an older person living alone detect a possible fall or an unusual
+break in routine and alert the family or a care provider, without cameras in private rooms.
+Families, senior-living operators and home-care agencies buy it. Software effort is 200
+person-days in weeks 21 to 32, with a home field trial from week 33. Hardware purchase
+and safety testing are outside this estimate.
+
+Features
+
+ • Detects a possible fall with a radar sensor in the bedroom and bathroom.
+ • Learns the person’s normal day from motion and door sensors and flags long inactivity
+    or a missed morning routine.
+ • Reminds about medicines by voice and records a spoken or button confirmation.
+ • Offers a help button and a voice call for help in Bengali, Hindi or English.
+ • Alerts caregivers in order: app notification, then phone call, then the next contact.
+ • Shows caregivers a daily summary: activity, sleep hours, reminders taken, alerts.
+ • Keeps working when the internet is down and sends alerts by SMS through a SIM.
+
+
+                                                                                           15 / 22
+ • Lets the person pause monitoring, and records consent from the person, not only the
+    family.
+
+Workflow
+
+ 1. An installer places the sensors and the edge box and records consent and contacts.
+ 2. For two weeks the system only observes and builds the person’s baseline.
+ 3. Sensor events are processed on the edge box in the home.
+ 4. A possible fall triggers a voice check: the box asks whether the person is all right.
+ 5. No reply, or a call for help, alerts the first caregiver with the event details.
+ 6. The caregiver acknowledges or the alert moves to the next contact.
+ 7. Each alert is marked true or false afterwards, and thresholds are tuned monthly.
+
+Runtime. Tier 1 on an edge box in the home for sensor rules, the voice check and
+reminders. Tier 0 in the caregiver app. No cloud model is used; a small cloud relay carries
+alerts and summaries.
+
+Plugin form. An installed kit of sensors and edge box, a caregiver Android app, and an API
+for home-care agencies’ own systems.
+
+
+ Phase                          Weeks          Output
+
+ Hardware selection             21 to 23       Radar, motion and door sensors and edge box
+                                               chosen after bench tests; unit cost known
+
+ Edge software                  23 to 28       Sensor ingest, fall and inactivity rules, offline
+                                               running, SMS fallback
+
+ Voice check and reminders      26 to 29       Spoken check, medicine reminders, help
+                                               request
+
+ Caregiver app and              27 to 31       Alerts, escalation chain, daily summary
+ escalation
+
+ Hardening                      32             Lab release gate passed
+
+ Home field trial               33             Ten homes for at least 12 weeks; true and false
+                                onwards        alerts logged
+
+
+Release gate. In staged lab falls, the fall sensor detects at least 95%, and in the field trial
+false fall alerts stay below one per home per week. Both targets are to be confirmed with
+a geriatric care adviser.
+
+
+
+                                                                                                   16 / 22
+Main risks. This is the only module with hardware, installation and after-sales service,
+which EIIL would have to staff. A missed fall is a life-safety failure, so the product must be
+sold as an aid to caregivers and not as an emergency service until trial data exists. Sensor
+cost decides the price and is unknown until week 23. Fall detection is likely to fall under
+medical device rules.
+
+
+Roadmap
+
+
+
+
+36-week roadmap · platform, 7 modules, 1 review gate
+
+The platform and the two administrative modules are built by week 12. The review at the
+end of week 12 uses their measured accuracy and pilot response to confirm whether
+modules 4 to 7 proceed as planned. Each module also has its own release gate before its
+pilot, and the Elderly Care field trial continues beyond week 36.
+
+
+Team and effort
+The plan needs about 1,010 person-days, valued at ₹101 lakh at EIIL’s blended rate of
+₹10,000 per person-day. A seven-person team supplies 1,260 person-days over 36 weeks,
+so the plan loads the team to about 80%.
+
+
+
+
+                                                                                              17 / 22
+ Work package               Build          Pilot or             Person-      Value at ₹10,000 per
+                            weeks          validation weeks     days         day (₹ lakh)
+
+ Shared platform            1 to 6                              120          12
+
+ 1. Medical Report          3 to 8         9 to 12              60           6
+ Intelligence
+
+ 2. Claim Readiness         5 to 12        13 to 16             110          11
+ Auditor
+
+ 3. Post-discharge Care     9 to 16        17 to 20             100          10
+ Agent
+
+ 4. Doctor’s Assistant      13 to 22       23 to 28             140          14
+
+ 5. Hospital Infection      15 to 24       25 to 32             130          13
+ Surveillance
+
+ 6. Physiotherapy           19 to 28       29 to 36             150          15
+ Assistant
+
+ 7. Elderly Care            21 to 32       33 onwards           200          20
+ Monitoring
+
+ Total                                                          1,010        101
+
+
+The blended rate is a billing rate, so internal cost is lower. The figures run to a pilot-ready
+release of each module and are estimates to be re-based after the platform is built.
+
+
+ Role                                  Number           Main work
+
+ Technical architect and team          1                Platform design, model gateway, reviews
+ lead
+
+ AI and Python developers              2                Document, voice and vision stacks, rules,
+                                                        evaluation
+
+ Full-stack developers, one with       2                Module screens, APIs, apps, browser
+ Android                                                extension
+
+ UI and UX developer                   1                Staff and patient screens in three
+                                                        languages
+
+ QA and security engineer              1                Test sets, release gates, security review
+
+
+
+                                                                                                    18 / 22
+ Role                                 Number           Main work
+
+ Embedded and IoT engineer            1, from week     Edge box and sensors for module 7
+                                      21
+
+ Clinical advisers                    Part-time        Pathologist, physician, microbiologist,
+                                                       physiotherapist, geriatric care adviser
+
+ Hospital operations adviser          Part-time        Insurance desk and discharge processes
+
+
+Not included: clinical advisers’ fees, Tier 2 servers and test devices, module 7 sensors,
+validation study costs, regulatory consulting and filings, telecom and WhatsApp charges,
+and pilot support at customer sites.
+
+
+
+Validation, regulation and data protection
+Three modules are administrative and four touch clinical care; the second group cannot
+be sold on a software pilot alone. The medical-device column is a planning judgement and
+must be confirmed by a regulatory consultant against CDSCO’s medical device software
+guidance before each module’s build starts.
+
+
+ Module              Nature             Medical device      Evidence            Clinical partner
+                                        question            needed before
+                                                            sale
+
+ 1. Medical          Patient            Low if it           Extraction          Pathologist
+ Report              information        explains and        accuracy;
+ Intelligence                           does not            pathologist
+                                        diagnose            sign-off on
+                                                            wording
+
+ 2. Claim            Administrative     None expected       Rejection rate      None
+ Readiness                                                  before and
+ Auditor                                                    after in a pilot
+
+ 3. Post-            Care               To assess:          Red-flag            Physician or
+ discharge Care      coordination       symptom             detection test;     nursing head
+ Agent                                  escalation          clinician-
+                                                            approved
+                                                            protocol
+
+
+
+
+                                                                                                   19 / 22
+ Module            Nature            Medical device   Evidence           Clinical partner
+                                     question         needed before
+                                                      sale
+
+ 4. Doctor’s       Clinical          To assess:       Note               Practising
+ Assistant         documentation     prescription     acceptance         doctors
+                                     draft            rate; no
+                                                      unspoken
+                                                      medicines
+
+ 5. Hospital       Clinical          Likely           Retrospective      Microbiologist
+ Infection         decision                           validation on 12
+ Surveillance      support                            months of data
+
+ 6.                Patient-facing    Likely           Angle accuracy     Physiotherapist
+ Physiotherapy     measurement                        study with
+ Assistant         and feedback                       ethics approval
+
+ 7. Elderly Care   Safety            Likely           Lab fall tests     Geriatric care
+ Monitoring        monitoring                         and a home         adviser
+                                                      field trial
+
+
+Data protection. Every module handles health data under the Digital Personal Data
+Protection Act. The trust layer supplies recorded consent, purpose-limited access,
+encryption, audit trails and deletion on request. Running on the customer’s own hardware
+keeps patient data inside the hospital, lab or home, which is a selling point as well as a
+compliance aid.
+
+Development data. Only synthetic or de-identified records are sent to Claude or any
+other cloud model during development. Real patient data stays on the pilot site’s systems
+and is used only with local models.
+
+Interoperability. Records are stored and exported in HL7 FHIR form so that modules can
+connect to ABDM and ABHA-based record exchange when a customer asks for it.
+
+
+Risks and open decisions
+Four risks cut across the plan.
+
+
+
+
+                                                                                            20 / 22
+ Risk                                     Affects     Response
+
+ Local models are less accurate than      Modules 1   Two-week measurement in the
+ Claude on Bengali scans and speech       to 4        platform phase; a module does not
+                                                      start until its gate is reachable
+
+ Seven modules spread a small team        All         Fixed build order; a module starts
+ thin                                                 only when the one before it passes
+                                                      its release gate
+
+ Clinical partners and validation sites   Modules 3   Name one partner per module before
+ are not yet identified                   to 7        its clinical design phase
+
+ Paying demand is unverified              All         One signed pilot site per module
+                                                      before its build starts
+
+
+Modules 4 to 7 carry more risk than modules 1 to 3. The Doctor’s Assistant faces a funded
+specialist competitor. Infection Surveillance, Physiotherapy and Elderly Care each need
+clinical validation and a regulatory assessment, and Elderly Care also needs hardware and
+field service. A go or no-go review at week 12, using the results of modules 1 and 2, should
+confirm whether all four proceed.
+
+    Choose the Tier 2 hosting model: a server at each customer, or EIIL-hosted open
+    models on its existing cloud.
+    Confirm the PM-JAY package document rules with the State Health Agency’s
+    published guidelines.
+    Sign one pilot lab and one pilot hospital before week 5.
+    Appoint a regulatory consultant before week 13.
+    Name clinical partners for modules 3 to 7.
+    Check Anthropic’s terms before using Claude’s outputs to fine-tune any local model.
+    Decide whether Elderly Care hardware is sourced, assembled or partnered.
+
+
+Sources
+Module ideas come from HealthAIProducts.docx; market context is in Healthcare AI
+product shortlist for EIIL. Facts about open models come from web search results dated
+up to 18 December 2026. Schedules, effort and accuracy targets are planning estimates.
+
+
+
+
+                                                                                           21 / 22
+• Google: Gemma 4 announcement and Gemma 4 model sizes: Apache 2.0 licence; E2B,
+  E4B, 12B, 26B and 31B sizes; image input, function calling, structured output
+• PaddleOCR on GitHub: PaddleOCR-VL, a 0.9B document-reading model covering 109
+  languages
+• AI4Bharat on GitHub and AI Kosh: AI4Bharat Bengali IndicConformer: open Bengali
+  speech recognition, translation and text to speech
+• Google India: Aarogya Setu 2.0, Gemma 4 and the Medical Data Toolkit: open models
+  and rule-based structuring into FHIR in a national health app
+• Digital Health News: EkaCare and NHA’s Voice Scribe: the competitor for module 4
+  and its open-source Lipi harness
+
+
+
+
+                                                                                      22 / 22
+

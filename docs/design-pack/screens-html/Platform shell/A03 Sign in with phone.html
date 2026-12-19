@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>Sign in with phone</title>
+
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&family=Anek+Bangla:wdth,wght@75..125,100..800&family=Hind+Siliguri:wght@400;500;600&family=Hind:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1B34C4}a:hover{color:#0E1633}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{border-bottom:1px solid #E1E6F0}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: #F3F5FA; color: #0E1633; font-family: 'Hind Siliguri', 'Hind', system-ui, sans-serif; font-size: 16px; line-height: 24px; display: flex; flex-direction: column">
+<header style="flex: none; padding: 60px 20px 0; display: flex; align-items: center; gap: 12px">
+<a href="A02-Welcome.dc.html" aria-label="পিছনে যান" style="width: 48px; height: 48px; border: 1px solid #E1E6F0; border-radius: 999px; background: #FFFFFF; color: #0E1633; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></a>
+<button type="button" lang="en" aria-label="Switch to English" style="margin-left: auto; height: 44px; padding: 0 16px; border: 1px solid #C9D1E3; border-radius: 999px; background: #FFFFFF; color: #0E1633; font: inherit; font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/></svg>English</button>
+</header>
+
+<main style="flex: 1; min-height: 0; padding: 24px 20px 32px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-family: 'Anek Bangla', 'Anek Latin', system-ui, sans-serif; font-stretch: 112%; font-weight: 600; font-size: 28px; line-height: 36px">ফোন নম্বর দিয়ে ঢুকুন</h1>
+<p style="margin: 0; font-size: 17px; line-height: 26px; color: #4A5578">হাসপাতালে যে নম্বরটি দিয়েছিলেন, সেটি লিখুন। কোনো পাসওয়ার্ড লাগবে না।</p>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="ph" style="font-size: 15px; line-height: 22px; font-weight: 500">ফোন নম্বর</label>
+<div style="display: flex; gap: 8px">
+<span lang="en" style="flex: none; height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid #C9D1E3; border-radius: 8px; background: #F3F5FA; color: #4A5578; display: flex; align-items: center; font-weight: 500">+91</span>
+<input id="ph" type="tel" lang="en" value="[PHONE]" style="flex: 1; min-width: 0; height: 48px; box-sizing: border-box; border: 1px solid #C9D1E3; border-radius: 8px; padding: 0 14px; font: inherit; font-size: 17px; color: #0E1633; background: #FFFFFF">
+</div>
+<span style="display: flex; align-items: center; gap: 6px; font-size: 15px; line-height: 22px; color: #0C7A4D"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>এই নম্বরে ৬ সংখ্যার কোড পাঠানো হয়েছে।</span>
+</div>
+
+<div role="group" aria-label="এসএমএসে আসা কোড" style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 15px; line-height: 22px; font-weight: 500">এসএমএসে আসা কোডটি লিখুন</span>
+<div style="display: flex; gap: 8px"><input type="text" inputmode="numeric" maxlength="1" aria-label="কোডের 1 নম্বর সংখ্যা" value="4" style="flex: 1; min-width: 0; height: 56px; box-sizing: border-box; border: 1px solid #C9D1E3; border-radius: 12px; text-align: center; font: inherit; font-size: 22px; font-weight: 600; color: #0E1633; background: #FFFFFF"><input type="text" inputmode="numeric" maxlength="1" aria-label="কোডের 2 নম্বর সংখ্যা" value="1" style="flex: 1; min-width: 0; height: 56px; box-sizing: border-box; border: 1px solid #C9D1E3; border-radius: 12px; text-align: center; font: inherit; font-size: 22px; font-weight: 600; color: #0E1633; background: #FFFFFF"><input type="text" inputmode="numeric" maxlength="1" aria-label="কোডের 3 নম্বর সংখ্যা" value="7" style="flex: 1; min-width: 0; height: 56px; box-sizing: border-box; border: 1px solid #C9D1E3; border-radius: 12px; text-align: center; font: inherit; font-size: 22px; font-weight: 600; color: #0E1633; background: #FFFFFF"><input type="text" inputmode="numeric" maxlength="1" aria-label="কোডের 4 নম্বর সংখ্যা" value="" style="flex: 1; min-width: 0; height: 56px; box-sizing: border-box; border: 2px solid #2545F5; border-radius: 12px; text-align: center; font: inherit; font-size: 22px; font-weight: 600; color: #0E1633; background: #FFFFFF"><input type="text" inputmode="numeric" maxlength="1" aria-label="কোডের 5 নম্বর সংখ্যা" value="" style="flex: 1; min-width: 0; height: 56px; box-sizing: border-box; border: 1px solid #C9D1E3; border-radius: 12px; text-align: center; font: inherit; font-size: 22px; font-weight: 600; color: #0E1633; background: #FFFFFF"><input type="text" inputmode="numeric" maxlength="1" aria-label="কোডের 6 নম্বর সংখ্যা" value="" style="flex: 1; min-width: 0; height: 56px; box-sizing: border-box; border: 1px solid #C9D1E3; border-radius: 12px; text-align: center; font: inherit; font-size: 22px; font-weight: 600; color: #0E1633; background: #FFFFFF"></div>
+<a href="#" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; font-size: 15px; font-weight: 600">কোড আসেনি? আবার পাঠান</a>
+</div>
+
+<div style="display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 16px; background: #E9EDFF; color: #0E1633">
+<span style="flex: none; display: flex; color: #1B34C4; padding-top: 2px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg></span>
+<p style="margin: 0; font-size: 15px; line-height: 22px">ঢোকার পর অ্যাপ নিজেই বুঝে নেবে আপনি হাসপাতালের কর্মী, রোগী, না পরিবারের কেউ। আলাদা করে বাছতে হবে না।</p>
+</div>
+
+<a href="A04-FamilyHome.dc.html" style="margin-top: auto; height: 52px; border-radius: 14px; background: #2545F5; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 17px; display: flex; align-items: center; justify-content: center">ঢুকুন</a>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

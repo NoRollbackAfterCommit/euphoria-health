@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+.env
+.pytest_cache/
+.dart_tool/
+build/
+.flutter-plugins*
+*.iml
+.idea/
+.DS_Store

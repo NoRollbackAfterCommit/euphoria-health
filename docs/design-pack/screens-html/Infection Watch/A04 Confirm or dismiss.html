@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Confirm or dismiss</title>
+
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&family=Hind+Siliguri:wght@400;500;600&family=Hind:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1B34C4}a:hover{color:#0E1633}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{border-bottom:1px solid #E1E6F0}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: #F3F5FA; color: #0E1633; font-family: 'Hind Siliguri', 'Hind', system-ui, sans-serif; font-size: 16px; line-height: 24px; display: flex; flex-direction: column">
+<div aria-hidden="true" style="padding: 60px 20px 0; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="width: 48px; height: 48px; flex: none; border: 1px solid #E1E6F0; border-radius: 999px; background: #FFFFFF; color: #0E1633; display: flex; align-items: center; justify-content: center; text-decoration: none"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></span>
+<span style="display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; background: #FDE9EC; color: #C62839">Review required</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="margin: 0; font-family: 'Anek Latin', system-ui, sans-serif; font-stretch: 112%; font-weight: 600; font-size: 28px; line-height: 34px">Possible cluster</span>
+<span style="font-size: 15px; line-height: 22px; color: #4A5578">Ward 4B, floor 4, medicine for men</span>
+</div>
+<div style="margin: 0 -4px; height: 120px; border-radius: 16px; background: #0E1633"></div>
+</div>
+<div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(14,22,51,.45)"></div>
+
+<section role="dialog" aria-modal="true" aria-labelledby="sheet-title" style="position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; background: #FFFFFF; border-radius: 24px 24px 0 0; padding: 10px 20px 20px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 12px 32px rgba(14,22,51,.24)">
+<span aria-hidden="true" style="align-self: center; width: 40px; height: 4px; border-radius: 999px; background: #C9D1E3"></span>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h2 id="sheet-title" style="margin: 0; font-family: 'Anek Latin', system-ui, sans-serif; font-stretch: 112%; font-weight: 600; font-size: 20px; line-height: 26px">What did you find in Ward 4B?</h2>
+<span style="font-size: 14px; line-height: 20px; color: #4A5578">You are deciding as Sr. Rupa Saha, Infection control nurse. To confirm or to dismiss, give at least one reason.</span>
+</div>
+<div role="group" aria-label="Decision" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: #F3F5FA; border: 1px solid #E1E6F0">
+<button type="button" aria-pressed="true" style="height: 46px; border: 0; border-radius: 10px; background: #0E1633; color: #FFFFFF; font: inherit; font-weight: 600">Confirm cluster</button>
+<button type="button" aria-pressed="false" style="height: 46px; border: 0; border-radius: 10px; background: transparent; color: #0E1633; font: inherit; font-weight: 500">Dismiss</button>
+</div>
+<fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 2px">
+<legend style="padding: 0 0 4px; font-size: 14px; font-weight: 600">Your reasons, choose all that apply</legend>
+<label for="r0" style="display: flex; align-items: center; gap: 12px; min-height: 46px"><input id="r0" type="checkbox" checked="checked" style="flex: none; width: 22px; height: 22px; margin: 0; accent-color: #2545F5"><span>The three patients shared a bay</span></label>
+<label for="r1" style="display: flex; align-items: center; gap: 12px; min-height: 46px"><input id="r1" type="checkbox" checked="checked" style="flex: none; width: 22px; height: 22px; margin: 0; accent-color: #2545F5"><span>Shared equipment was used</span></label>
+<label for="r2" style="display: flex; align-items: center; gap: 12px; min-height: 46px"><input id="r2" type="checkbox" style="flex: none; width: 22px; height: 22px; margin: 0; accent-color: #2545F5"><span>The same staff cared for all three</span></label>
+<label for="r3" style="display: flex; align-items: center; gap: 12px; min-height: 46px"><input id="r3" type="checkbox" style="flex: none; width: 22px; height: 22px; margin: 0; accent-color: #2545F5"><span>No link found yet, the pattern is enough</span></label>
+</fieldset>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="note" style="font-size: 14px; font-weight: 600">Note for the microbiologist</label>
+<textarea id="note" rows="2" style="box-sizing: border-box; width: 100%; height: 68px; resize: none; border: 1px solid #C9D1E3; border-radius: 8px; padding: 10px 12px; font: inherit; font-size: 15px; line-height: 22px; color: #0E1633">Beds 9, 12 and 14 are all in bay 2. One suction machine is shared.</textarea>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<a href="A05-TellTeam.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 10px; height: 52px; box-sizing: border-box; border-radius: 14px; border: 0; background: #2545F5; color: #FFFFFF; text-decoration: none; font: inherit; font-weight: 600">Confirm and tell the team</a>
+<a href="A02-ClusterSummary.dc.html" style="display: flex; align-items: center; justify-content: center; height: 44px; color: #1B34C4; font-weight: 600; text-decoration: none">Cancel</a>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

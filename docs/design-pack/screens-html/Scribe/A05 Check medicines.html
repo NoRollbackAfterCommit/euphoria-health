@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Check medicines</title>
+
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&family=Hind+Siliguri:wght@400;500;600&family=Hind:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1B34C4}a:hover{color:#0E1633}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{border-bottom:1px solid #E1E6F0}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: #F3F5FA; color: #0E1633; font-family: 'Hind Siliguri', 'Hind', system-ui, sans-serif; font-size: 16px; line-height: 24px; display: flex; flex-direction: column">
+<header style="padding: 60px 20px 12px; display: flex; align-items: center; gap: 12px">
+<a href="A04-CheckNote.dc.html" aria-label="Back to the note" style="flex: none; width: 48px; height: 48px; box-sizing: border-box; border: 1px solid #E1E6F0; border-radius: 999px; background: #FFFFFF; color: #0E1633; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></a>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<h1 style="margin: 0; font-family: 'Anek Latin', system-ui, sans-serif; font-stretch: 112%; font-weight: 600; font-size: 22px; line-height: 28px">Check medicines</h1>
+<span style="font-size: 14px; line-height: 18px; color: #4A5578">Priya Das, 41, three medicines</span>
+</div>
+</header>
+
+<main style="flex: 1; min-height: 0; padding: 0 16px; display: flex; flex-direction: column; gap: 10px">
+<section aria-label="Medicine to check" style="display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 16px; background: #FFFFFF; border: 1.5px solid #F5A623">
+<div style="display: flex; align-items: center; gap: 8px"><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 999px; background: #FFF1D0; color: #8F5400; font-size: 12.5px; font-weight: 600; white-space: nowrap">Check this</span><span style="margin-left: auto"><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; background: #E9EDFF; color: #1B34C4; font-size: 12.5px; font-weight: 600; white-space: nowrap">Doctor, 04:12</span></span></div>
+<span style="font-weight: 600; font-size: 17px; line-height: 24px">“Ambroxil” syrup</span>
+<span style="font-size: 15px; line-height: 22px; color: #4A5578">Not in the clinic formulary. [DOSE], [DOSE], 5 days.</span>
+</section>
+<section aria-label="Paracetamol" style="display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E1E6F0">
+<div style="display: flex; align-items: center; gap: 8px"><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 999px; background: #E2F5EA; color: #0C7A4D; font-size: 12.5px; font-weight: 600; white-space: nowrap">Matched</span><span style="margin-left: auto"><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; background: #E9EDFF; color: #1B34C4; font-size: 12.5px; font-weight: 600; white-space: nowrap">Doctor, 03:40</span></span></div>
+<span style="font-weight: 600; font-size: 17px; line-height: 24px">Paracetamol tablet</span>
+<span style="font-size: 15px; line-height: 22px; color: #4A5578">[DOSE], [DOSE], 5 days.</span>
+</section>
+<section aria-label="Cetirizine" style="display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E1E6F0">
+<div style="display: flex; align-items: center; gap: 8px"><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 999px; background: #E2F5EA; color: #0C7A4D; font-size: 12.5px; font-weight: 600; white-space: nowrap">Matched</span><span style="margin-left: auto"><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; background: #E9EDFF; color: #1B34C4; font-size: 12.5px; font-weight: 600; white-space: nowrap">Doctor, 03:58</span></span></div>
+<span style="font-weight: 600; font-size: 17px; line-height: 24px">Cetirizine tablet</span>
+<span style="font-size: 15px; line-height: 22px; color: #4A5578">[DOSE], [DOSE], 5 days.</span>
+</section>
+</main>
+
+<div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(14,22,51,.45)"></div>
+<section role="dialog" aria-label="Pick from the formulary" style="position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; padding: 10px 20px 28px; border-radius: 24px 24px 0 0; background: #FFFFFF; box-shadow: 0 12px 32px rgba(14,22,51,.24); display: flex; flex-direction: column; gap: 14px">
+<span aria-hidden="true" style="align-self: center; width: 40px; height: 4px; border-radius: 999px; background: #C9D1E3"></span>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h2 style="margin: 0; font-family: 'Anek Latin', system-ui, sans-serif; font-stretch: 112%; font-weight: 600; font-size: 20px; line-height: 26px">Which medicine did you mean?</h2>
+<span style="font-size: 15px; line-height: 22px; color: #4A5578">Heard as “ambroxil”. Pick from the clinic formulary.</span>
+</div>
+<label style="height: 48px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 0 12px; border: 1px solid #C9D1E3; border-radius: 8px; color: #5B6585"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input type="search" aria-label="Search the formulary" value="ambro" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; color: #0E1633"></label>
+<div role="radiogroup" aria-label="Formulary matches" style="display: flex; flex-direction: column; gap: 8px">
+<label style="display: flex; align-items: center; gap: 12px; min-height: 56px; box-sizing: border-box; padding: 8px 14px; border: 1.5px solid #2545F5; border-radius: 12px; background: #E9EDFF"><input type="radio" name="med" checked style="width: 20px; height: 20px; margin: 0; accent-color: #2545F5"><span style="flex: 1; display: flex; flex-direction: column"><span style="font-weight: 600">Ambroxol</span><span style="font-size: 14px; line-height: 18px; color: #4A5578">Syrup</span></span><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 999px; background: #E9EDFF; color: #1B34C4; font-size: 12.5px; font-weight: 600; white-space: nowrap">Closest name</span></label>
+<label style="display: flex; align-items: center; gap: 12px; min-height: 56px; box-sizing: border-box; padding: 8px 14px; border: 1px solid #E1E6F0; border-radius: 12px"><input type="radio" name="med" style="width: 20px; height: 20px; margin: 0; accent-color: #2545F5"><span style="flex: 1; display: flex; flex-direction: column"><span style="font-weight: 600">Ambroxol with salbutamol</span><span style="font-size: 14px; line-height: 18px; color: #4A5578">Syrup</span></span></label>
+<label style="display: flex; align-items: center; gap: 12px; min-height: 56px; box-sizing: border-box; padding: 8px 14px; border: 1px solid #E1E6F0; border-radius: 12px"><input type="radio" name="med" style="width: 20px; height: 20px; margin: 0; accent-color: #2545F5"><span style="flex: 1; display: flex; flex-direction: column"><span style="font-weight: 600">Ambroxol</span><span style="font-size: 14px; line-height: 18px; color: #4A5578">Tablet</span></span></label>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<a href="A06-Sign.dc.html" style="display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 14px; background: #2545F5; color: #FFFFFF; text-decoration: none; font-weight: 600">Use Ambroxol syrup</a>
+<button type="button" style="height: 44px; border: 0; background: transparent; color: #1B34C4; font: inherit; font-weight: 600">Keep as spoken and leave it marked</button>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

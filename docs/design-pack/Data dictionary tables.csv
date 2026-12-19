@@ -1,0 +1,130 @@
+﻿Schema,Table,What it holds,Synced to app,Columns,Unique together
+core,ai_engine,A local engine or open model installed for this customer. No cloud AI is recorded here because none is called.,No,12,"org_id, key, runs_on"
+core,ai_job,"One run of a local engine on one item, for queue length and timing.",No,12,
+core,app_user,"Anyone who signs in: staff on the portal and app, patients and family in the app.",Yes,11,"org_id, phone; org_id, email"
+core,approval,A named person's decision on an AI-prepared item. Nothing leaves the suite without a row here.,No,10,
+core,audit_log,Append-only record of who changed what and when. Never updated or deleted by the application.,No,11,
+core,connection,A link to one of the customer's own systems. The suite plugs in beside them.,No,12,
+core,connection_run,One import or export through a connection.,No,8,
+core,consent,"A recorded consent for one purpose, with how and when it was given and withdrawn.",Yes,14,
+core,data_request,"A patient's request to delete, export or correct their data.",No,10,
+core,device,"A phone, browser or home box registered to a user.",Yes,10,
+core,document,"Any file the suite reads: lab report, discharge summary, bill, photo of a paper. The file itself stays on the customer's storage.",No,15,
+core,document_page,One page of a document. Source links point here.,No,7,"document_id, page_no"
+core,encounter,"One stay, visit or home-care episode of a patient.",No,13,
+core,extracted_field,"One value read from a page, with its position, confidence and any correction by staff. The source of every source chip.",No,13,
+core,extraction,One reading of a document by the document reader.,No,12,
+core,facility,A site of an organisation where work happens.,No,9,"org_id, code"
+core,notification,"A message to a user or patient on any channel, with delivery state.",Yes,15,
+core,organisation,"A customer: one hospital group, lab, clinic or care agency. The tenant key for every other table.",No,8,
+core,patient,A person receiving care. Shared by every module.,Yes,11,"org_id, mrn"
+core,patient_app_link,Which app users may see which patient (self or family).,Yes,4,
+core,patient_contact,Family or other contacts of a patient.,No,8,
+core,retention_policy,How long each kind of data is kept.,No,7,"org_id, data_kind"
+core,role,"A named set of permissions, such as pathologist or insurance desk. org_id is null for built-in roles.",No,7,"org_id, key"
+core,role_permission,"What a role may do in each module (view, edit, approve, administer).",No,3,
+core,rule_pack,"A named set of fixed rules: a claim checklist, range flags, cluster thresholds, escalation protocol.",No,9,"org_id, module, key"
+core,rule_pack_version,One version of a rule pack. Results record which version produced them.,No,9,"rule_pack_id, version_no"
+core,task,"Anything waiting for a person, from any module. Feeds the suite home, My tasks and the staff app.",Yes,20,
+core,template,"Approved wording: a lab explanation paragraph, a query reply, a message.",No,8,"org_id, module, key"
+core,template_version,The wording of a template in one language at one version.,No,8,"template_id, version_no, language"
+core,user_role,"Roles held by a user, optionally limited to one facility.",No,4,
+core,ward,"A ward or unit inside a facility. Used by Claims, Aftercare and Infection Watch.",No,8,"facility_id, code"
+reports,critical_hold,A critical value waiting for a pathologist before the patient sees it.,No,8,
+reports,delivery,Each attempt to send a report and its explanation to the patient.,No,11,
+reports,explanation,"The plain-language explanation of a report in one language, with its voice note.",Yes,11,"report_id, language"
+reports,explanation_part,One paragraph of an explanation and the approved template it came from.,No,6,
+reports,faq,Approved questions and answers per test. The only source of follow-up answers.,Yes,11,
+reports,lab_setting,"Per-lab settings: sender name, how reports arrive, languages, hold rules.",No,8,
+reports,lab_test,The lab's catalogue of tests.,No,10,"org_id, code"
+reports,reference_range,"The lab's own normal and critical limits for a test, by sex and age.",No,12,
+reports,report,One finalised lab report as it moves from arrival to sent.,Yes,14,
+reports,result,"One test value on a report, flagged by fixed rules against the report's own range.",Yes,15,
+reports,share_link,A time-limited link a patient creates to show a report to their doctor.,Yes,9,token_hash
+claims,bill_line,One line of the hospital bill compared with the package.,No,8,
+claims,capture_request,A request to ward staff to photograph a missing document with the app.,Yes,10,
+claims,checklist_item,"A document a package requires, at one version of the checklist rules.",No,7,
+claims,claim,One claim file from admission to settlement. The suite prepares and checks; staff submit on the payer's portal.,Yes,17,
+claims,claim_document,One line of a claim's checklist and the document that satisfies it.,Yes,9,
+claims,claim_outcome,What the payer finally decided. Reasons feed the monthly rule update.,No,11,
+claims,finding,"One problem the check found, with how to fix it.",No,11,
+claims,finding_source,The page and value a finding points to. A mismatch has two or more rows.,No,6,
+claims,package,"A treatment package of a scheme with its code and rate, as published by the payer.",No,9,"scheme_id, code"
+claims,payer_query,A question or objection raised by the payer on a submitted claim.,No,8,
+claims,query_reply,The reply prepared from a template for a payer query.,No,9,
+claims,query_reply_attachment,Supporting pages attached to a query reply.,No,2,
+claims,readiness_check,One run of the readiness rules over a claim file.,No,7,
+claims,scheme,"An insurance scheme or payer the hospital claims from, such as PM-JAY or a private administrator.",No,7,"org_id, key"
+aftercare,allowed_answer,"The fixed answers a spoken reply can be matched to, and what happens next.",No,9,
+aftercare,answer,A patient's reply: what was heard and which allowed answer it matched.,Yes,10,
+aftercare,call_attempt,One telephone attempt with its recording.,No,7,
+aftercare,calling_setting,"Calling hours, retries, fallback channel and consent wording.",No,9,
+aftercare,enrolment,A discharged patient enrolled for follow-up calls.,Yes,14,
+aftercare,follow_up_appointment,The follow-up visit the hospital asked for.,Yes,8,
+aftercare,protocol,The follow-up plan for one condition: which days to call and how to escalate.,No,9,"org_id, condition_key"
+aftercare,red_flag,"A worrying reply passed to the care coordinator, and what came of the callback.",Yes,11,
+aftercare,satisfaction,The patient's rating at the end of follow-up.,No,5,
+aftercare,scheduled_call,"One planned contact with a patient (day 1, 3, 7).",Yes,10,
+aftercare,script,A fixed call script for a protocol.,No,6,
+aftercare,script_question,One question of a script in three languages.,No,11,"script_version_id, key"
+aftercare,script_version,"One version of a script, signed off by a clinician before use.",No,7,"script_id, version_no"
+scribe,clinic_setting,"Audio retention, consent wording and where signed notes are sent.",No,7,
+scribe,consultation,One recorded consultation from consent to signed note.,Yes,14,
+scribe,formulary_alias,Brand names and spoken forms a formulary item answers to.,No,3,
+scribe,formulary_item,A medicine on the clinic's own list. Drafts are matched only against this list.,Yes,8,
+scribe,investigation_request,A test the doctor asked for during the consultation.,No,5,
+scribe,note,The structured clinical note. Issued only after the doctor signs.,Yes,11,
+scribe,note_line,"One line of a note, drafted by the local model or typed by the doctor.",Yes,7,
+scribe,note_line_source,Which spoken words a note line came from.,No,2,
+scribe,note_template,The shape of a clinical note for one specialty.,No,7,
+scribe,note_template_section,"One section of a note template: complaints, history, examination, assessment, plan.",No,6,"note_template_id, key"
+scribe,patient_summary,The plain-language summary given to the patient after signing.,No,5,"note_id, language"
+scribe,prescription,The prescription draft and its signed form.,Yes,9,
+scribe,prescription_item,"One medicine as the doctor said it, matched to the formulary or marked for checking.",Yes,11,
+scribe,recording,The audio of a consultation. Deleted after signing unless clinic policy keeps it.,Yes,9,
+scribe,transcript_segment,"One stretch of speech with speaker, language and timing. Note lines trace back here.",No,8,"consultation_id, seq"
+infection,antibiotic,"Antibiotics tested and issued, with the defined daily dose used for consumption figures.",No,8,"org_id, code"
+infection,antibiotic_issue,"Antibiotics issued by the pharmacy to a ward, for consumption per 1,000 patient-days.",No,7,
+infection,cluster,A possible cluster flagged by rules and confirmed or dismissed by the infection control nurse.,Yes,17,
+infection,cluster_isolate,The isolates that make up a cluster.,No,2,
+infection,committee_report,The monthly infection control committee report.,No,10,"org_id, month"
+infection,culture,One culture result imported from the lab system or read from a report.,No,14,
+infection,dai_candidate,A possible device-associated infection for the nurse to judge against the adopted definition.,No,11,
+infection,definition,"A surveillance definition the committee adopted, by version.",No,10,"org_id, key, version_no"
+infection,device_use,"A device in place on a patient, for device-associated infection review.",No,8,
+infection,isolate,"An organism grown from a culture, with its resistance pattern.",No,5,"culture_id, isolate_no"
+infection,organism,"Organisms the lab reports, with the committee's watch list.",No,8,"org_id, code"
+infection,patient_days,"Patient-days per ward per month, the denominator for rates.",No,5,"ward_id, month"
+infection,patient_movement,Admissions and transfers from the hospital system: who was in which ward and when.,No,8,
+infection,round_checklist,A ward-round checklist completed on the nurse's phone.,Yes,9,
+infection,susceptibility,"Susceptible, intermediate or resistant for one isolate and antibiotic. The antibiogram is computed from this.",No,5,"isolate_id, antibiotic_id"
+infection,ward_baseline,"Each ward's usual rate for an organism, against which today is compared.",No,7,
+infection,ward_state,The daily state of each ward shown on the ward map.,Yes,6,"ward_id, as_of"
+physio,clinic_setting,Clinic-wide settings for the physiotherapy module.,No,6,
+physio,exercise,An exercise in the clinic's library.,Yes,11,"org_id, key"
+physio,exercise_cue,The spoken and on-screen cues for an exercise in three languages.,Yes,9,"exercise_id, cue_key"
+physio,exercise_setting,Angle limits and camera position the physiotherapist set for an exercise.,Yes,10,
+physio,patient_message,A short message from the physiotherapist to the patient.,Yes,7,
+physio,programme,A home exercise programme prescribed after an in-person assessment.,Yes,12,
+physio,programme_exercise,"One exercise in a programme with its sets, repetitions and target.",Yes,10,
+physio,reminder,Exercise reminders on the patient's phone.,Yes,5,
+physio,repetition,"One repetition: the angle reached, the hold and the cue given.",Yes,8,
+physio,session,One exercise session done at home. Only numbers are stored; video never leaves the phone.,Yes,9,
+physio,session_set,One set within a session.,Yes,6,
+physio,therapist_note,The physiotherapist's review notes.,No,5,
+physio,weekly_progress,A weekly roll-up for the progress charts.,Yes,7,"programme_id, week_start"
+eldercare,alert,"A possible fall or break in routine and how it ended. An aid to caregivers, not an emergency service.",Yes,12,
+eldercare,alert_step,"Each step of the escalation chain: who was told, how, and what they did.",Yes,8,"alert_id, step_no"
+eldercare,contact,"People to alert, in order.",Yes,11,"home_id, position"
+eldercare,daily_summary,The daily summary caregivers see.,Yes,10,"home_id, day"
+eldercare,edge_box,The box in the home that processes sensor events locally and sends alerts.,No,9,serial_no
+eldercare,home,One monitored home and the older person who lives there.,Yes,12,
+eldercare,install_step,Progress of the installation checklist for a home.,No,7,"home_id, step_key"
+eldercare,medicine_reminder,A spoken medicine reminder set by the family.,Yes,8,
+eldercare,pause,"A period when monitoring is paused, usually by the resident.",Yes,6,
+eldercare,reminder_event,Whether each reminder was confirmed.,Yes,6,
+eldercare,room,A room of the home.,Yes,4,
+eldercare,routine_baseline,The person's learned normal day and the limits that trigger an alert.,No,9,
+eldercare,sensor,A sensor in a room. No cameras are used in private rooms.,Yes,12,
+eldercare,sensor_event,Raw events summarised by the home box. High volume: partition by month in production.,No,6,
+eldercare,sensor_test,An installer's test of a sensor.,No,6,

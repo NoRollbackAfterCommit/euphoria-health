@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alerts</title>
+
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&family=Hind+Siliguri:wght@400;500;600&family=Hind:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1B34C4}a:hover{color:#0E1633}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{border-bottom:1px solid #E1E6F0}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: #F3F5FA; color: #0E1633; font-family: 'Hind Siliguri', 'Hind', system-ui, sans-serif; font-size: 16px; line-height: 24px; display: flex; flex-direction: column">
+<header style="padding: 60px 20px 12px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 12px">
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<span style="font-size: 14px; line-height: 18px; color: #4A5578">Infection Watch, Meghna Hospital</span>
+<h1 style="margin: 0; font-family: 'Anek Latin', system-ui, sans-serif; font-stretch: 112%; font-weight: 600; font-size: 28px; line-height: 34px">Three alerts for you</h1>
+</div>
+<button type="button" aria-label="Check for new alerts" style="width: 48px; height: 48px; flex: none; border: 1px solid #E1E6F0; border-radius: 999px; background: #FFFFFF; color: #0E1633; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14-4L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14 4l2-2"/><path d="M20 20v-5h-5"/></svg></button>
+</div>
+<div style="display: flex; gap: 8px">
+<button type="button" aria-pressed="true" style="height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #0E1633; background: #0E1633; color: #FFFFFF; font: inherit; font-size: 15px; font-weight: 500">To review 3</button>
+<button type="button" aria-pressed="false" style="height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #C9D1E3; background: #FFFFFF; color: #0E1633; font: inherit; font-size: 15px">Decided 5</button>
+</div>
+</header>
+
+<main style="flex: 1; min-height: 0; padding: 4px 16px 0; display: flex; flex-direction: column; gap: 12px">
+<a href="A02-ClusterSummary.dc.html" style="display: flex; flex-direction: column; gap: 8px; padding: 16px; background: #FFFFFF; border: 1px solid #E1E6F0; border-radius: 16px; color: #0E1633; text-decoration: none">
+<div style="display: flex; align-items: center; gap: 8px"><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; background: #FDE9EC; color: #C62839">Review required</span><span style="font-size: 14px; color: #4A5578">Ward 4B</span><span style="margin-left: auto; font-size: 14px; color: #4A5578">2 h</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; font-size: 17px; line-height: 24px">Possible cluster of <span style="font-style: italic">Klebsiella pneumoniae</span></span><span style="font-size: 15px; line-height: 22px; color: #4A5578">Three patients, the same pattern, six days.</span></div>
+<span style="align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 12px; background: #2545F5; color: #FFFFFF; font-weight: 600">See the facts</span>
+</a>
+<a href="#" style="display: flex; flex-direction: column; gap: 8px; padding: 16px; background: #FFFFFF; border: 1px solid #E1E6F0; border-radius: 16px; color: #0E1633; text-decoration: none">
+<div style="display: flex; align-items: center; gap: 8px"><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; background: #FDE9EC; color: #C62839">Review required</span><span style="font-size: 14px; color: #4A5578">Intensive care</span><span style="margin-left: auto; font-size: 14px; color: #4A5578">5 h</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; font-size: 17px; line-height: 24px">Three device-associated candidates</span><span style="font-size: 15px; line-height: 22px; color: #4A5578">Beds 3, 7 and 9. Check each one against the record.</span></div>
+</a>
+<a href="#" style="display: flex; flex-direction: column; gap: 8px; padding: 16px; background: #FFFFFF; border: 1px solid #E1E6F0; border-radius: 16px; color: #0E1633; text-decoration: none">
+<div style="display: flex; align-items: center; gap: 8px"><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; background: #FFF1D0; color: #8F5400">Watch</span><span style="font-size: 14px; color: #4A5578">Pharmacy data</span><span style="margin-left: auto; font-size: 14px; color: #4A5578">Since 02:10</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; font-size: 17px; line-height: 24px">Last night's pharmacy import failed</span><span style="font-size: 15px; line-height: 22px; color: #4A5578">Antibiotic use is one day behind. Run it again from the portal.</span></div>
+</a>
+<p style="margin: 2px 4px 0; font-size: 13px; line-height: 18px; color: #5B6585; text-align: center">Flags come from fixed rules on last night's import. You decide what each one means.</p>
+</main>
+<nav aria-label="Main" style="margin-top: auto; flex: none; height: 84px; box-sizing: border-box; padding: 8px 8px 20px; background: #FFFFFF; border-top: 1px solid #E1E6F0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr))">
+<a href="A01-Alerts.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 2px; color: #0E1633; text-decoration: none; font-size: 12.5px; line-height: 16px; font-weight: 600"><span style="width: 60px; height: 32px; border-radius: 999px; background: #E9EDFF; color: #1B34C4; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span>Alerts</a>
+<a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 2px; color: #4A5578; text-decoration: none; font-size: 12.5px; line-height: 16px"><span style="width: 60px; height: 32px; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg></span>Wards</a>
+<a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 2px; color: #4A5578; text-decoration: none; font-size: 12.5px; line-height: 16px"><span style="width: 60px; height: 32px; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Me</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

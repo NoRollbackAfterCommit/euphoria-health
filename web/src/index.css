@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+/*
+  Euphoria Health — colourful edition.
+  Base tokens come from the design pack (Midnight, Cobalt, status colours).
+  Each module has a signature colour family used for its hero, icons, charts and accents.
+*/
+@theme {
+  --font-heading: "Anek Latin", "Hind Siliguri", system-ui, sans-serif;
+  --font-sans: "Hind Siliguri", "Hind", system-ui, sans-serif;
+
+  --color-midnight: #0e1633;
+  --color-rail: #1b2650;
+  --color-cobalt: #2545f5;
+  --color-cobalt-text: #1b34c4;
+  --color-cobalt-tint: #e9edff;
+  --color-aqua: #19c2d8;
+  --color-mist: #f3f5fa;
+  --color-line: #e1e6f0;
+  --color-strong-line: #c9d1e3;
+  --color-text2: #4a5578;
+  --color-text3: #5b6585;
+
+  --color-critical: #c62839;
+  --color-critical-bg: #fde9ec;
+  --color-watch: #8f5400;
+  --color-watch-bg: #fff1d0;
+  --color-good: #0c7a4d;
+  --color-good-bg: #e2f5ea;
+  --color-info: #1b34c4;
+  --color-info-bg: #e9edff;
+  --color-neutral: #4a5578;
+  --color-neutral-bg: #f3f5fa;
+
+  /* Module signature colours (500 = main, 100 = tint, 700 = text on white) */
+  --color-platform-500: #2545f5; --color-platform-100: #e9edff; --color-platform-700: #1b34c4;
+  --color-reports-500: #8b5cf6;  --color-reports-100: #f1eaff;  --color-reports-700: #6d28d9;
+  --color-claims-500: #f59e0b;   --color-claims-100: #fff4dc;   --color-claims-700: #b45309;
+  --color-aftercare-500: #ec4899; --color-aftercare-100: #fde7f3; --color-aftercare-700: #be185d;
+  --color-scribe-500: #14b8a6;   --color-scribe-100: #dcfaf5;   --color-scribe-700: #0f766e;
+  --color-infection-500: #f43f5e; --color-infection-100: #ffe6ea; --color-infection-700: #be123c;
+  --color-physio-500: #22c55e;   --color-physio-100: #e3f9ea;   --color-physio-700: #15803d;
+  --color-eldercare-500: #0ea5e9; --color-eldercare-100: #e0f4fe; --color-eldercare-700: #0369a1;
+
+  --radius-card: 16px;
+}
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: var(--color-mist);
+  color: var(--color-midnight);
+  font-size: 15px;
+  line-height: 22px;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, h4, .font-heading { font-family: var(--font-heading); font-stretch: 112%; font-weight: 600; }
+
+/* Soft animated entrance used by cards */
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.animate-rise { animation: rise .35s ease-out both; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #c9d1e3; border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }

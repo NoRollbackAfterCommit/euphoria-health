@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Enrol a patient</title>
+
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&family=Hind+Siliguri:wght@400;500;600&family=Hind:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1B34C4}a:hover{color:#0E1633}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{border-bottom:1px solid #E1E6F0}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #F3F5FA; color: #0E1633; font-family: 'Hind Siliguri', 'Hind', system-ui, sans-serif; font-size: 15px; line-height: 22px">
+<nav aria-label="Main" style="flex: 1 1 248px; box-sizing: border-box; background: #0E1633; color: #C9D2F0; padding: 20px 14px; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 30 30"><rect width="30" height="30" rx="9" fill="#2545F5"/><path d="M8 15h4l2-5 3 10 2-5h3" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div style="display: flex; flex-direction: column">
+<span style="font-family: 'Anek Latin', system-ui, sans-serif; font-stretch: 112%; font-weight: 600; font-size: 18px; line-height: 22px; color: #FFFFFF">Euphoria Health</span>
+<span style="font-size: 12.5px; line-height: 16px; color: #8E9AC4">Meghna Hospital, Kolkata</span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<a href="#" style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: 8px; color: #C9D2F0; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>Home</a>
+<a href="#" style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: 8px; color: #C9D2F0; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></svg>My tasks</a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="padding: 0 10px 6px; font-size: 12.5px; line-height: 16px; color: #8E9AC4">Modules</span>
+<a href="#" style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: 8px; color: #C9D2F0; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3"/></svg>Lab Reports</a>
+<a href="#" style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: 8px; color: #C9D2F0; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 14 2 2 4-4"/></svg>Claims</a>
+<a href="Main.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: 8px; background: #1B2650; color: #FFFFFF; text-decoration: none; font-weight: 500"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#19C2D8" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/></svg>Aftercare</a>
+<a href="#" style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: 8px; color: #C9D2F0; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>Scribe</a>
+<a href="#" style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: 8px; color: #C9D2F0; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/></svg>Infection Watch</a>
+<a href="#" style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: 8px; color: #C9D2F0; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Physio</a>
+<a href="#" style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: 8px; color: #C9D2F0; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-9.5A4 4 0 0 1 12 8a4 4 0 0 1 7 2.5C19 15.6 12 20 12 20z"/></svg>Elder Care</a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="padding: 0 10px 6px; font-size: 12.5px; line-height: 16px; color: #8E9AC4">Administration</span>
+<a href="#" style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: 8px; color: #C9D2F0; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg>Users and roles</a>
+<a href="#" style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: 8px; color: #C9D2F0; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>Rules and templates</a>
+<a href="#" style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: 8px; color: #C9D2F0; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12"/><path d="M8 12h12"/><path d="M8 18h12"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/></svg>Audit log</a>
+<a href="#" style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: 8px; color: #C9D2F0; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>Local AI and system</a>
+</div>
+<div style="margin-top: auto; border: 1px solid #2A3668; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 8px; color: #FFFFFF; font-weight: 500"><span style="width: 8px; height: 8px; border-radius: 999px; background: #3DDC97"></span>Local AI is running</div>
+<span style="font-size: 12.5px; line-height: 17px; color: #8E9AC4">On this hospital's server. No cloud AI calls.</span>
+</div>
+</nav>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="background: #FFFFFF; border-bottom: 1px solid #E1E6F0; padding: 12px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+<label style="flex: 1 1 260px; max-width: 440px; height: 40px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 0 12px; border: 1px solid #C9D1E3; border-radius: 8px; background: #FFFFFF; color: #5B6585"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input type="search" aria-label="Search patients, claims and reports" placeholder="Search patients, claims, reports" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; color: #0E1633"></label>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+<div role="group" aria-label="Language" style="display: flex; padding: 3px; gap: 2px; border-radius: 8px; background: #F3F5FA; border: 1px solid #E1E6F0">
+<button type="button" aria-pressed="true" style="height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: #FFFFFF; color: #0E1633; font: inherit; font-size: 14px; font-weight: 600; box-shadow: 0 1px 2px rgba(14,22,51,.12)">English</button>
+<button type="button" aria-pressed="false" lang="bn" style="height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: #4A5578; font: inherit; font-size: 14px">বাংলা</button>
+<button type="button" aria-pressed="false" lang="hi" style="height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: #4A5578; font: inherit; font-size: 14px">हिंदी</button>
+</div>
+<button type="button" aria-label="Notifications" style="width: 40px; height: 40px; border: 1px solid #E1E6F0; border-radius: 8px; background: #FFFFFF; color: #4A5578; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button>
+<div style="display: flex; align-items: center; gap: 10px">
+<span aria-hidden="true" style="width: 36px; height: 36px; border-radius: 999px; background: #E9EDFF; color: #1B34C4; font-weight: 600; font-size: 14px; display: flex; align-items: center; justify-content: center">SR</span>
+<div style="display: flex; flex-direction: column"><span style="font-weight: 600; font-size: 14px; line-height: 18px">Sr. Ruma Halder</span><span style="font-size: 12.5px; line-height: 16px; color: #5B6585">Staff nurse, Ward 3</span></div>
+</div>
+</div>
+</header>
+<main style="padding: 28px 32px 40px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; gap: 4px">
+<a href="Main.dc.html" style="display: flex; align-items: center; height: 40px; box-sizing: border-box; padding: 0 14px; border-radius: 8px; border: 1px solid transparent; color: #4A5578; text-decoration: none">Queue</a>
+<a href="P04-TodaysCalls.dc.html" style="display: flex; align-items: center; height: 40px; box-sizing: border-box; padding: 0 14px; border-radius: 8px; border: 1px solid transparent; color: #4A5578; text-decoration: none">Today's calls</a>
+<a href="P03-Enrol.dc.html" aria-current="page" style="display: flex; align-items: center; height: 40px; box-sizing: border-box; padding: 0 14px; border-radius: 8px; background: #FFFFFF; border: 1px solid #E1E6F0; color: #0E1633; font-weight: 600; text-decoration: none">Enrolment</a>
+<a href="P08-FollowUps.dc.html" style="display: flex; align-items: center; height: 40px; box-sizing: border-box; padding: 0 14px; border-radius: 8px; border: 1px solid transparent; color: #4A5578; text-decoration: none">Follow-ups</a>
+<a href="P06-CallScripts.dc.html" style="display: flex; align-items: center; height: 40px; box-sizing: border-box; padding: 0 14px; border-radius: 8px; border: 1px solid transparent; color: #4A5578; text-decoration: none">Call scripts</a>
+<a href="P09-Results.dc.html" style="display: flex; align-items: center; height: 40px; box-sizing: border-box; padding: 0 14px; border-radius: 8px; border: 1px solid transparent; color: #4A5578; text-decoration: none">Results</a>
+<a href="P10-Settings.dc.html" style="display: flex; align-items: center; height: 40px; box-sizing: border-box; padding: 0 14px; border-radius: 8px; border: 1px solid transparent; color: #4A5578; text-decoration: none">Settings</a>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px">
+<div style="flex: 1 1 420px; display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-family: 'Anek Latin', system-ui, sans-serif; font-stretch: 112%; font-weight: 600; font-size: 30px; line-height: 36px">Enrol a patient for aftercare calls</h1>
+<p style="margin: 0; color: #4A5578">Do this at discharge with the patient or a family member beside you. Calls start the day after they go home.</p>
+</div>
+<span style="height: 26px; padding: 0 10px; border-radius: 999px; border: 1px dashed #C9D1E3; color: #5B6585; font-size: 12.5px; display: flex; align-items: center; white-space: nowrap">Sample data</span>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px">
+<form aria-label="Enrolment" style="margin: 0; flex: 2 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<section style="background: #FFFFFF; border: 1px solid #E1E6F0; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: 'Anek Latin', system-ui, sans-serif; font-stretch: 112%; font-weight: 600; font-size: 20px; line-height: 26px">Patient and consent</h2>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 8px; background: #F3F5FA">
+<span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 999px; background: #E9EDFF; color: #1B34C4; font-weight: 600; display: flex; align-items: center; justify-content: center">DK</span>
+<div style="flex: 1 1 260px; display: flex; flex-direction: column"><span style="font-weight: 600">Dilip Karmakar, 61</span><span style="font-size: 14px; line-height: 20px; color: #4A5578">Bed 12, Ward 3. Heart bypass surgery on 11 Dec. Going home today, 18 Dec.</span></div>
+<a href="#" style="font-size: 14px; font-weight: 500">Change patient</a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 14px; line-height: 20px; font-weight: 500">Read this line aloud, then record the answer</span>
+<p lang="bn" style="margin: 0; padding: 12px 14px; border: 1px solid #E1E6F0; border-radius: 8px; font-size: 17px; line-height: 26px">ছুটির পর ১, ৩ ও ৭ দিনে মেঘনা হাসপাতাল থেকে আপনাকে ফোন করে খোঁজ নেওয়া হবে। কথাগুলো রেকর্ড করা হবে। আপনি কি রাজি?</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px">
+<label style="flex: 1 1 300px; display: flex; align-items: flex-start; gap: 10px"><input type="checkbox" checked style="width: 18px; height: 18px; margin: 2px 0 0; accent-color: #2545F5"><span>He agreed to recorded calls and WhatsApp messages</span></label>
+<span style="display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; background: #E2F5EA; color: #0C7A4D">Consent recorded at 11:42 am by you</span>
+</div>
+</section>
+
+<section style="background: #FFFFFF; border: 1px solid #E1E6F0; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: 'Anek Latin', system-ui, sans-serif; font-stretch: 112%; font-weight: 600; font-size: 20px; line-height: 26px">How to reach him and what to ask</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px 20px">
+<div role="group" aria-label="Language for calls" style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 14px; line-height: 20px; font-weight: 500">Language for calls</span>
+<div style="display: flex; gap: 8px">
+<button type="button" aria-pressed="true" lang="bn" style="flex: 1; height: 40px; border-radius: 8px; border: 1px solid #0E1633; background: #0E1633; color: #FFFFFF; font: inherit; font-weight: 500">বাংলা</button>
+<button type="button" aria-pressed="false" lang="hi" style="flex: 1; height: 40px; border-radius: 8px; border: 1px solid #C9D1E3; background: #FFFFFF; color: #0E1633; font: inherit">हिंदी</button>
+<button type="button" aria-pressed="false" style="flex: 1; height: 40px; border-radius: 8px; border: 1px solid #C9D1E3; background: #FFFFFF; color: #0E1633; font: inherit">English</button>
+</div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="besttime" style="font-size: 14px; line-height: 20px; font-weight: 500">Best time to call</label><select id="besttime" style="height: 40px; box-sizing: border-box; border: 1px solid #C9D1E3; border-radius: 8px; padding: 0 12px; font: inherit; color: #0E1633; background: #FFFFFF; width: 100%"><option>Morning, 9 am to 12 noon</option><option>Afternoon, 12 noon to 4 pm</option><option>Evening, 4 pm to 7 pm</option></select></div>
+
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="phone" style="font-size: 14px; line-height: 20px; font-weight: 500">Phone for calls</label><input id="phone" type="tel" value="[PHONE]" style="height: 40px; box-sizing: border-box; border: 1px solid #C9D1E3; border-radius: 8px; padding: 0 12px; font: inherit; color: #0E1633; background: #FFFFFF; width: 100%">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border-radius: 6px; background: #E9EDFF; color: #1B34C4; font-size: 12.5px; font-weight: 600; white-space: nowrap">Admission form, p. 1</span><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; background: #FFF1D0; color: #8F5400">Check this, read it back to him</span></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="phone2" style="font-size: 14px; line-height: 20px; font-weight: 500">Family phone, if he does not answer</label><input id="phone2" type="tel" value="[PHONE]" style="height: 40px; box-sizing: border-box; border: 1px solid #C9D1E3; border-radius: 8px; padding: 0 12px; font: inherit; color: #0E1633; background: #FFFFFF; width: 100%">
+<span style="font-size: 13px; line-height: 18px; color: #5B6585">Mita Karmakar, wife. This number has WhatsApp.</span></div>
+
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="cond" style="font-size: 14px; line-height: 20px; font-weight: 500">Condition</label><select id="cond" style="height: 40px; box-sizing: border-box; border: 1px solid #C9D1E3; border-radius: 8px; padding: 0 12px; font: inherit; color: #0E1633; background: #FFFFFF; width: 100%"><option>Heart bypass surgery</option><option>Heart failure</option><option>Knee replacement</option><option>Caesarean delivery</option></select>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border-radius: 6px; background: #E9EDFF; color: #1B34C4; font-size: 12.5px; font-weight: 600; white-space: nowrap">Discharge summary, p. 1</span><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; background: #E2F5EA; color: #0C7A4D">Script v3 signed off</span></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="proto" style="font-size: 14px; line-height: 20px; font-weight: 500">Call protocol</label><select id="proto" style="height: 40px; box-sizing: border-box; border: 1px solid #C9D1E3; border-radius: 8px; padding: 0 12px; font: inherit; color: #0E1633; background: #FFFFFF; width: 100%"><option>Day 1, day 3 and day 7 (hospital standard)</option><option>Day 1, 3, 7 and 14</option><option>Day 2 and day 10</option></select>
+<span style="font-size: 13px; line-height: 18px; color: #5B6585">Change only if the consultant asks.</span></div>
+
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="visit" style="font-size: 14px; line-height: 20px; font-weight: 500">Follow-up visit to confirm</label><input id="visit" type="text" value="Mon 28 Dec, 11:00 am, Cardiac OPD" style="height: 40px; box-sizing: border-box; border: 1px solid #C9D1E3; border-radius: 8px; padding: 0 12px; font: inherit; color: #0E1633; background: #FFFFFF; width: 100%">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border-radius: 6px; background: #E9EDFF; color: #1B34C4; font-size: 12.5px; font-weight: 600; white-space: nowrap">Discharge summary, p. 3</span></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="coord" style="font-size: 14px; line-height: 20px; font-weight: 500">Red flags go to</label><select id="coord" style="height: 40px; box-sizing: border-box; border: 1px solid #C9D1E3; border-radius: 8px; padding: 0 12px; font: inherit; color: #0E1633; background: #FFFFFF; width: 100%"><option>Mitali Roy, care coordinator</option><option>Debjani Naskar, care coordinator</option></select>
+<span style="font-size: 13px; line-height: 18px; color: #5B6585">Duty doctor is told after [LIMIT] minutes.</span></div>
+</div>
+</section>
+</form>
+
+<div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<section aria-label="Call schedule preview" style="background: #0E1633; color: #C9D2F0; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-family: 'Anek Latin', system-ui, sans-serif; font-stretch: 112%; font-weight: 600; font-size: 20px; line-height: 26px; color: #FFFFFF">Calls he will get</h2>
+<p style="margin: 0; font-size: 14px; line-height: 20px">From the caller number [PHONE], in Bengali, between 9 am and 12 noon.</p>
+</div>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column">
+<li style="display: flex; gap: 12px"><div aria-hidden="true" style="flex: none; width: 12px; display: flex; flex-direction: column; align-items: center"><span style="margin-top: 6px; width: 10px; height: 10px; border-radius: 999px; background: #19C2D8"></span><span style="flex: 1; width: 2px; background: #2A3668"></span></div><div style="flex: 1; min-width: 0; padding-bottom: 16px; display: flex; flex-direction: column"><span style="color: #FFFFFF; font-weight: 600">Day 1, Sat 19 Dec, 10:00 am</span><span style="font-size: 14px; line-height: 20px">Voice call, 5 questions</span></div></li>
+<li style="display: flex; gap: 12px"><div aria-hidden="true" style="flex: none; width: 12px; display: flex; flex-direction: column; align-items: center"><span style="margin-top: 6px; width: 10px; height: 10px; border-radius: 999px; background: #19C2D8"></span><span style="flex: 1; width: 2px; background: #2A3668"></span></div><div style="flex: 1; min-width: 0; padding-bottom: 16px; display: flex; flex-direction: column"><span style="color: #FFFFFF; font-weight: 600">Day 3, Mon 21 Dec, 10:00 am</span><span style="font-size: 14px; line-height: 20px">Voice call, 5 questions</span></div></li>
+<li style="display: flex; gap: 12px"><div aria-hidden="true" style="flex: none; width: 12px; display: flex; flex-direction: column; align-items: center"><span style="margin-top: 6px; width: 10px; height: 10px; border-radius: 999px; background: #19C2D8"></span><span style="flex: 1; width: 2px; background: #2A3668"></span></div><div style="flex: 1; min-width: 0; padding-bottom: 16px; display: flex; flex-direction: column"><span style="color: #FFFFFF; font-weight: 600">Day 7, Fri 25 Dec, 10:00 am</span><span style="font-size: 14px; line-height: 20px">Voice call, 6 questions, confirms the visit</span></div></li>
+<li style="display: flex; gap: 12px"><div aria-hidden="true" style="flex: none; width: 12px; display: flex; flex-direction: column; align-items: center"><span style="margin-top: 6px; width: 10px; height: 10px; box-sizing: border-box; border-radius: 999px; border: 2px solid #19C2D8"></span></div><div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="color: #FFFFFF; font-weight: 600">Visit, Mon 28 Dec, 11:00 am</span><span style="font-size: 14px; line-height: 20px">WhatsApp reminder the day before</span></div></li>
+</ol>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 8px; background: #1B2650"><span style="flex: none; margin-top: 1px; color: #19C2D8"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14-4L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14 4l2-2"/><path d="M20 20v-5h-5"/></svg></span><span style="font-size: 14px; line-height: 20px">No answer: two more tries the same day, then a WhatsApp message.</span></div>
+<div style="display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 8px; background: #1B2650"><span style="flex: none; margin-top: 1px; color: #19C2D8"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg></span><span style="font-size: 14px; line-height: 20px">A red-flag answer goes to Mitali Roy with the recording, and he hears the emergency number.</span></div>
+<div style="display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 8px; background: #1B2650"><span style="flex: none; margin-top: 1px; color: #19C2D8"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span style="font-size: 14px; line-height: 20px">An unclear reply is asked once more, then passed to a person.</span></div>
+</div>
+</section>
+<section aria-label="What he takes home" style="background: #FFFFFF; border: 1px solid #E1E6F0; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-family: 'Anek Latin', system-ui, sans-serif; font-stretch: 112%; font-weight: 600; font-size: 20px; line-height: 26px">He goes home with</h2>
+<div style="display: flex; align-items: flex-start; gap: 10px"><span style="flex: none; margin-top: 2px; color: #1B34C4"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span style="font-size: 14px; line-height: 20px; color: #4A5578">A WhatsApp message naming the caller number, so he knows to pick up.</span></div>
+<div style="display: flex; align-items: flex-start; gap: 10px"><span style="flex: none; margin-top: 2px; color: #1B34C4"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-9.5A4 4 0 0 1 12 8a4 4 0 0 1 7 2.5C19 15.6 12 20 12 20z"/></svg></span><span style="font-size: 14px; line-height: 20px; color: #4A5578">A link to his recovery plan in the app, in Bengali.</span></div>
+</section>
+</div>
+</div>
+
+<div style="background: #FFFFFF; border: 1px solid #E1E6F0; border-radius: 12px; padding: 14px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<span style="flex: 1 1 320px; color: #4A5578">You are enrolling as <span style="color: #0E1633; font-weight: 600">Sr. Ruma Halder, Staff nurse, Ward 3</span>. The first call is tomorrow at 10:00 am.</span>
+<a href="Main.dc.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; white-space: nowrap; border-radius: 8px; text-decoration: none; font-weight: 600; border: 1px solid #C9D1E3; background: #FFFFFF; color: #0E1633; box-sizing: border-box">Save and finish later</a>
+<a href="P04-TodaysCalls.dc.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; white-space: nowrap; border-radius: 8px; text-decoration: none; font-weight: 600; background: #2545F5; color: #FFFFFF">Enrol and schedule calls</a>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
