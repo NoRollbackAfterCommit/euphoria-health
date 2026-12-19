@@ -1,15 +1,17 @@
 import { Activity as ActivityIcon, FlaskConical, History as HistoryIcon, ListChecks, PauseCircle, Send, Settings as SettingsIcon, TestTubes } from 'lucide-react'
+import { lazyPage } from '../../lib/lazy'
 import type { ModuleDef } from '../types'
-import { Activity } from './pages/Activity'
-import { Catalogue } from './pages/Catalogue'
-import { CheckValues } from './pages/CheckValues'
-import { Delivery } from './pages/Delivery'
-import { ExplanationPreview } from './pages/ExplanationPreview'
-import { History } from './pages/History'
-import { Holds } from './pages/Holds'
-import { Queue } from './pages/Queue'
-import { Settings } from './pages/Settings'
-import { Wording } from './pages/Wording'
+
+const Activity = lazyPage(() => import('./pages/Activity'), 'Activity')
+const Catalogue = lazyPage(() => import('./pages/Catalogue'), 'Catalogue')
+const CheckValues = lazyPage(() => import('./pages/CheckValues'), 'CheckValues')
+const Delivery = lazyPage(() => import('./pages/Delivery'), 'Delivery')
+const ExplanationPreview = lazyPage(() => import('./pages/ExplanationPreview'), 'ExplanationPreview')
+const History = lazyPage(() => import('./pages/History'), 'History')
+const Holds = lazyPage(() => import('./pages/Holds'), 'Holds')
+const Queue = lazyPage(() => import('./pages/Queue'), 'Queue')
+const Settings = lazyPage(() => import('./pages/Settings'), 'Settings')
+const Wording = lazyPage(() => import('./pages/Wording'), 'Wording')
 
 export const module: ModuleDef = {
   key: 'reports',

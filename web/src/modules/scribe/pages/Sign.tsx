@@ -147,7 +147,7 @@ function Body({ d, id }: { d: Preview; id: string }) {
         <ApprovalBar who={me.full_name} role="doctor · your signature issues this prescription" primary={`Sign as ${me.full_name}`}
           loading={sign.isPending} onPrimary={() => sign.mutate()} onSendBack={() => back.mutate()} done={doneBar} />
       )}
-      {sign.error && <div className="text-critical text-[14px]">{(sign.error as Error).message}</div>}
+      {sign.error && <div className="text-critical text-[14px]">{sign.error.message}</div>}
     </>
   )
 }

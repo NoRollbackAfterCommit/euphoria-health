@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, Clock, History, Lightbulb, Timer } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Async, Button, Card, EmptyState, PageTitle, SampleDataChip, StatusChip, Tabs } from '../../../components/ui'
+import { Async, Button, Card, EmptyState, PageTitle, SampleDataChip, Tabs, MetaChip } from '../../../components/ui'
 import { Donut } from '../../../components/charts'
 import { api, post } from '../../../lib/api'
 import { fmtDateTime } from '../../../lib/format'
@@ -70,7 +70,7 @@ export function PastAlerts() {
                             <Button key={o} size="sm" variant="secondary" icon={verdictMeta[o].icon} loading={mark.isPending && mark.variables?.id === a.id && mark.variables?.outcome === o} onClick={() => mark.mutate({ id: a.id, outcome: o })}>{verdictMeta[o].label}</Button>
                           ))}
                         </div>
-                      ) : <StatusChip status={m.status} icon={m.icon}>{m.label}</StatusChip>}
+                      ) : <MetaChip m={m} />}
                     </Card>
                   )
                 })}

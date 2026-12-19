@@ -1,15 +1,17 @@
 import { BarChart3, CalendarCheck, HeartHandshake, Inbox, PhoneCall, ScrollText, Settings2, UserPlus } from 'lucide-react'
+import { lazyPage } from '../../lib/lazy'
 import type { ModuleDef } from '../types'
-import { EditQuestion } from './pages/EditQuestion'
-import { Enrol } from './pages/Enrol'
-import { FollowUps } from './pages/FollowUps'
-import { Queue } from './pages/Queue'
-import { Record } from './pages/Record'
-import { RedFlagTask } from './pages/RedFlagTask'
-import { Results } from './pages/Results'
-import { Scripts } from './pages/Scripts'
-import { Settings } from './pages/Settings'
-import { TodaysCalls } from './pages/TodaysCalls'
+
+const EditQuestion = lazyPage(() => import('./pages/EditQuestion'), 'EditQuestion')
+const Enrol = lazyPage(() => import('./pages/Enrol'), 'Enrol')
+const FollowUps = lazyPage(() => import('./pages/FollowUps'), 'FollowUps')
+const Queue = lazyPage(() => import('./pages/Queue'), 'Queue')
+const Record = lazyPage(() => import('./pages/Record'), 'Record')
+const RedFlagTask = lazyPage(() => import('./pages/RedFlagTask'), 'RedFlagTask')
+const Results = lazyPage(() => import('./pages/Results'), 'Results')
+const Scripts = lazyPage(() => import('./pages/Scripts'), 'Scripts')
+const Settings = lazyPage(() => import('./pages/Settings'), 'Settings')
+const TodaysCalls = lazyPage(() => import('./pages/TodaysCalls'), 'TodaysCalls')
 
 export const module: ModuleDef = {
   key: 'aftercare',

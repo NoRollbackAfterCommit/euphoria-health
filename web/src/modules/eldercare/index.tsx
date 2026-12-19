@@ -1,15 +1,18 @@
 import { History, House, Wrench } from 'lucide-react'
+import { lazyPage } from '../../lib/lazy'
 import type { ModuleDef } from '../types'
-import { AlertInProgress } from './pages/AlertInProgress'
-import { Consent } from './pages/Consent'
-import { Contacts } from './pages/Contacts'
-import { HomeToday } from './pages/HomeToday'
-import { Homes } from './pages/Homes'
-import { Install, InstallPicker } from './pages/Install'
-import { Monthly } from './pages/Monthly'
-import { PastAlerts } from './pages/PastAlerts'
-import { Routine } from './pages/Routine'
-import { Sensors } from './pages/Sensors'
+
+const AlertInProgress = lazyPage(() => import('./pages/AlertInProgress'), 'AlertInProgress')
+const Consent = lazyPage(() => import('./pages/Consent'), 'Consent')
+const Contacts = lazyPage(() => import('./pages/Contacts'), 'Contacts')
+const HomeToday = lazyPage(() => import('./pages/HomeToday'), 'HomeToday')
+const Homes = lazyPage(() => import('./pages/Homes'), 'Homes')
+const Install = lazyPage(() => import('./pages/Install'), 'Install')
+const InstallPicker = lazyPage(() => import('./pages/Install'), 'InstallPicker')
+const Monthly = lazyPage(() => import('./pages/Monthly'), 'Monthly')
+const PastAlerts = lazyPage(() => import('./pages/PastAlerts'), 'PastAlerts')
+const Routine = lazyPage(() => import('./pages/Routine'), 'Routine')
+const Sensors = lazyPage(() => import('./pages/Sensors'), 'Sensors')
 
 export const module: ModuleDef = {
   key: 'eldercare',

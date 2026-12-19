@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Camera, CheckCircle2, Languages, Ruler, Save, TriangleAlert, Undo2, Volume2, VolumeX } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { Async, BackLink, Button, Card, Field, Input, PageTitle, Panel, SampleDataChip, StatusChip, Textarea, clsx } from '../../../components/ui'
+import { useResetOn } from '../../../lib/hooks'
 import { api, put } from '../../../lib/api'
 import { fmtDateTime } from '../../../lib/format'
 import { ExerciseFigure } from '../lib'
@@ -14,7 +15,7 @@ export function ExerciseSetup() {
   const [form, setForm] = useState<any>(null)
   const [spoken, setSpoken] = useState<Record<string, boolean>>({})
   const reset = () => q.data && setForm({ angle_min: q.data.angle_min ?? '', angle_max: q.data.angle_max ?? '', default_target_angle: q.data.default_target_angle ?? '', default_hold_seconds: q.data.default_hold_seconds ?? '', camera_position: q.data.camera_position ?? '', cues: q.data.cues.map((c: any) => ({ ...c })) })
-  useEffect(reset, [q.data])
+  useResetOn([q.data], reset)
   const num = (v: any) => (v === '' || v == null ? null : Number(v))
   const save = useMutation({
     mutationFn: () => put(`/physio/exercises/${id}`, { angle_min: num(form.angle_min), angle_max: num(form.angle_max), default_target_angle: num(form.default_target_angle), default_hold_seconds: num(form.default_hold_seconds), camera_position: form.camera_position, cues: form.cues }),
@@ -66,7 +67,7 @@ export function ExerciseSetup() {
               <Button variant="secondary" icon={Undo2} disabled={!dirty} onClick={reset}>Discard changes</Button>
               <Button className="bg-physio-500 hover:bg-physio-700 shadow-none" icon={Save} loading={save.isPending} disabled={!dirty} onClick={() => save.mutate()}>Save set-up</Button>
             </div>
-            {save.error && <p className="text-right text-critical text-[13px]">{(save.error as Error).message}</p>}
+            {save.error && <p className="text-right text-critical text-[13px]">{save.error.message}</p>}
           </div>
         </div>
       </div>

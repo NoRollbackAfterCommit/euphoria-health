@@ -1,11 +1,11 @@
 /** Scribe shared types, state colours and visuals (live waveform, transcript bubbles, step header). */
 import { CheckCircle2, CircleDot, FileWarning, Hourglass, Mic, PenLine, Send, Stethoscope, type LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { clsx, StatusChip, Steps, type Status } from '../../components/ui'
+import { clsx, Steps, type Status, MetaChip } from '../../components/ui'
 import { tokenStore } from '../../lib/api'
+import type { Patient } from '../../lib/types'
 
-export const TEAL = '#14B8A6'
-export type Patient = { id: string; name: string; age: number | null; mrn?: string; sex?: string }
+export type { Patient }
 export type Part = { text: string; unclear: boolean }
 export type Segment = { id: string; seq: number; speaker: 'doctor' | 'patient' | 'other'; language: string | null; start_ms: number; at: string; text: string; parts: Part[]; unclear: boolean }
 export type Line = { id: string; text: string; origin: string; edited: boolean; sources: string[]; check: boolean; source_label: string | null; source_ms: number | null }
@@ -23,11 +23,13 @@ export const STATE: Record<string, { label: string; status: Status; icon: Lucide
 }
 export function StateChip({ state }: { state: string }) {
   const s = STATE[state] ?? STATE.not_started
-  return <StatusChip status={s.status} icon={s.icon}>{s.label}</StatusChip>
+  return <MetaChip m={s} />
 }
 
 export const LANG_LABEL: Record<string, string> = { bn: 'বাংলা', hi: 'हिंदी', en: 'EN' }
-export const LANG_HEX: Record<string, string> = { bn: '#EC4899', hi: '#F59E0B', en: '#2545F5' }
+/** Medicine form colours (formulary and prescription). */
+export const FORM_HEX: Record<string, string> = { tablet: '#14B8A6', syrup: '#EC4899', capsule: '#8B5CF6', gel: '#F59E0B', inhaler: '#0EA5E9', injection: '#F43F5E', sachet: '#22C55E', drops: '#6366F1', cream: '#F97316' }
+const LANG_HEX: Record<string, string> = { bn: '#EC4899', hi: '#F59E0B', en: '#2545F5' }
 export function Lang({ l }: { l: string | null }) {
   if (!l) return null
   return <span className="inline-flex h-5 items-center rounded-full px-1.5 text-[11px] font-bold text-white" style={{ background: LANG_HEX[l] ?? '#94A3B8' }}>{LANG_LABEL[l] ?? l}</span>

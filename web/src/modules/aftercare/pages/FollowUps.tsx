@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarCheck, CalendarClock, CalendarPlus, CalendarX, PhoneCall } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Async, Avatar, Button, Card, Chip, EmptyState, Field, Input, Modal, PageTitle, Select, SourceChip, StatusChip } from '../../../components/ui'
+import { Async, Avatar, Button, Card, Chip, EmptyState, Field, Input, Modal, PageTitle, Select, SourceChip, MetaChip } from '../../../components/ui'
 import { api, post } from '../../../lib/api'
 import { type Patient } from '../lib'
 
@@ -56,7 +56,7 @@ export function FollowUps() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2"><Avatar name={f.patient.name} size={26} /><b className="truncate">{f.patient.name}</b></div>
                         <div className="mt-1 text-[12.5px] text-text3">{f.department} · {f.condition}</div>
-                        <div className="mt-2 flex flex-wrap items-center gap-1.5"><StatusChip status={m.status} icon={m.icon}>{m.label}</StatusChip>{f.source && <SourceChip>{f.source}</SourceChip>}</div>
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5"><MetaChip m={m} />{f.source && <SourceChip>{f.source}</SourceChip>}</div>
                         <div className="mt-3 flex gap-2">
                           <Button size="sm" icon={f.status === 'missed' ? PhoneCall : CalendarClock} onClick={() => setBook(f)} style={{ background: m.hex }}>{m.action}</Button>
                           <Button size="sm" variant="ghost" onClick={() => nav(`/aftercare/patient/${f.enrolment_id}`)}>Record</Button>
@@ -78,7 +78,8 @@ export function FollowUps() {
 function BookModal({ f, onClose }: { f: F; onClose: () => void }) {
   const qc = useQueryClient()
   const [date, setDate] = useState(() => new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10))
-  const quick = [2, 3, 5, 7].map((n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10))
+  const [now] = useState(Date.now)
+  const quick = [2, 3, 5, 7].map((n) => new Date(now + n * 864e5).toISOString().slice(0, 10))
   const m = useMutation({ mutationFn: () => post(`/aftercare/follow-ups/${f.id}/book`, { due_on: date }), onSuccess: () => { qc.invalidateQueries({ queryKey: ['aftercare'] }); onClose() } })
   return (
     <Modal open onClose={onClose} title={`Book a visit for ${f.patient.name}`}

@@ -3,12 +3,13 @@ import {
   AlertOctagon, Bed, CalendarClock, CheckCircle2, CircleDashed, FileQuestion, FileX2, GitCompareArrows, Hospital, Landmark, ReceiptIndianRupee, ScanEye, Stethoscope,
   type LucideIcon,
 } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { Avatar, Card, StatusChip, Steps, clsx, type Status } from '../../components/ui'
-import { fmtDate } from '../../lib/format'
+import { Avatar, Card, DocumentPreview, Loading, Modal, SourceChip, Steps, clsx, type Status, MetaChip } from '../../components/ui'
+import { api } from '../../lib/api'
+import { fmtDate, fmtDateTime } from '../../lib/format'
 
-export const AMBER = '#F59E0B'
-export const ORANGE = '#F97316'
 
 export type Readiness = 'not_ready' | 'needs_fixes' | 'ready'
 export type Header = {
@@ -30,7 +31,7 @@ export const READY: Record<Readiness, { label: string; status: Status; icon: Luc
 
 export function ReadyChip({ r }: { r: Readiness }) {
   const x = READY[r]
-  return <StatusChip status={x.status} icon={x.icon}>{x.label}</StatusChip>
+  return <MetaChip m={x} />
 }
 
 export const KIND: Record<string, { label: string; icon: LucideIcon; color: string }> = {
@@ -104,7 +105,7 @@ function Mini({ label, children }: { label: string; children: React.ReactNode })
   return <div className="rounded-xl bg-white/80 px-3 py-1.5 ring-1 ring-line"><div className="text-[11px] font-medium text-text3">{label}</div>{children}</div>
 }
 
-export const WHO_COLOR: Record<string, string> = {
+const WHO_COLOR: Record<string, string> = {
   'Ward nurse': '#EC4899', 'Insurance desk': '#F59E0B', Billing: '#F97316', 'Treating doctor': '#0EA5E9', Radiology: '#8B5CF6',
   Surgeon: '#14B8A6', Anaesthetist: '#22C55E', Laboratory: '#2545F5', Pathology: '#6366F1', 'Cath lab': '#F43F5E', 'Eye OPD': '#0EA5E9',
 }
@@ -122,5 +123,40 @@ export function Flash({ msg, tone = 'good' }: { msg: string | null; tone?: 'good
       tone === 'good' ? 'bg-good-bg text-[#0c7a4d]' : 'bg-critical-bg text-critical')}>
       {tone === 'good' ? <CheckCircle2 className="size-4.5" /> : <AlertOctagon className="size-4.5" />}{msg}
     </div>
+  )
+}
+
+type DocView = { id: string; label: string; quality: string; pages: number; source: string; uploaded_by: string | null; received_at: string
+  fields: { field_key: string; label: string; value_text: string; page_no: number; line: number | null; needs_check: boolean }[] }
+
+/** A claim document with the values read from it; click a value to see where it sits on the page. */
+export function DocModal({ id, onClose, highlightKey }: { id: string | null; onClose: () => void; highlightKey?: string }) {
+  const q = useQuery({ queryKey: ['claims', 'doc', id], enabled: !!id, queryFn: () => api<DocView>(`/claims/documents/${id}`) })
+  const [sel, setSel] = useState<string | undefined>(highlightKey)
+  const f = q.data?.fields.find((x) => x.field_key === sel)
+  return (
+    <Modal open={!!id} onClose={onClose} wide title={q.data?.label ?? 'Document'}>
+      {q.isLoading || !q.data ? <Loading /> : (
+        <div className="grid gap-4 md:grid-cols-[1.2fr_1fr]">
+          <div className={clsx(q.data.quality !== 'ok' && 'blur-[1.5px]')}><DocumentPreview title={`${q.data.label} · p. ${f?.page_no ?? 1} of ${q.data.pages}`} highlight={f?.line ?? undefined} color="#F59E0B" /></div>
+          <div className="space-y-2">
+            <div className="flex flex-wrap gap-2 text-[12.5px]">
+              <span className={clsx('rounded-full px-2.5 py-1 font-semibold', q.data.quality === 'ok' ? 'bg-good-bg text-[#0c7a4d]' : 'bg-critical-bg text-critical')}>{q.data.quality === 'ok' ? 'Clear photo' : 'Hard to read'}</span>
+              <span className="rounded-full bg-mist px-2.5 py-1">{q.data.pages} pages</span>
+              <span className="rounded-full bg-mist px-2.5 py-1">{q.data.uploaded_by ?? q.data.source} · {fmtDateTime(q.data.received_at)}</span>
+            </div>
+            <div className="text-[12px] font-semibold uppercase tracking-wide text-text3">Values read</div>
+            {q.data.fields.length === 0 && <div className="text-[13px] text-text3">No values read from this document.</div>}
+            {q.data.fields.map((x) => (
+              <button key={x.field_key + x.page_no} onClick={() => setSel(x.field_key)}
+                className={clsx('flex w-full items-center gap-2 rounded-xl border px-3 py-2 text-left', sel === x.field_key ? 'border-[#F59E0B] bg-[#FFFBEB]' : 'border-line')}>
+                <span className="flex-1 text-[13px] text-text2">{x.label}</span><b className="text-[14px]">{x.value_text}</b>
+                <SourceChip>p. {x.page_no}</SourceChip>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </Modal>
   )
 }

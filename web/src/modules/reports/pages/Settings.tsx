@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, BellRing, Building2, FolderOpen, Languages, Lock, Mail, Mic, PauseCircle, Save, Server, Undo2 } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Async, Button, Card, Field, IconBubble, Input, PageTitle, ProgressRing, Select, StatusChip, Toggle } from '../../../components/ui'
+import { useResetOn } from '../../../lib/hooks'
 import { api, put } from '../../../lib/api'
-import { LANG_LABEL, LANG_NAME, type Intake } from '../lib'
+import { LANG_LABEL } from '../../../lib/format'
+import { LANG_NAME, type Intake } from '../lib'
 
 type Hold = { critical: boolean; sharp_change: boolean; unsure: boolean; release_by: string; escalate_minutes: number; escalate_to: string }
 type S = {
@@ -21,7 +23,7 @@ export function Settings() {
 function Form({ s }: { s: S }) {
   const qc = useQueryClient()
   const [v, setV] = useState(s)
-  useEffect(() => setV(s), [s])
+  useResetOn([s], () => setV(s))
   const dirty = JSON.stringify(v) !== JSON.stringify(s)
   const save = useMutation({ mutationFn: () => put<S>('/reports/settings/lab', { sender_name: v.sender_name, intake_methods: v.intake_methods, languages: v.languages, branding: v.branding }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['reports'] }) })
@@ -38,7 +40,7 @@ function Form({ s }: { s: S }) {
         
         <Button variant="secondary" icon={Undo2} disabled={!dirty} onClick={() => setV(s)}>Discard</Button>
         <Button icon={Save} disabled={!dirty} loading={save.isPending} onClick={() => save.mutate()}>Save settings</Button></>} />
-      {save.error && <Card className="bg-critical-bg p-3 text-[14px] text-critical">{(save.error as Error).message}</Card>}
+      {save.error && <Card className="bg-critical-bg p-3 text-[14px] text-critical">{save.error.message}</Card>}
       {save.isSuccess && !dirty && <Card className="bg-good-bg p-3 text-[14px] text-good">Settings saved</Card>}
 
       <div className="grid gap-5 lg:grid-cols-2">

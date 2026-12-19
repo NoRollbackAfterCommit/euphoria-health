@@ -3,8 +3,8 @@ import { Clock, History, MessageCircle, Minus, Phone, PhoneOff, Plug, Plus, Rota
 import { useMemo, useState } from 'react'
 import { Async, Button, Card, Field, Input, PageTitle, Panel, StatusChip, Tabs, Textarea, clsx } from '../../../components/ui'
 import { api, post, put } from '../../../lib/api'
+import { Choice } from '../lib'
 import { fmtDateTime } from '../../../lib/format'
-import { Choice } from './RedFlagTask'
 
 type S = {
   days: string[]; start: string; end: string; retry_wait_min: number; after_last_try: string; emergency_number: string; max_retries: number
@@ -115,7 +115,7 @@ function Form({ d }: { d: S }) {
         {dirty && <Button variant="secondary" onClick={() => setF(init)}>Discard</Button>}
         <Button icon={Save} disabled={!dirty || bad} loading={save.isPending} onClick={() => save.mutate()} className="!bg-[#EC4899]">Save settings</Button>
       </Card>
-      {save.error && <div className="text-[13px] text-critical">{(save.error as Error).message}</div>}
+      {save.error && <div className="text-[13px] text-critical">{save.error.message}</div>}
     </>
   )
 }

@@ -163,7 +163,7 @@ function AddReport({ open, onClose }: { open: boolean; onClose: () => void }) {
           <span className="text-[14px] font-semibold">{file ? file.name : 'Choose a finalised PDF'}</span>
           <input type="file" accept="application/pdf,image/*" className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
         </label>
-        {m.error && <p className="text-[13px] text-critical">{(m.error as Error).message}</p>}
+        {m.error && <p className="text-[13px] text-critical">{m.error.message}</p>}
       </div>
     </Modal>
   )

@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, BedDouble, CalendarCheck, CalendarDays, CheckCircle2, Mic, Moon, Phone, Save, ShieldCheck, Sun, Sunset, UserPlus, Users } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Async, Avatar, Button, Card, Chip, EmptyState, Field, Input, PageTitle, Panel, SourceChip, StatusChip, clsx } from '../../../components/ui'
+import { Async, Avatar, Button, Card, StickyBar, Chip, EmptyState, Field, Input, PageTitle, Panel, SourceChip, StatusChip, clsx } from '../../../components/ui'
+import { useResetOn } from '../../../lib/hooks'
 import { api, post } from '../../../lib/api'
-import { fmtDate } from '../../../lib/format'
-import { Choice } from './RedFlagTask'
-import { LANG, PINK, conditionIcon, type Patient } from '../lib'
+import { fmtDate, fmtDay, LANG_LABEL } from '../../../lib/format'
+import { PINK, ConditionIcon, type Patient, Choice } from '../lib'
 
 type Cand = {
   encounter_id: string; patient: Patient; language: string; ward: string | null; bed: string | null; admitted_at: string; discharged_at: string | null
@@ -59,9 +59,10 @@ function Form({ cand, protos }: { cand: Cand; protos: Proto[] }) {
   const [proto, setProto] = useState<string>(protos.find((x) => x.condition_key === 'general')?.id ?? protos[0]?.id)
   const [visit, setVisit] = useState(() => new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10))
   const [routes, setRoutes] = useState<string[]>(['care_coordinator'])
-  useEffect(() => setPhoneOk(false), [phone])
+  useResetOn([phone], () => setPhoneOk(false))
   const pr = protos.find((x) => x.id === proto)
-  const base = useMemo(() => new Date(cand.discharged_at ?? Date.now()), [cand])
+  const [now] = useState(Date.now)
+  const base = useMemo(() => new Date(cand.discharged_at ?? now), [cand, now])
   const save = useMutation({
     mutationFn: (draft: boolean) => post<{ id: string }>('/aftercare/enrolments', {
       encounter_id: cand.encounter_id, consent: consent ? { given_by: 'patient', method: consent, language: lang } : null, language: lang,
@@ -92,7 +93,7 @@ function Form({ cand, protos }: { cand: Cand; protos: Proto[] }) {
           <div className="grid grid-cols-3 gap-2">
             {(['bn', 'hi', 'en'] as const).map((l) => (
               <button key={l} type="button" onClick={() => setLang(l)}
-                className={clsx('cursor-pointer rounded-2xl border-2 py-3 text-[17px] font-bold transition', lang === l ? 'border-[#8B5CF6] bg-[#8B5CF6] text-white' : 'border-line hover:border-strong-line')}>{LANG[l]}</button>
+                className={clsx('cursor-pointer rounded-2xl border-2 py-3 text-[17px] font-bold transition', lang === l ? 'border-[#8B5CF6] bg-[#8B5CF6] text-white' : 'border-line hover:border-strong-line')}>{LANG_LABEL[l]}</button>
             ))}
           </div>
           <div className="mt-3 grid grid-cols-3 gap-2">
@@ -118,12 +119,11 @@ function Form({ cand, protos }: { cand: Cand; protos: Proto[] }) {
       <Panel title="Condition and call plan" color="aftercare" icon={CalendarCheck}>
         <div className="grid grid-cols-2 gap-2 md:grid-cols-3 2xl:grid-cols-4">
           {protos.map((x) => {
-            const Icon = conditionIcon(x.name)
             const on = proto === x.id
             return (
               <button key={x.id} type="button" onClick={() => setProto(x.id)}
                 className={clsx('flex cursor-pointer items-center gap-2.5 rounded-2xl border-2 p-3 text-left transition', on ? 'border-[#EC4899] bg-[#FDE7F3]' : 'border-line hover:border-strong-line')}>
-                <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl text-white" style={{ background: on ? PINK : '#F9A8D4' }}><Icon className="size-5" /></span>
+                <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl text-white" style={{ background: on ? PINK : '#F9A8D4' }}><ConditionIcon condition={x.name} className="size-5" /></span>
                 <span className="min-w-0"><span className="block text-[13.5px] font-semibold leading-5">{x.name}</span><span className="text-[12px] text-text3">{x.questions} questions · v{x.script_version}</span></span>
               </button>
             )
@@ -141,8 +141,8 @@ function Form({ cand, protos }: { cand: Cand; protos: Proto[] }) {
                     {i > 0 && <span className="h-1 w-8 rounded-full bg-[#F9A8D4]" />}
                     <div className="rounded-2xl bg-gradient-to-br from-[#EC4899] to-[#8B5CF6] px-4 py-3 text-white shadow-md">
                       <div className="text-[12px] opacity-85">Day {d}</div>
-                      <div className="font-heading text-[16px]">{when.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</div>
-                      <div className="text-[12px] opacity-85">{when.toLocaleTimeString('en-IN', { hour: 'numeric' })} · {LANG[lang]}</div>
+                      <div className="font-heading text-[16px]">{fmtDay(when)}</div>
+                      <div className="text-[12px] opacity-85">{when.toLocaleTimeString('en-IN', { hour: 'numeric' })} · {LANG_LABEL[lang]}</div>
                     </div>
                   </div>
                 )
@@ -162,14 +162,14 @@ function Form({ cand, protos }: { cand: Cand; protos: Proto[] }) {
         </div>
       </Panel>
 
-      <Card className="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 px-5 py-3.5 shadow-[0_12px_32px_-12px_rgba(14,22,51,.35)]">
+      <StickyBar>
         <div className="flex flex-1 flex-wrap gap-2 text-[13px]">
           <Need ok={!!consent} label="Consent" /><Need ok={phoneOk} label="Phone checked" /><Need ok={!!proto} label="Protocol" />
         </div>
         <Button variant="secondary" icon={Save} loading={save.isPending && save.variables === true} onClick={() => save.mutate(true)}>Save, finish later</Button>
         <Button icon={UserPlus} disabled={!can} loading={save.isPending && save.variables === false} onClick={() => save.mutate(false)} className="!bg-[#EC4899] hover:!bg-[#db2777]">Enrol and schedule calls</Button>
-      </Card>
-      {save.error && <div className="text-[13px] text-critical">{(save.error as Error).message}</div>}
+      </StickyBar>
+      {save.error && <div className="text-[13px] text-critical">{save.error.message}</div>}
     </div>
   )
 }

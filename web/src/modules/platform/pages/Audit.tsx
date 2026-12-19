@@ -27,12 +27,13 @@ export function Audit() {
   const [search, setSearch] = useState('')
   const [openId, setOpen] = useState<number | null>(null)
 
+  const [now] = useState(Date.now)
   const since = useMemo(() => {
     const days = WHEN[when]
     if (!days) return null
-    const d = when === 'today' ? new Date(new Date().setHours(0, 0, 0, 0)) : new Date(Date.now() - days * 864e5)
+    const d = when === 'today' ? new Date(new Date(now).setHours(0, 0, 0, 0)) : new Date(now - days * 864e5)
     return d.toISOString()
-  }, [when])
+  }, [when, now])
   const qs = new URLSearchParams()
   if (since) qs.set('since', since)
   if (who) qs.set('user_id', who)

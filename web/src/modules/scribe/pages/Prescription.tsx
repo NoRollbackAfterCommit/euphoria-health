@@ -6,7 +6,7 @@ import { ApprovalBar, Async, Avatar, BackLink, Button, Card, Input, Modal, Panel
 import { api, del, patch, post } from '../../../lib/api'
 import { useAuth } from '../../../lib/auth'
 import { fmtDate, fmtTime } from '../../../lib/format'
-import { Spoken, StepHeader, type Part, type Patient } from '../lib'
+import { Spoken, StepHeader, type Part, type Patient, FORM_HEX } from '../lib'
 
 type Form = { id: string; generic_name: string; form: string | null }
 type Item = { id: string; medicine_as_spoken: string; match_state: string; formulary: Form | null; strength: string | null; frequency: string | null
@@ -16,7 +16,6 @@ export type Rx = { id: string; status: string; patient: Patient; started_at: str
   follow_up_source: { said: string; parts: Part[]; label: string; unclear: boolean } | null; advice: string[]
   interactions: { between: string[]; severity: 'critical' | 'watch'; message: string }[]; counts: { matched: number; to_check: number } }
 
-const FORM_HEX: Record<string, string> = { tablet: '#14B8A6', syrup: '#EC4899', capsule: '#8B5CF6', gel: '#F59E0B', inhaler: '#0EA5E9', injection: '#F43F5E', sachet: '#22C55E', drops: '#6366F1' }
 
 export function Prescription() {
   const { id = '' } = useParams()

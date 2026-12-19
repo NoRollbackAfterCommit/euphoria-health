@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, ArrowUpRight, Bed, CheckCircle2, Clock, FileText, Inbox, ShieldCheck, User, UserCheck, Users, type LucideIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ApprovalBar, Async, Button, Card, DocumentPreview, EmptyState, Field, LocalAIBadge, Modal, PageTitle, SourceChip, StatusChip, Tabs, Textarea, clsx,
 } from '../../../components/ui'
+import { useResetOn } from '../../../lib/hooks'
 import { api, post } from '../../../lib/api'
 import { IfCan, useAuth } from '../../../lib/auth'
 import { ago, fmtDateTime } from '../../../lib/format'
@@ -71,7 +72,7 @@ function TaskDetail({ id, onDone }: { id: string; onDone: () => void }) {
   const [hl, setHl] = useState<number | undefined>()
   const [sendBack, setSendBack] = useState(false)
   const [reason, setReason] = useState('')
-  useEffect(() => setHl(q.data?.fields.find((f) => f.needs_check)?.line ?? undefined), [q.data])
+  useResetOn([q.data], () => setHl(q.data?.fields.find((f) => f.needs_check)?.line ?? undefined))
   const refresh = () => { qc.invalidateQueries({ queryKey: ['platform'] }); onDone() }
   const approve = useMutation({ mutationFn: () => post(`/platform/tasks/${id}/approve`, {}), onSuccess: refresh })
   const back = useMutation({ mutationFn: () => post(`/platform/tasks/${id}/send-back`, { reason }), onSuccess: () => { setSendBack(false); setReason(''); refresh() } })
@@ -144,11 +145,11 @@ function TaskDetail({ id, onDone }: { id: string; onDone: () => void }) {
                 onPrimary={() => approve.mutate()} onSendBack={() => setSendBack(true)} />
             </IfCan>
           ) : <EmptyState icon={Inbox} title="This task is closed" />}
-          {approve.error && <p className="text-critical text-[14px]">{(approve.error as Error).message}</p>}
+          {approve.error && <p className="text-critical text-[14px]">{approve.error.message}</p>}
 
           <Modal open={sendBack} onClose={() => setSendBack(false)} title="Send back"
             footer={<><Button variant="secondary" onClick={() => setSendBack(false)}>Cancel</Button><Button variant="danger" disabled={!reason.trim()} loading={back.isPending} onClick={() => back.mutate()}>Send back</Button></>}>
-            <Field label="Why?" error={back.error ? (back.error as Error).message : undefined}>
+            <Field label="Why?" error={back.error?.message}>
               <Textarea autoFocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Short reason" />
             </Field>
           </Modal>

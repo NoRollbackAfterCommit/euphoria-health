@@ -4,8 +4,7 @@ import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { Async, BackLink, Button, Card, Input, Modal, SourceChip, clsx } from '../../../components/ui'
 import { api, post } from '../../../lib/api'
-import { ClaimHeader, Flash, type Header } from '../lib'
-import { DocModal } from './ClaimFile'
+import { ClaimHeader, Flash, type Header, DocModal } from '../lib'
 
 type Line = { id: string; line_no: number; description: string; amount: string; covered: 'in_package' | 'outside_package' | 'unclear'; covered_word: string; note: string | null; source: string; document_id: string | null }
 type Bill_ = Header & { lines: Line[]; counts: Record<string, number>; totals: { bill: string; bill_lines: number; outside: string; outside_lines: number; package_rate: string; rule_version: number | null } }

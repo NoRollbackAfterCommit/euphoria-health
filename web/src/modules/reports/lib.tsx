@@ -4,12 +4,13 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { StatusChip, clsx, type Status } from '../../components/ui'
+import { StatusChip, type Status, MetaChip } from '../../components/ui'
+import type { Patient } from '../../lib/types'
 
 export const VIOLET = '#8B5CF6'
 export const PINK = '#EC4899'
 
-export type Patient = { id: string; name: string; age: number | null; sex: string | null; mrn?: string | null; language?: string | null }
+export type { Patient }
 export type ReportStatus = 'reading' | 'needs_check' | 'on_hold' | 'ready' | 'sent' | 'failed'
 export type Flag = 'normal' | 'low' | 'high' | 'critical_low' | 'critical_high' | 'unknown'
 
@@ -45,7 +46,7 @@ export const SOURCE_ICON: Record<string, LucideIcon> = { api: Server, watched_fo
 
 export function ReportStatusChip({ status }: { status: ReportStatus }) {
   const s = STATUS[status]
-  return <StatusChip status={s.status} icon={s.icon}>{s.label}</StatusChip>
+  return <MetaChip m={s} />
 }
 
 export function FlagChip({ flag, children }: { flag: Flag; children?: ReactNode }) {
@@ -57,28 +58,9 @@ export function FlagChip({ flag, children }: { flag: Flag; children?: ReactNode 
   return <StatusChip status={st} icon={icon}>{children ?? label}</StatusChip>
 }
 
-export const LANG_LABEL: Record<string, string> = { en: 'English', bn: 'বাংলা', hi: 'हिंदी' }
 export const LANG_NAME: Record<string, string> = { en: 'English', bn: 'Bengali', hi: 'Hindi' }
 
 export const who = (p: Patient) => `${p.age ?? ''}${p.sex ? `, ${p.sex[0].toUpperCase()}` : ''}`
-
-/** Horizontal range bar: green band = range on the report, dot = value. */
-export function RangeBar({ value, low, high, flag, className }: { value: number | null; low: number | null; high: number | null; flag: Flag; className?: string }) {
-  if (value == null) return null
-  const lo = low ?? (high != null ? 0 : value * 0.5)
-  const hi = high ?? lo * 2 + 1
-  const span = hi - lo || 1
-  const min = Math.min(lo - span * 0.5, value - span * 0.1)
-  const max = Math.max(hi + span * 0.5, value + span * 0.1)
-  const pct = (v: number) => ((v - min) / (max - min)) * 100
-  const col = flag === 'normal' ? '#22C55E' : flag.startsWith('critical') ? '#F43F5E' : '#F59E0B'
-  return (
-    <div className={clsx('relative h-2.5 w-full rounded-full bg-[#F1EAFF]', className)}>
-      <div className="absolute inset-y-0 rounded-full bg-[#BBF7D0]" style={{ left: `${pct(lo)}%`, width: `${pct(hi) - pct(lo)}%` }} />
-      <div className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow" style={{ left: `${pct(value)}%`, background: col }} />
-    </div>
-  )
-}
 
 /** A small coloured fact tile: icon square + label + value. */
 export function Fact({ icon: I, label, value, color = VIOLET }: { icon: LucideIcon; label: string; value: ReactNode; color?: string }) {

@@ -120,7 +120,7 @@ function EditModal({ c, onClose }: { c: Conn | null; onClose: () => void }) {
         <Field label="Direction"><Select value={direction} onChange={(e) => setDirection(e.target.value)}>{Object.entries(DIR).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select></Field>
         <div className="sm:col-span-2"><Field label="What moves"><Input value={carries} onChange={(e) => setCarries(e.target.value)} /></Field></div>
       </div>
-      {save.error && <p className="mt-3 text-critical text-[14px]">{(save.error as Error).message}</p>}
+      {save.error && <p className="mt-3 text-critical text-[14px]">{save.error.message}</p>}
     </Modal>
   )
 }

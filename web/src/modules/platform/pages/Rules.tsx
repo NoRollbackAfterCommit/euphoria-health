@@ -20,7 +20,7 @@ type TemplateD = {
 type PackD = { id: string; name: string; module: string; status: string; versions: { id: string; version_no: number; definition: Record<string, unknown>; change_note: string | null; created_at: string; approved_at: string | null; changed_by: string | null; approved_by: string | null }[]; approvals: Approval[] }
 type StatusF = 'all' | 'draft' | 'in_review' | 'approved'
 
-export const ruleStatus = (s: string) =>
+const ruleStatus = (s: string) =>
   s === 'approved' ? <StatusChip status="good">Approved</StatusChip> : s === 'in_review' ? <StatusChip status="watch">In review</StatusChip> : <StatusChip status="neutral">Draft</StatusChip>
 
 export function Rules() {
@@ -217,7 +217,7 @@ function NewDraft({ open, onClose }: { open: boolean; onClose: () => void }) {
         <Field label="Module"><Select value={module} onChange={(e) => setModule(e.target.value)}>{Object.entries(moduleName).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
         <Field label="Name"><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
         {kind === 'template' && <Field label="English wording"><Textarea value={body} onChange={(e) => setBody(e.target.value)} /></Field>}
-        {make.error && <p className="text-critical text-[14px]">{(make.error as Error).message}</p>}
+        {make.error && <p className="text-critical text-[14px]">{make.error.message}</p>}
       </div>
     </Modal>
   )

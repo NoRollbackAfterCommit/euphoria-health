@@ -1,5 +1,5 @@
 import { AlertTriangle, CheckCircle2, Eye, type LucideIcon } from 'lucide-react'
-import { StatusChip, type Status } from '../../components/ui'
+import { type Status, MetaChip } from '../../components/ui'
 
 export type WardState = 'review_required' | 'watch' | 'routine'
 export const wardStateMeta: Record<WardState, { label: string; status: Status; icon: LucideIcon; hex: string; tint: string }> = {
@@ -9,7 +9,7 @@ export const wardStateMeta: Record<WardState, { label: string; status: Status; i
 }
 export function WardStateChip({ state }: { state: string }) {
   const m = wardStateMeta[(state as WardState)] ?? wardStateMeta.routine
-  return <StatusChip status={m.status} icon={m.icon}>{m.label}</StatusChip>
+  return <MetaChip m={m} />
 }
 
 export const bedStateMeta: Record<string, { label: string; hex: string }> = {
@@ -31,5 +31,4 @@ export const deviceLabel: Record<string, string> = {
   central_line: 'Central line', urinary_catheter: 'Urinary catheter', ventilator: 'Ventilator', other: 'Other device',
 }
 
-export const shortDay = (s: string) => new Date(s).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
 export const waitLabel = (m?: number | null) => (m == null ? '—' : m < 60 ? `${m} min` : `${Math.round(m / 60)} h`)

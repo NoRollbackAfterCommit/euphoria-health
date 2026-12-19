@@ -4,8 +4,8 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Async, Button, Card, DarkPanel, IconBubble, Modal, ModuleHero, Panel, ProgressRing, QueueRow, SampleDataChip, StatusChip, clsx } from '../../../components/ui'
 import { api } from '../../../lib/api'
-import { fmtTime } from '../../../lib/format'
-import { bedStateMeta, shortDay, waitLabel, wardStateMeta, WardStateChip, type WardState } from '../lib'
+import { fmtTime, fmtDay } from '../../../lib/format'
+import { bedStateMeta, waitLabel, wardStateMeta, WardStateChip, type WardState } from '../lib'
 
 type Bed = { bed: string; state: string }
 type Ward = { id: string; code: string; name: string; beds: number; state: WardState; note: string | null; floor: number; positives_7d: number; occupied: number; beds_list: Bed[] }
@@ -54,7 +54,7 @@ function WardModal({ id, onClose }: { id: string | null; onClose: () => void }) 
           <div>
             <div className="mb-1.5 text-[13px] font-semibold text-text3">Last 14 days</div>
             <div className="flex gap-1">
-              {[...w.history].reverse().map((h: any) => <span key={h.as_of} title={`${shortDay(h.as_of)}: ${wardStateMeta[h.state as WardState].label}`} className="h-6 flex-1 rounded-md" style={{ background: wardStateMeta[h.state as WardState].hex }} />)}
+              {[...w.history].reverse().map((h: any) => <span key={h.as_of} title={`${fmtDay(h.as_of)}: ${wardStateMeta[h.state as WardState].label}`} className="h-6 flex-1 rounded-md" style={{ background: wardStateMeta[h.state as WardState].hex }} />)}
             </div>
           </div>
           <div className="space-y-2">
@@ -62,7 +62,7 @@ function WardModal({ id, onClose }: { id: string | null; onClose: () => void }) 
             {w.cultures.map((c: any) => (
               <div key={c.id} className="flex items-center gap-3 rounded-xl border border-line px-3 py-2">
                 <IconBubble icon={c.organism ? Bug : CheckCircle2} color={c.organism ? 'infection' : 'physio'} size="sm" />
-                <div className="min-w-0 flex-1"><div className="font-semibold truncate">{c.organism ?? 'No growth'}</div><div className="text-[12.5px] text-text3">{c.patient} · {c.sample_type} · {shortDay(c.collected_at)}</div></div>
+                <div className="min-w-0 flex-1"><div className="font-semibold truncate">{c.organism ?? 'No growth'}</div><div className="text-[12.5px] text-text3">{c.patient} · {c.sample_type} · {fmtDay(c.collected_at)}</div></div>
                 {c.resistance_pattern && <span className="max-w-[220px] truncate text-[12.5px] text-text2">{c.resistance_pattern}</span>}
               </div>
             ))}
@@ -117,8 +117,8 @@ export function WardMap() {
                 </div>
                 <div className="mt-4 grid grid-cols-3 gap-2 text-center">
                   <div className="rounded-xl bg-white/10 p-2"><div className="text-[11.5px] text-white/60">Beds</div><div className="font-semibold">{d.urgent.beds.join(', ')}</div></div>
-                  <div className="rounded-xl bg-white/10 p-2"><div className="text-[11.5px] text-white/60">First</div><div className="font-semibold">{shortDay(d.urgent.first_isolate_at)}</div></div>
-                  <div className="rounded-xl bg-white/10 p-2"><div className="text-[11.5px] text-white/60">Latest</div><div className="font-semibold">{shortDay(d.urgent.last_isolate_at)}</div></div>
+                  <div className="rounded-xl bg-white/10 p-2"><div className="text-[11.5px] text-white/60">First</div><div className="font-semibold">{fmtDay(d.urgent.first_isolate_at)}</div></div>
+                  <div className="rounded-xl bg-white/10 p-2"><div className="text-[11.5px] text-white/60">Latest</div><div className="font-semibold">{fmtDay(d.urgent.last_isolate_at)}</div></div>
                 </div>
                 <Button className="mt-4 w-full bg-[#F43F5E] hover:bg-[#e11d48] shadow-none" icon={ArrowRight} onClick={() => nav(`/infection/cluster/${d.urgent!.id}`)}>Review cluster</Button>
               </DarkPanel>

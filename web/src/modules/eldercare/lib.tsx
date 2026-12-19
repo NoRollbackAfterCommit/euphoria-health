@@ -4,7 +4,8 @@ import {
   SlidersHorizontal, Users, Wifi, WifiOff, Wrench, XCircle, type LucideIcon,
 } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
-import { Avatar, BackLink, Button, Card, StatusChip, clsx, type Status } from '../../components/ui'
+import { api } from '../../lib/api'
+import { Avatar, BackLink, Button, Card, clsx, type Status, MetaChip } from '../../components/ui'
 
 export type HomeState = 'alert' | 'check_in' | 'offline' | 'paused' | 'learning' | 'all_well' | 'installing'
 export const homeStateMeta: Record<HomeState, { label: string; status: Status; icon: LucideIcon; hex: string; tint: string }> = {
@@ -19,10 +20,10 @@ export const homeStateMeta: Record<HomeState, { label: string; status: Status; i
 export const stateMeta = (s: string) => homeStateMeta[s as HomeState] ?? homeStateMeta.all_well
 export function HomeStateChip({ state }: { state: string }) {
   const m = stateMeta(state)
-  return <StatusChip status={m.status} icon={m.icon}>{m.label}</StatusChip>
+  return <MetaChip m={m} />
 }
 
-export const roomMeta: Record<string, { icon: LucideIcon; hex: string; tint: string }> = {
+const roomMeta: Record<string, { icon: LucideIcon; hex: string; tint: string }> = {
   bedroom: { icon: BedDouble, hex: '#8B5CF6', tint: '#F3EEFF' },
   bathroom: { icon: Bath, hex: '#0EA5E9', tint: '#E6F6FE' },
   kitchen: { icon: CookingPot, hex: '#F59E0B', tint: '#FFF6E3' },
@@ -31,7 +32,7 @@ export const roomMeta: Record<string, { icon: LucideIcon; hex: string; tint: str
 }
 export const room = (k: string) => roomMeta[k] ?? { icon: House, hex: '#64748B', tint: '#EEF1F6' }
 
-export const sensorMeta: Record<string, { label: string; icon: LucideIcon }> = {
+const sensorMeta: Record<string, { label: string; icon: LucideIcon }> = {
   motion: { label: 'Motion', icon: Activity },
   door: { label: 'Door', icon: DoorClosed },
   speaker: { label: 'Speaker', icon: Speaker },
@@ -40,14 +41,14 @@ export const sensorMeta: Record<string, { label: string; icon: LucideIcon }> = {
 }
 export const sensor = (k: string) => sensorMeta[k] ?? { label: k, icon: Activity }
 
-export const sensorStatusMeta: Record<string, { label: string; status: Status; icon: LucideIcon; hex: string }> = {
+const sensorStatusMeta: Record<string, { label: string; status: Status; icon: LucideIcon; hex: string }> = {
   ok: { label: 'Working', status: 'good', icon: Wifi, hex: '#22C55E' },
   low_battery: { label: 'Low battery', status: 'watch', icon: BatteryLow, hex: '#F59E0B' },
   offline: { label: 'Offline', status: 'critical', icon: WifiOff, hex: '#F43F5E' },
 }
 export const sensorStatus = (s: string) => sensorStatusMeta[s] ?? sensorStatusMeta.ok
 
-export const kindMeta: Record<string, { label: string; icon: LucideIcon; hex: string }> = {
+const kindMeta: Record<string, { label: string; icon: LucideIcon; hex: string }> = {
   possible_fall: { label: 'Possible fall', icon: AlertOctagon, hex: '#F43F5E' },
   inactivity: { label: 'No movement', icon: Activity, hex: '#F59E0B' },
   missed_routine: { label: 'Missed routine', icon: CalendarRange, hex: '#F59E0B' },
@@ -79,10 +80,25 @@ export const responseMeta: Record<string, { label: string; status: Status }> = {
 
 export const reachIcon: Record<string, LucideIcon> = { app: Smartphone, call: Phone, sms: MessageSquare }
 
+/** One home as `/eldercare/homes` lists it. */
+export type Home = {
+  id: string; status: string; state: HomeState; resident: string; age: number | null; sex: string | null; phone: string | null
+  address_line: string; city: string | null; installed_at: string | null; baseline_ready_at: string | null; patient_id: string
+  open_alert: { id: string; kind: string; raised_at: string } | null; open_alerts: number
+  last_activity: { at: string; room: string | null } | null; sensors: { total: number; low: number; offline: number }
+  pause: { ends_at: string | null; paused_by: string } | null; learning_day: number | null
+}
+
+/** Query for the homes list (shared by the homes board and the install picker). */
+export const homesQuery = {
+  queryKey: ['eldercare', 'homes'],
+  queryFn: () => api<{ items: Home[]; counts: Record<HomeState, number>; notice: string }>('/eldercare/homes'),
+}
+
 export const hhmm = (t?: string | null) => (t ? t.slice(0, 5) : '[TIME]')
 
 /** Header shown on every page about one home, with the per-home sub navigation. */
-export function HomeHeader({ home, back = { to: '/eldercare', label: 'homes' }, actions }: { home: any; back?: { to: string; label: string }; actions?: React.ReactNode }) {
+export function HomeHeader({ home, back = { to: '/eldercare', label: 'homes' }, actions }: { home: Pick<Home, 'id' | 'state' | 'resident' | 'age' | 'address_line' | 'phone'>; back?: { to: string; label: string }; actions?: React.ReactNode }) {
   const m = stateMeta(home.state)
   const links = [
     { to: `/eldercare/homes/${home.id}`, label: 'Today', icon: House, end: true },

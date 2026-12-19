@@ -2,16 +2,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Camera, CheckCircle2, Eye, FileCheck2, FileX2, ListChecks, ScanEye, Send, Upload, UserRound } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Async, BackLink, Button, Card, DocumentPreview, Loading, Modal, ProgressBar, SourceChip, clsx } from '../../../components/ui'
+import { Async, BackLink, Button, Card, ProgressBar, clsx } from '../../../components/ui'
 import { api, post } from '../../../lib/api'
-import { ago, fmtDateTime } from '../../../lib/format'
-import { ClaimHeader, Flash, WhoChip, type Header } from '../lib'
+import { ago } from '../../../lib/format'
+import { ClaimHeader, DocModal, Flash, WhoChip, type Header } from '../lib'
 
 type Doc = { id: string; doc_type: string; label: string; who: string; when: string; state: 'missing' | 'unreadable' | 'present'; document_id: string | null
   pages: number | null; added_by: string | null; added_at: string | null; note: string | null; with_ward: boolean }
 type File_ = Header & { documents: Doc[]; counts: Record<string, number>; with_ward: number }
-type DocView = { id: string; label: string; quality: string; pages: number; source: string; uploaded_by: string | null; received_at: string
-  fields: { field_key: string; label: string; value_text: string; page_no: number; line: number | null; needs_check: boolean }[] }
 
 const STATE = {
   missing: { label: 'Missing', icon: FileX2, color: '#F43F5E', bg: 'bg-[#FFF1F3]' },
@@ -115,33 +113,3 @@ function Tile({ icon: Icon, color, value, label, bar, onClick, active }: { icon:
   )
 }
 
-export function DocModal({ id, onClose, highlightKey }: { id: string | null; onClose: () => void; highlightKey?: string }) {
-  const q = useQuery({ queryKey: ['claims', 'doc', id], enabled: !!id, queryFn: () => api<DocView>(`/claims/documents/${id}`) })
-  const [sel, setSel] = useState<string | undefined>(highlightKey)
-  const f = q.data?.fields.find((x) => x.field_key === sel)
-  return (
-    <Modal open={!!id} onClose={onClose} wide title={q.data?.label ?? 'Document'}>
-      {q.isLoading || !q.data ? <Loading /> : (
-        <div className="grid gap-4 md:grid-cols-[1.2fr_1fr]">
-          <div className={clsx(q.data.quality !== 'ok' && 'blur-[1.5px]')}><DocumentPreview title={`${q.data.label} · p. ${f?.page_no ?? 1} of ${q.data.pages}`} highlight={f?.line ?? undefined} color="#F59E0B" /></div>
-          <div className="space-y-2">
-            <div className="flex flex-wrap gap-2 text-[12.5px]">
-              <span className={clsx('rounded-full px-2.5 py-1 font-semibold', q.data.quality === 'ok' ? 'bg-good-bg text-[#0c7a4d]' : 'bg-critical-bg text-critical')}>{q.data.quality === 'ok' ? 'Clear photo' : 'Hard to read'}</span>
-              <span className="rounded-full bg-mist px-2.5 py-1">{q.data.pages} pages</span>
-              <span className="rounded-full bg-mist px-2.5 py-1">{q.data.uploaded_by ?? q.data.source} · {fmtDateTime(q.data.received_at)}</span>
-            </div>
-            <div className="text-[12px] font-semibold uppercase tracking-wide text-text3">Values read</div>
-            {q.data.fields.length === 0 && <div className="text-[13px] text-text3">No values read from this document.</div>}
-            {q.data.fields.map((x) => (
-              <button key={x.field_key + x.page_no} onClick={() => setSel(x.field_key)}
-                className={clsx('flex w-full items-center gap-2 rounded-xl border px-3 py-2 text-left', sel === x.field_key ? 'border-[#F59E0B] bg-[#FFFBEB]' : 'border-line')}>
-                <span className="flex-1 text-[13px] text-text2">{x.label}</span><b className="text-[14px]">{x.value_text}</b>
-                <SourceChip>p. {x.page_no}</SourceChip>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-    </Modal>
-  )
-}

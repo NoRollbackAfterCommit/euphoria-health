@@ -1,14 +1,8 @@
-import {
-  Bug, Cpu, FlaskConical, HeartHandshake, House, LayoutGrid, Mic, PersonStanding, ReceiptIndianRupee, type LucideIcon,
-} from 'lucide-react'
 import { StatusChip, type Status } from '../../components/ui'
+import { moduleByKey } from '../registry'
 import { moduleTheme } from '../theme'
 import type { ModuleKey } from '../types'
 
-export const moduleIcon: Record<ModuleKey, LucideIcon> = {
-  platform: LayoutGrid, reports: FlaskConical, claims: ReceiptIndianRupee, aftercare: HeartHandshake,
-  scribe: Mic, infection: Bug, physio: PersonStanding, eldercare: House,
-}
 export const moduleName: Record<ModuleKey, string> = {
   platform: 'Platform', reports: 'Lab Reports', claims: 'Claims', aftercare: 'Aftercare', scribe: 'Scribe',
   infection: 'Infection Watch', physio: 'Physio', eldercare: 'Elder Care',
@@ -31,13 +25,11 @@ export type Engine = {
   avg_seconds?: number | null; recent?: { hour: string; n: number }[]
 }
 
-export const engineIcon = (_key: string) => Cpu
-
 /** A coloured, square module icon. */
 export function ModuleIcon({ module, size = 40, solid = true }: { module: string; size?: number; solid?: boolean }) {
   const k = asModule(module)
   const t = moduleTheme[k]
-  const I = moduleIcon[k]
+  const I = moduleByKey[k].icon
   return (
     <span className="inline-flex shrink-0 items-center justify-center rounded-xl" title={moduleName[k]}
       style={{ width: size, height: size, background: solid ? `linear-gradient(135deg, ${t.hex}, ${t.hex2})` : t.tint, color: solid ? '#fff' : t.hex }}>
@@ -83,5 +75,3 @@ export function Segment<T extends string>({ value, onChange, items }: { value: T
     </div>
   )
 }
-
-export const roleLabel = (k: string) => k.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())

@@ -1,16 +1,18 @@
 import { Bug, FileText, Grid3x3, List, Map, Pill, PlugZap, SlidersHorizontal, Syringe, TrendingUp } from 'lucide-react'
+import { lazyPage } from '../../lib/lazy'
 import type { ModuleDef } from '../types'
-import { Antibiogram } from './pages/Antibiogram'
-import { AntibioticUse } from './pages/AntibioticUse'
-import { ClusterReview } from './pages/ClusterReview'
-import { CommitteeReport } from './pages/CommitteeReport'
-import { Connections } from './pages/Connections'
-import { Devices } from './pages/Devices'
-import { LineList } from './pages/LineList'
-import { Thresholds } from './pages/Thresholds'
-import { Trends } from './pages/Trends'
-import { WardMap } from './pages/WardMap'
 
+
+const Antibiogram = lazyPage(() => import('./pages/Antibiogram'), 'Antibiogram')
+const AntibioticUse = lazyPage(() => import('./pages/AntibioticUse'), 'AntibioticUse')
+const ClusterReview = lazyPage(() => import('./pages/ClusterReview'), 'ClusterReview')
+const CommitteeReport = lazyPage(() => import('./pages/CommitteeReport'), 'CommitteeReport')
+const Connections = lazyPage(() => import('./pages/Connections'), 'Connections')
+const Devices = lazyPage(() => import('./pages/Devices'), 'Devices')
+const LineList = lazyPage(() => import('./pages/LineList'), 'LineList')
+const Thresholds = lazyPage(() => import('./pages/Thresholds'), 'Thresholds')
+const Trends = lazyPage(() => import('./pages/Trends'), 'Trends')
+const WardMap = lazyPage(() => import('./pages/WardMap'), 'WardMap')
 
 export const module: ModuleDef = {
   key: 'infection',

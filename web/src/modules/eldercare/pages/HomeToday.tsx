@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Activity, ArrowRight, BedDouble, Clock, Footprints, LayoutGrid, Pill, Router, Siren, Sun } from 'lucide-react'
+import { Activity, ArrowRight, BedDouble, Clock, Footprints, LayoutGrid, Pill, Router, Siren, Sun, type LucideIcon } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Async, Button, Card, Panel, StatusChip, clsx } from '../../../components/ui'
 import { api } from '../../../lib/api'
@@ -27,7 +27,7 @@ export function HomeToday() {
           <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
             <div className="min-w-0 space-y-5">
             <Panel title="The home right now" icon={LayoutGrid} color="eldercare" action={<span className="text-[13px] text-text3">No cameras. Sensors only.</span>}>
-              <FloorPlan rooms={d.rooms} lastRoom={d.last_activity?.room} />
+              <FloorPlan rooms={d.rooms} lastRoom={d.last_activity?.room} now={q.dataUpdatedAt} />
               <div className="mt-4 flex flex-wrap gap-4 text-[13px] text-text2">
                 {[['#22C55E', 'Working'], ['#F59E0B', 'Low battery'], ['#F43F5E', 'Offline']].map(([c, l]) => <span key={l} className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: c }} />{l}</span>)}
                 <span className="inline-flex items-center gap-1.5"><Footprints className="size-3.5 text-eldercare-700" />Last movement</span>
@@ -80,7 +80,7 @@ export function HomeToday() {
   )
 }
 
-function Mini({ icon: Icon, value, label, hex }: { icon: any; value: string; label: string; hex: string }) {
+function Mini({ icon: Icon, value, label, hex }: { icon: LucideIcon; value: string; label: string; hex: string }) {
   return (
     <div className="rounded-xl p-2.5" style={{ background: `${hex}14` }}>
       <Icon className="mx-auto size-5" style={{ color: hex }} />
@@ -90,7 +90,7 @@ function Mini({ icon: Icon, value, label, hex }: { icon: any; value: string; lab
   )
 }
 
-export function FloorPlan({ rooms, lastRoom }: { rooms: any[]; lastRoom?: string }) {
+function FloorPlan({ rooms, lastRoom, now }: { rooms: any[]; lastRoom?: string; now: number }) {
   const used = new Set<string>()
   const placed = rooms.map((r) => {
     const a = AREAS[r.kind]
@@ -102,7 +102,7 @@ export function FloorPlan({ rooms, lastRoom }: { rooms: any[]; lastRoom?: string
       <div className="grid gap-2" style={{ gridTemplateAreas: '"bed bath kit" "liv liv ent"', gridTemplateColumns: '1.2fr 0.9fr 1fr', gridAutoRows: 'minmax(150px, auto)' }}>
         {placed.map((r) => {
           const m = room(r.kind)
-          const recent = r.last_activity && Date.now() - new Date(r.last_activity).getTime() < 30 * 60000
+          const recent = r.last_activity && now - new Date(r.last_activity).getTime() < 30 * 60000
           const here = r.name === lastRoom
           return (
             <div key={r.id} className={clsx('relative rounded-xl border-2 p-3', here ? 'border-eldercare-500' : 'border-transparent')} style={{ gridArea: r.area, background: m.tint }}>
@@ -137,7 +137,7 @@ export function FloorPlan({ rooms, lastRoom }: { rooms: any[]; lastRoom?: string
   )
 }
 
-export function DayTimeline({ rows, nowHour }: { rows: any[]; nowHour: number }) {
+function DayTimeline({ rows, nowHour }: { rows: any[]; nowHour: number }) {
   const max = Math.max(1, ...rows.flatMap((r) => r.hours))
   return (
     <div className="overflow-x-auto">

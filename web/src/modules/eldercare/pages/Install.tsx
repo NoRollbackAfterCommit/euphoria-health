@@ -1,19 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, CheckCircle2, FileCheck2, House, Link2, Radar, Users, Wrench, X } from 'lucide-react'
+import { Check, CheckCircle2, FileCheck2, House, Link2, Radar, Users, Wrench, X, type LucideIcon } from 'lucide-react'
 import { Navigate, useParams } from 'react-router-dom'
 import { Async, BackLink, Button, Card, EmptyState, PageTitle, Panel, SampleDataChip, StatusChip, Steps, clsx } from '../../../components/ui'
 import { api, post } from '../../../lib/api'
 import { fmtDateTime } from '../../../lib/format'
-import { room, sensor } from '../lib'
+import { room, sensor, homesQuery } from '../lib'
 
-const STEP_ICON: Record<string, any> = { rooms: House, pair_sensors: Link2, test_sensors: Radar, consent: FileCheck2, contacts: Users }
+const STEP_ICON: Record<string, LucideIcon> = { rooms: House, pair_sensors: Link2, test_sensors: Radar, consent: FileCheck2, contacts: Users }
 
 /** Tab entry: go to the home being installed now. */
 export function InstallPicker() {
-  const q = useQuery({ queryKey: ['eldercare', 'homes'], queryFn: () => api<any>('/eldercare/homes') })
+  const q = useQuery(homesQuery)
   return (
     <Async q={q}>{(d) => {
-      const h = d.items.find((x: any) => x.state === 'installing')
+      const h = d.items.find((x) => x.state === 'installing')
       return h ? <Navigate to={`/eldercare/homes/${h.id}/install`} replace /> : (
         <Card><EmptyState icon={Wrench} color="eldercare" title="No home being installed" hint="New homes appear here when a visit is booked." /></Card>
       )

@@ -1,15 +1,17 @@
 import { BarChart3, CalendarClock, FileCheck2, LayoutTemplate, Mic, Pill, Settings2 } from 'lucide-react'
+import { lazyPage } from '../../lib/lazy'
 import type { ModuleDef } from '../types'
-import { CheckNote } from './pages/CheckNote'
-import { Formulary } from './pages/Formulary'
-import { Live } from './pages/Live'
-import { Prescription } from './pages/Prescription'
-import { Quality } from './pages/Quality'
-import { Settings } from './pages/Settings'
-import { Sign } from './pages/Sign'
-import { Signed } from './pages/Signed'
-import { Templates } from './pages/Templates'
-import { Today } from './pages/Today'
+
+const CheckNote = lazyPage(() => import('./pages/CheckNote'), 'CheckNote')
+const Formulary = lazyPage(() => import('./pages/Formulary'), 'Formulary')
+const Live = lazyPage(() => import('./pages/Live'), 'Live')
+const Prescription = lazyPage(() => import('./pages/Prescription'), 'Prescription')
+const Quality = lazyPage(() => import('./pages/Quality'), 'Quality')
+const Settings = lazyPage(() => import('./pages/Settings'), 'Settings')
+const Sign = lazyPage(() => import('./pages/Sign'), 'Sign')
+const Signed = lazyPage(() => import('./pages/Signed'), 'Signed')
+const Templates = lazyPage(() => import('./pages/Templates'), 'Templates')
+const Today = lazyPage(() => import('./pages/Today'), 'Today')
 
 export const module: ModuleDef = {
   key: 'scribe',

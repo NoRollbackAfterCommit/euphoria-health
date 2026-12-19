@@ -62,5 +62,3 @@ export const dayStateMeta: Record<string, { label: string; hex: string; text?: s
 }
 
 export const painColor = (p?: number | null) => (p == null ? '#C9D1E3' : p >= 7 ? '#F43F5E' : p >= 4 ? '#F59E0B' : '#22C55E')
-export const dayShort = (s: string) => new Date(s).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
-export const sideLabel: Record<string, string> = { left: 'Left', right: 'Right', both: 'Both' }

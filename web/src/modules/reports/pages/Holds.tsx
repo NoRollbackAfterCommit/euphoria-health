@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, CheckCircle2, Clock, FlaskConical, History, MessageSquareText, Phone, PhoneCall, Repeat, ShieldCheck, Stethoscope, Volume2 } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { BandTrend } from '../BandTrend'
+import { BandTrend } from '../../../components/charts'
 import {
   ApprovalBar, Async, Avatar, Button, Card, EmptyState, Field, Modal, PageTitle, SourceChip, StatusChip, Tabs, Textarea, clsx,
 } from '../../../components/ui'

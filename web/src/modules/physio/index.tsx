@@ -1,14 +1,16 @@
 import { BarChart3, BookOpen, ListTodo, PersonStanding, Settings2, Users } from 'lucide-react'
+import { lazyPage } from '../../lib/lazy'
 import type { ModuleDef } from '../types'
-import { ExerciseSetup } from './pages/ExerciseSetup'
-import { Library } from './pages/Library'
-import { PatientProgress } from './pages/PatientProgress'
-import { Patients } from './pages/Patients'
-import { Prescribe } from './pages/Prescribe'
-import { Results } from './pages/Results'
-import { SessionDetail } from './pages/SessionDetail'
-import { Settings } from './pages/Settings'
-import { Tasks } from './pages/Tasks'
+
+const ExerciseSetup = lazyPage(() => import('./pages/ExerciseSetup'), 'ExerciseSetup')
+const Library = lazyPage(() => import('./pages/Library'), 'Library')
+const PatientProgress = lazyPage(() => import('./pages/PatientProgress'), 'PatientProgress')
+const Patients = lazyPage(() => import('./pages/Patients'), 'Patients')
+const Prescribe = lazyPage(() => import('./pages/Prescribe'), 'Prescribe')
+const Results = lazyPage(() => import('./pages/Results'), 'Results')
+const SessionDetail = lazyPage(() => import('./pages/SessionDetail'), 'SessionDetail')
+const Settings = lazyPage(() => import('./pages/Settings'), 'Settings')
+const Tasks = lazyPage(() => import('./pages/Tasks'), 'Tasks')
 
 export const module: ModuleDef = {
   key: 'physio',

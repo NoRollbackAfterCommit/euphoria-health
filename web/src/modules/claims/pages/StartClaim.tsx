@@ -129,7 +129,7 @@ export function StartClaim() {
             <div className="p-4">
               {!pkg && <EmptyState icon={FileCheck2} color="claims" title="No package yet" hint="Pick a package to see what the payer needs." />}
               {preview.isLoading && <Loading />}
-              {preview.error && <Flash tone="bad" msg={(preview.error as Error).message} />}
+              {preview.error && <Flash tone="bad" msg={preview.error.message} />}
               {Object.entries(byWho).map(([who, items]) => (
                 <div key={who} className="mb-3">
                   <div className="mb-1.5 flex items-center gap-2"><WhoChip who={who} /><span className="text-[12px] text-text3">{items.length}</span></div>
@@ -145,7 +145,7 @@ export function StartClaim() {
               <div className="mb-3 grid grid-cols-3 gap-2 text-center text-[12px]">
                 <Sum icon={UserRound} label={pt.name} /><Sum icon={CreditCard} label={sch.name} /><Sum icon={CalendarDays} label={dis ? fmtDate(dis) : 'No date'} />
               </div>
-              {create.error && <div className="mb-2"><Flash tone="bad" msg={(create.error as Error).message} /></div>}
+              {create.error && <div className="mb-2"><Flash tone="bad" msg={create.error.message} /></div>}
               <Button className="w-full" icon={Sparkles} loading={create.isPending} disabled={!preview.data} onClick={() => create.mutate()}>Start the claim file</Button>
               <p className="mt-2 text-center text-[12px] text-text3">Ward documents become nurse tasks automatically</p>
             </Card>

@@ -136,6 +136,10 @@ export function StatusChip({ status, children, icon }: { status: Status; childre
 }
 
 /** Where an AI-read value came from, e.g. "Discharge summary, p. 3". */
+/** Status chip straight from a module's state map entry (label + status, optional icon). */
+export type StatusMeta = { label: string; status: Status; icon?: LucideIcon }
+export const MetaChip = ({ m }: { m: StatusMeta }) => <StatusChip status={m.status} icon={m.icon}>{m.label}</StatusChip>
+
 export function SourceChip({ children, onClick }: { children: ReactNode; onClick?: () => void }) {
   return (
     <button type="button" onClick={onClick} className="inline-flex h-6 items-center gap-1 rounded-md bg-cobalt-tint px-2 text-[12.5px] font-semibold text-cobalt-text hover:bg-[#dbe1ff] cursor-pointer">
@@ -303,6 +307,11 @@ export function BackLink({ to, label }: { to: string; label: string }) {
   )
 }
 
+/** Action bar that sticks to the bottom of a long review or form page. */
+export function StickyBar({ children }: { children: ReactNode }) {
+  return <Card className="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 px-5 py-3.5 shadow-[0_12px_32px_-12px_rgba(14,22,51,.35)]">{children}</Card>
+}
+
 /** "A person decides": every review screen ends with this bar. */
 export function ApprovalBar({ who, role, primary, onPrimary, onSendBack, loading, done, primaryIcon = ShieldCheck }: {
   who: string; role: string; primary: string; onPrimary: () => void; onSendBack?: () => void; loading?: boolean
@@ -317,12 +326,12 @@ export function ApprovalBar({ who, role, primary, onPrimary, onSendBack, loading
     )
   }
   return (
-    <Card className="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 px-5 py-3.5 shadow-[0_12px_32px_-12px_rgba(14,22,51,.35)]">
+    <StickyBar>
       <Avatar name={who} size={34} />
       <div className="flex-1 text-[14px]">You are approving as <b>{who}</b>, <span className="text-text2">{role}</span></div>
       {onSendBack && <Button variant="secondary" onClick={onSendBack}>Send back</Button>}
       <Button icon={primaryIcon} onClick={onPrimary} loading={loading}>{primary}</Button>
-    </Card>
+    </StickyBar>
   )
 }
 

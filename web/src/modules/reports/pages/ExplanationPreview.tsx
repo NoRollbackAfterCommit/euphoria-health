@@ -3,11 +3,12 @@ import { BookOpenCheck, CheckCheck, FileText, Languages, Pause, Play, Send, Shie
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ApprovalBar, Async, Avatar, Button, Card, EmptyState, Field, LocalAIBadge, Modal, PageTitle, SourceChip, Tabs, Textarea } from '../../../components/ui'
+import { useResetOn } from '../../../lib/hooks'
 import { api, post } from '../../../lib/api'
 import { IfCan, useAuth } from '../../../lib/auth'
-import { fmtDateTime, fmtTime } from '../../../lib/format'
+import { fmtDateTime, fmtTime, LANG_LABEL, mmss } from '../../../lib/format'
 import { chartPalette } from '../../theme'
-import { LANG_LABEL, ReportStatusChip, who, type Patient, type ReportStatus } from '../lib'
+import { ReportStatusChip, who, type Patient, type ReportStatus } from '../lib'
 
 type Exp = {
   report: { id: string; panel: string; status: ReportStatus; patient: Patient; checked_by: string | null; checked_at: string | null; page_count: number; tests: number; outside: number }
@@ -25,7 +26,7 @@ export function ExplanationPreview() {
   const [back, setBack] = useState(false)
   const [reason, setReason] = useState('')
   const q = useQuery({ queryKey: ['reports', 'explanation', id, lang], queryFn: () => api<Exp>(`/reports/${id}/explanation?lang=${lang}`) })
-  useEffect(() => { if (q.data && !q.data.languages.includes(lang)) setLang(q.data.languages[0]) }, [q.data, lang])
+  useResetOn([q.data, lang], () => { if (q.data && !q.data.languages.includes(lang)) setLang(q.data.languages[0]) })
   const refresh = () => qc.invalidateQueries({ queryKey: ['reports'] })
   const approve = useMutation({ mutationFn: () => post(`/reports/${id}/explanation/approve`, {}), onSuccess: () => { refresh() } })
   const sendBack = useMutation({ mutationFn: () => post(`/reports/${id}/explanation/send-back`, { reason }), onSuccess: () => { refresh(); nav('/reports') } })
@@ -101,7 +102,6 @@ function Phone({ d }: { d: Exp }) {
     const h = setInterval(() => setT((x) => (x + 1 >= total ? (setPlaying(false), 0) : x + 1)), 1000)
     return () => clearInterval(h)
   }, [playing, total])
-  const mm = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
   return (
     <div className="mx-auto w-full max-w-[420px] rounded-[34px] bg-midnight p-3 shadow-2xl">
       <div className="overflow-hidden rounded-[26px] bg-[#ECE5DD]">
@@ -124,7 +124,7 @@ function Phone({ d }: { d: Exp }) {
                 <span key={i} className="w-[3px] rounded-full" style={{ height: 6 + ((i * 37) % 18), background: i / 34 <= t / total ? '#8B5CF6' : '#D6CCF5' }} />
               ))}
             </div>
-            <span className="text-[12px] text-text3">{mm(playing ? t : total)}</span>
+            <span className="text-[12px] text-text3">{mmss(playing ? t : total)}</span>
           </div>
           {d.parts.map((p) => (
             <div key={p.position} className="relative rounded-2xl bg-[#DCF8C6] px-3 py-2 pr-8 text-[14.5px] leading-6 shadow-sm">

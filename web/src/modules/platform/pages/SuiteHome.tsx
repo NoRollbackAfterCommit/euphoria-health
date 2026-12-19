@@ -6,9 +6,10 @@ import { Async, Button, DarkPanel, EmptyState, ModuleHero, Panel, ProgressRing, 
 import { Donut } from '../../../components/charts'
 import { api } from '../../../lib/api'
 import { useAuth } from '../../../lib/auth'
+import { moduleByKey } from '../../registry'
 import { moduleTheme } from '../../theme'
 import type { ModuleKey } from '../../types'
-import { EngineChip, ModuleIcon, WaitChip, moduleBase, moduleIcon, where, type Counts, type Engine, type Task } from '../lib'
+import { EngineChip, ModuleIcon, WaitChip, moduleBase, where, type Counts, type Engine, type Task } from '../lib'
 
 type Home = {
   greeting: string; first_name: string; organisation: { name: string; city: string }
@@ -79,7 +80,7 @@ function HomeBody({ h }: { h: Home }) {
 
 function ModuleCard({ m, delay }: { m: Home['modules'][number]; delay: number }) {
   const t = moduleTheme[m.key]
-  const I = moduleIcon[m.key]
+  const I = moduleByKey[m.key].icon
   return (
     <Link to={moduleBase(m.key)} style={{ animationDelay: `${delay}ms` }}
       className={`group relative overflow-hidden rounded-[18px] bg-gradient-to-br ${t.gradient} p-4 text-white animate-rise transition hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-14px_rgba(14,22,51,.5)]`}>

@@ -3,10 +3,10 @@ import { CalendarDays, Check, CheckCircle2, ClipboardCheck, Dna, Send, ShieldChe
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { BarsChart } from '../../../components/charts'
-import { Async, Avatar, BackLink, Button, Card, IconBubble, Modal, Panel, ProgressBar, SampleDataChip, SourceChip, StatusChip, Textarea, clsx } from '../../../components/ui'
+import { Async, Avatar, BackLink, Button, Card, StickyBar, IconBubble, Modal, Panel, ProgressBar, SampleDataChip, SourceChip, StatusChip, Textarea, clsx } from '../../../components/ui'
 import { api, post } from '../../../lib/api'
-import { fmtDateTime } from '../../../lib/format'
-import { shortDay, waitLabel } from '../lib'
+import { fmtDateTime, fmtDay } from '../../../lib/format'
+import { waitLabel } from '../lib'
 
 type Reason = { key: string; label: string }
 
@@ -64,10 +64,10 @@ export function ClusterReview() {
                     <Avatar name={p.name} />
                     <div className="min-w-0 flex-1">
                       <div className="font-semibold">{p.name}{p.age ? `, ${p.age}` : ''}</div>
-                      <div className="text-[12.5px] text-text3">Admitted {shortDay(p.admitted_at)}</div>
+                      <div className="text-[12.5px] text-text3">Admitted {fmtDay(p.admitted_at)}</div>
                     </div>
                     <span className="rounded-xl bg-mist px-2.5 py-1 text-center text-[12px]"><b className="block text-[15px]">{p.bed}</b>Bed</span>
-                    <span className="rounded-xl bg-infection-100 px-2.5 py-1 text-center text-[12px] text-infection-700"><b className="block text-[15px]">{p.sample}</b>{shortDay(p.collected_at)}</span>
+                    <span className="rounded-xl bg-infection-100 px-2.5 py-1 text-center text-[12px] text-infection-700"><b className="block text-[15px]">{p.sample}</b>{fmtDay(p.collected_at)}</span>
                     <span className="rounded-xl bg-claims-100 px-2.5 py-1 text-center text-[12px] text-claims-700"><b className="block text-[15px]">Day {p.day_of_stay}</b>of stay</span>
                     <SourceChip>{p.source}</SourceChip>
                   </div>
@@ -116,7 +116,7 @@ export function ClusterReview() {
               ))}
             </Panel>
             <Panel title="Against the ward's baseline" icon={CalendarDays} color="infection">
-              <BarsChart data={c.weekly.map((w: any) => ({ week: shortDay(w.week), isolates: w.count }))} x="week" series={[{ key: 'isolates', label: 'Isolates', color: '#F43F5E' }]} height={220} />
+              <BarsChart data={c.weekly.map((w: any) => ({ week: fmtDay(w.week), isolates: w.count }))} x="week" series={[{ key: 'isolates', label: 'Isolates', color: '#F43F5E' }]} height={220} />
               <p className="text-[12.5px] text-text3">By week, this organism on this ward. 12 weeks.</p>
             </Panel>
           </div>
@@ -147,12 +147,12 @@ export function ClusterReview() {
           )}
 
           {c.status === 'possible' ? (
-            <Card className="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 px-5 py-3.5 shadow-[0_12px_32px_-12px_rgba(14,22,51,.35)]">
+            <StickyBar>
               <Avatar name={c.decide_as.name} size={34} />
               <div className="flex-1 text-[14px]">You are deciding as <b>{c.decide_as.name}</b>, <span className="text-text2">{c.decide_as.role}</span></div>
               <Button variant="secondary" icon={XCircle} onClick={() => setMode('dismiss')}>Dismiss with a reason</Button>
               <Button variant="danger" icon={ShieldCheck} onClick={() => setMode('confirm')}>Confirm cluster</Button>
-            </Card>
+            </StickyBar>
           ) : (
             <Card className={clsx('flex items-center gap-3 px-5 py-3.5', c.status === 'confirmed' ? 'bg-good-bg' : 'bg-mist')}>
               {c.status === 'confirmed' ? <CheckCircle2 className="size-6 text-good" /> : <XCircle className="size-6 text-text3" />}
@@ -171,7 +171,7 @@ export function ClusterReview() {
               ))}
               <Textarea placeholder="Note for the microbiologist (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
               <p className="text-[13px] text-text3">At least one reason is needed.{mode === 'confirm' && ' Confirming sends this to the microbiologist and the committee.'}</p>
-              {decide.error && <p className="text-critical text-[13px]">{(decide.error as Error).message}</p>}
+              {decide.error && <p className="text-critical text-[13px]">{decide.error.message}</p>}
             </div>
           </Modal>
         </div>

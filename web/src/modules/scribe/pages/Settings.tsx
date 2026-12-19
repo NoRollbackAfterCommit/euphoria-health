@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Apple, BellRing, CheckCircle2, Clock, Laptop, MessageSquareQuote, Monitor, Plug, Printer, Send, Settings2, Smartphone, Trash2, UserPlus, XCircle } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Async, Avatar, Button, Field, Input, Modal, ModuleHero, Panel, StatusChip, Textarea, clsx } from '../../../components/ui'
+import { useResetOn } from '../../../lib/hooks'
 import { api, del, post, put } from '../../../lib/api'
 import { ago } from '../../../lib/format'
 
@@ -40,7 +41,7 @@ function Body({ d }: { d: S }) {
   const [invite, setInvite] = useState(false)
   const [test, setTest] = useState<{ ok: boolean; message: string } | null>(null)
   const reset = () => { setKeep(d.audio_keep_days); setWords(d.consent_wording); setAddress(d.export.address ?? ''); setPrinter(d.export.printer ?? '') }
-  useEffect(reset, [d]) // eslint-disable-line react-hooks/exhaustive-deps
+  useResetOn([d], reset)
   const dirty = keep !== d.audio_keep_days || JSON.stringify(words) !== JSON.stringify(d.consent_wording) || address !== (d.export.address ?? '') || printer !== (d.export.printer ?? '')
   const inv = () => qc.invalidateQueries({ queryKey: ['scribe', 'settings'] })
   const save = useMutation({ mutationFn: () => put('/scribe/settings', { audio_keep_days: keep, consent_wording: words, address, printer }), onSuccess: inv })
@@ -131,7 +132,7 @@ function Body({ d }: { d: S }) {
 
       <div className="sticky bottom-4 z-10 flex items-center gap-3 rounded-2xl border border-line bg-white/95 px-5 py-3 shadow-[0_12px_32px_-16px_rgba(14,22,51,.35)] backdrop-blur">
         <span className="flex-1 text-[14px]">{dirty ? <b>Unsaved changes</b> : save.isSuccess ? <span className="text-good font-semibold">Saved</span> : <span className="text-text3">No changes</span>}</span>
-        {save.error && <span className="text-[13px] text-critical">{(save.error as Error).message}</span>}
+        {save.error && <span className="text-[13px] text-critical">{save.error.message}</span>}
         <Button variant="ghost" disabled={!dirty} onClick={reset}>Discard</Button>
         <Button disabled={!dirty} loading={save.isPending} onClick={() => save.mutate()} className="!bg-[#14B8A6]">Save</Button>
       </div>
@@ -150,7 +151,7 @@ function InviteModal({ onClose }: { onClose: () => void }) {
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button disabled={name.length < 5 || phone.length < 10} loading={go.isPending} onClick={() => go.mutate()}>Send invite</Button></>}>
       <div className="space-y-3">
         <Field label="Name"><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
-        <Field label="Mobile number" help="They get an SMS to install the app" error={go.error ? (go.error as Error).message : undefined}><Input value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
+        <Field label="Mobile number" help="They get an SMS to install the app" error={go.error?.message}><Input value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
       </div>
     </Modal>
   )

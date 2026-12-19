@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Activity, BedDouble, Coffee, GraduationCap, Moon, Save, SlidersHorizontal, Sunrise } from 'lucide-react'
+import { Activity, BedDouble, Coffee, GraduationCap, Moon, Save, SlidersHorizontal, Sunrise, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { Async, Button, Card, Panel, ProgressRing, StatusChip, Tabs } from '../../../components/ui'
@@ -70,7 +70,7 @@ export function Routine() {
   )
 }
 
-function Tile({ icon: Icon, hex, label, value }: { icon: any; hex: string; label: string; value: string }) {
+function Tile({ icon: Icon, hex, label, value }: { icon: LucideIcon; hex: string; label: string; value: string }) {
   return (
     <Card className="flex items-center gap-3 p-4">
       <span className="inline-flex size-12 items-center justify-center rounded-2xl text-white" style={{ background: `linear-gradient(135deg, ${hex}, ${hex}bb)` }}><Icon className="size-6" /></span>

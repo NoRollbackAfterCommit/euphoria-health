@@ -1,15 +1,19 @@
 import { ClipboardCheck, ListChecks, MessageSquareReply, PlusCircle, ReceiptIndianRupee, Rows3, TrendingDown } from 'lucide-react'
+import { lazyPage } from '../../lib/lazy'
 import type { ModuleDef } from '../types'
-import { ApproveFile, ApproveList } from './pages/Approve'
-import { Bill } from './pages/Bill'
-import { CheckResult } from './pages/CheckResult'
-import { ClaimFile } from './pages/ClaimFile'
-import { Compare } from './pages/Compare'
-import { Outcomes } from './pages/Outcomes'
-import { Queries } from './pages/Queries'
-import { Queue } from './pages/Queue'
-import { RuleDetail, RulesList } from './pages/Rules'
-import { StartClaim } from './pages/StartClaim'
+
+const ApproveFile = lazyPage(() => import('./pages/Approve'), 'ApproveFile')
+const ApproveList = lazyPage(() => import('./pages/Approve'), 'ApproveList')
+const Bill = lazyPage(() => import('./pages/Bill'), 'Bill')
+const CheckResult = lazyPage(() => import('./pages/CheckResult'), 'CheckResult')
+const ClaimFile = lazyPage(() => import('./pages/ClaimFile'), 'ClaimFile')
+const Compare = lazyPage(() => import('./pages/Compare'), 'Compare')
+const Outcomes = lazyPage(() => import('./pages/Outcomes'), 'Outcomes')
+const Queries = lazyPage(() => import('./pages/Queries'), 'Queries')
+const Queue = lazyPage(() => import('./pages/Queue'), 'Queue')
+const RuleDetail = lazyPage(() => import('./pages/Rules'), 'RuleDetail')
+const RulesList = lazyPage(() => import('./pages/Rules'), 'RulesList')
+const StartClaim = lazyPage(() => import('./pages/StartClaim'), 'StartClaim')
 
 export const module: ModuleDef = {
   key: 'claims',

@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, CircleCheck, Pencil, Play, Save, Send, ShieldCheck, Sparkles, Trash2, XCircle } from 'lucide-react'
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { ApprovalBar, Async, Button, Card, EmptyState, IconButton, Input, PageTitle, StatusChip, Tabs, Textarea, clsx } from '../../../components/ui'
+import { useResetOn } from '../../../lib/hooks'
 import { api, del, post, put } from '../../../lib/api'
 import { useAuth } from '../../../lib/auth'
 import { fmtDate } from '../../../lib/format'
-import { LANG_LABEL } from '../lib'
+import { LANG_LABEL } from '../../../lib/format'
 
 type Body = { result: string; what?: string; questions?: string[]; new_questions?: string[]; version?: number }
 type W = {
@@ -32,7 +33,7 @@ function Editor({ w, c, setC }: { w: W; c: string; setC: (v: string) => void }) 
   const qc = useQueryClient()
   const [editing, setEditing] = useState(false)
   const [texts, setTexts] = useState<Record<string, Body>>(w.languages)
-  useEffect(() => { setTexts(w.languages); setEditing(false) }, [w])
+  useResetOn([w], () => { setTexts(w.languages); setEditing(false) })
   const refresh = () => qc.invalidateQueries({ queryKey: ['reports'] })
   const save = useMutation({ mutationFn: () => put(`/reports/catalogue/tests/${w.test.id}/wording`, { case: c, texts: Object.fromEntries(Object.entries(texts).map(([k, v]) => [k, { result: v.result, what: v.what, questions: v.questions }])) }), onSuccess: () => { setEditing(false); refresh() } })
   const submit = useMutation({ mutationFn: () => post(`/reports/catalogue/tests/${w.test.id}/wording/submit`, { case: c }), onSuccess: refresh })

@@ -2,7 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, Download, ListFilter, Search } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Async, Button, Card, Chip, DataTable, EmptyState, Input, PageTitle, SampleDataChip, Select, StatusChip } from '../../../components/ui'
+import { Async, Button, Card, Chip, DataTable, EmptyState, Input, PageTitle, SampleDataChip, Select, MetaChip } from '../../../components/ui'
 import { api, post } from '../../../lib/api'
 import { fmtDate } from '../../../lib/format'
 import { flagMeta } from '../lib'
@@ -39,7 +39,7 @@ export function LineList() {
                 { key: 's', header: 'Sample', render: (r: any) => r.sample },
                 { key: 'o', header: 'Organism', render: (r: any) => <i className="font-medium">{r.organism}</i> },
                 { key: 'r', header: 'Pattern', render: (r: any) => <span className="text-[13px] text-text2">{r.resistance_pattern}</span>, className: 'max-w-[240px]' },
-                { key: 'f', header: 'Flag', render: (r: any) => <StatusChip status={flagMeta[r.flag].status}>{flagMeta[r.flag].label}</StatusChip> },
+                { key: 'f', header: 'Flag', render: (r: any) => <MetaChip m={flagMeta[r.flag]} /> },
               ]} />
             <div className="mt-3 flex items-center gap-2">
               <span className="text-[13px] text-text3">{d.total} cultures · page {d.page} of {d.pages}</span>

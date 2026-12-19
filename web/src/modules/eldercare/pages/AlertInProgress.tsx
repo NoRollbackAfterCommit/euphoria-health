@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, Clock, HelpCircle, MapPin, Phone, PhoneForwarded, Siren, Speaker, Users, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { Async, Avatar, BackLink, Button, Card, Modal, Panel, StatusChip, Steps, Textarea, clsx } from '../../../components/ui'
+import { Async, Avatar, BackLink, Button, Card, Modal, Panel, StatusChip, Steps, Textarea, clsx, MetaChip } from '../../../components/ui'
 import { api, post } from '../../../lib/api'
 import { fmtDateTime, fmtTime } from '../../../lib/format'
 import { Notice, alertKind, reachIcon, responseMeta, sensor, verdictMeta, voiceMeta } from '../lib'
@@ -50,7 +50,7 @@ export function AlertInProgress() {
               <Card className="flex flex-wrap items-center gap-3 bg-good-bg px-5 py-4">
                 <CheckCircle2 className="size-6 text-good" />
                 <div className="flex-1 text-[14px]"><b>Closed by {a.closed_by}</b> <span className="text-text2">· {fmtDateTime(a.closed_at)}</span>{a.outcome_note && <div className="text-text2">{a.outcome_note}</div>}</div>
-                {a.outcome && <StatusChip status={verdictMeta[a.outcome].status} icon={verdictMeta[a.outcome].icon}>{verdictMeta[a.outcome].label}</StatusChip>}
+                {a.outcome && <MetaChip m={verdictMeta[a.outcome]} />}
               </Card>
             )}
 
@@ -68,7 +68,7 @@ export function AlertInProgress() {
                   <div className="flex items-center gap-3">
                     <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-[#E0F4FE] text-[#0EA5E9]"><Speaker className="size-6" /></span>
                     <div className="flex-1 text-[14px] text-text2">The speaker asked “Are you all right?”</div>
-                    <StatusChip status={v.status}>{v.label}</StatusChip>
+                    <MetaChip m={v} />
                   </div>
                 </Panel>
                 {!closed && (
@@ -106,7 +106,7 @@ export function AlertInProgress() {
                           <div className="font-semibold">{s.full_name} <span className="font-normal text-text3">· {s.relation}</span></div>
                           <div className="flex items-center gap-1.5 text-[13px] text-text2"><Ch className="size-3.5" />{s.channel === 'app' ? 'App alert' : s.channel === 'sms' ? 'SMS' : 'Call'} · {fmtTime(s.sent_at)}{s.responded_at ? ` → ${fmtTime(s.responded_at)}` : ''}</div>
                         </div>
-                        {r ? <StatusChip status={r.status}>{r.label}</StatusChip> : live ? <StatusChip status="info" icon={Clock}>Waiting</StatusChip> : null}
+                        {r ? <MetaChip m={r} /> : live ? <StatusChip status="info" icon={Clock}>Waiting</StatusChip> : null}
                       </li>
                     )
                   })}

@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bell, CheckCircle2, Minus, Plus, Save, Send, Smartphone } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { Async, BackLink, Button, Card, Field, Input, Modal, PageTitle, Panel, SampleDataChip, Select, StatusChip, Textarea, Toggle, clsx } from '../../../components/ui'
+import { Async, BackLink, Button, Card, StickyBar, Field, Input, Modal, PageTitle, Panel, SampleDataChip, Select, StatusChip, Textarea, Toggle, clsx } from '../../../components/ui'
+import { useResetOn } from '../../../lib/hooks'
 import { api, post, put } from '../../../lib/api'
 import { fmtDateTime } from '../../../lib/format'
 import { ExerciseFigure } from '../lib'
@@ -32,11 +33,11 @@ export function Prescribe() {
   const [reminder, setReminder] = useState('08:30')
   const [msg, setMsg] = useState('')
   const [lib, setLib] = useState(false)
-  useEffect(() => {
+  useResetOn([q.data], () => {
     if (!q.data) return
     setRows(q.data.exercises.map((e: any) => ({ ...e, enabled: (e.days_of_week ?? []).length > 0, days_of_week: (e.days_of_week ?? []).length ? e.days_of_week : [1, 2, 3, 4, 5, 6] })))
     if (q.data.reminders?.[0]) setReminder(q.data.reminders[0].time_of_day.slice(0, 5))
-  }, [q.data])
+  })
   const upd = (i: number, patch: Partial<Row>) => setRows((r) => r.map((x, j) => (j === i ? { ...x, ...patch, changed: true } : x)))
   const body = () => ({ exercises: rows.map(({ exercise_id, sets, repetitions, hold_seconds, target_angle, side, days_of_week, enabled }) => ({ exercise_id, sets, repetitions, hold_seconds, target_angle, side, days_of_week, enabled })), reminder_time: reminder })
   const save = useMutation({ mutationFn: () => put<any>(`/physio/programmes/${q.data.programme.id}`, body()) })
@@ -89,12 +90,12 @@ export function Prescribe() {
               </Panel>
             </div>
             <Panel title="Note to the patient" icon={Send} color="physio"><Textarea placeholder="Short and kind. Shown in Bengali on her phone." value={msg} onChange={(e) => setMsg(e.target.value)} /></Panel>
-            <Card className="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 px-5 py-3.5 shadow-[0_12px_32px_-12px_rgba(14,22,51,.35)]">
+            <StickyBar>
               <span className="flex-1 text-[14px] text-text2">{rows.filter((r) => r.changed).length} changed · {rows.filter((r) => r.enabled).length} on</span>
               {save.data && <StatusChip status="info">Draft saved</StatusChip>}
               <Button variant="secondary" icon={Save} disabled={invalid} loading={save.isPending} onClick={() => save.mutate()}>Save as a draft</Button>
               <Button className="bg-physio-500 hover:bg-physio-700 shadow-none" icon={Send} disabled={invalid} loading={send.isPending} onClick={() => send.mutate()}>Send to her phone</Button>
-            </Card>
+            </StickyBar>
           </div>
           <div className="xl:sticky xl:top-4 h-fit">
             <div className="mb-2 flex items-center gap-2 text-[13px] font-semibold text-text3"><Smartphone className="size-4" />What she will see</div>

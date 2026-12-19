@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Activity, AlertTriangle, ArrowRight, CalendarCheck, ListTodo, Phone, PersonStanding, Search, ShieldCheck, Users } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Async, Avatar, Button, Card, Chip, EmptyState, Input, ModuleHero, Panel, ProgressRing, SampleDataChip, Sparkline, StatusChip } from '../../../components/ui'
+import { Async, Avatar, Button, Card, Chip, EmptyState, Input, ModuleHero, Panel, ProgressRing, SampleDataChip, Sparkline, MetaChip } from '../../../components/ui'
 import { api } from '../../../lib/api'
 import { ago } from '../../../lib/format'
 import { flagMeta, painColor, taskMeta } from '../lib'
@@ -35,7 +35,7 @@ export function Patients() {
                         <div className="min-w-0 flex-1"><div className="font-semibold truncate">{t.patient}</div><div className="text-[13px] text-text3 truncate">{t.detail}</div></div>
                       </div>
                       <div className="mt-3 flex items-center gap-2">
-                        <StatusChip status={m.status} icon={m.icon}>{m.label}</StatusChip>
+                        <MetaChip m={m} />
                         <span className="text-[12.5px] text-text3">{ago(t.created_at)}</span>
                       </div>
                       <div className="mt-3 flex gap-2">
@@ -71,7 +71,7 @@ export function Patients() {
                   <div className="flex items-center gap-3">
                     <Avatar name={p.name} size={44} />
                     <div className="min-w-0 flex-1"><div className="font-heading text-[17px] truncate">{p.name}</div><div className="text-[13px] text-text3 truncate">{p.condition}</div></div>
-                    <StatusChip status={m.status} icon={m.icon}>{m.label}</StatusChip>
+                    <MetaChip m={m} />
                   </div>
                   <div className="mt-4 flex items-center gap-4">
                     <ProgressRing value={p.sessions_done} max={Math.max(1, p.sessions_planned)} size={58} stroke={6} color="#22C55E" label={`${p.sessions_done}/${p.sessions_planned}`} />

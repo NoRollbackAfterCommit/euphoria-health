@@ -98,7 +98,7 @@ function AddTest({ open, onClose }: { open: boolean; onClose: () => void }) {
         <div className="col-span-2"><Field label="Name"><Input value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></Field></div>
         <div className="col-span-2"><Field label="Group"><Input value={v.group} onChange={(e) => setV({ ...v, group: e.target.value })} placeholder="Vitamins" /></Field></div>
       </div>
-      {m.error && <p className="mt-2 text-[13px] text-critical">{(m.error as Error).message}</p>}
+      {m.error && <p className="mt-2 text-[13px] text-critical">{m.error.message}</p>}
     </Modal>
   )
 }

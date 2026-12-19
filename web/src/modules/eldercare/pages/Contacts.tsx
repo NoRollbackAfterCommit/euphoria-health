@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, Lock, Moon, Phone, Save, UserPlus, Users } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { Async, Avatar, Button, Card, Field, Input, Modal, Panel, StatusChip, clsx } from '../../../components/ui'
+import { useResetOn } from '../../../lib/hooks'
 import { api, post, put } from '../../../lib/api'
 import { HomeHeader, Notice, reachIcon } from '../lib'
 
@@ -14,7 +15,7 @@ export function Contacts() {
   const [order, setOrder] = useState<any[]>([])
   const [adding, setAdding] = useState(false)
   const [form, setForm] = useState({ full_name: '', relation: '', phone: '', from: '08:00', to: '22:00' })
-  useEffect(() => { if (q.data) setOrder(q.data.items) }, [q.data])
+  useResetOn([q.data], () => { if (q.data) setOrder(q.data.items) })
   const save = useMutation({ mutationFn: () => put<any>(`/eldercare/homes/${hid}/contacts/order`, { contact_ids: order.map((c) => c.id) }), onSuccess: (d) => qc.setQueryData(key, d) })
   const add = useMutation({
     mutationFn: () => post<any>(`/eldercare/homes/${hid}/contacts`, { full_name: form.full_name, relation: form.relation || null, phone: form.phone || null, reach_by: ['call', 'sms'], available_hours: { from: form.from, to: form.to } }),

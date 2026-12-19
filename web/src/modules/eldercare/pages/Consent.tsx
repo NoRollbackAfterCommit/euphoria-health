@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CameraOff, FileCheck2, Headphones, Languages, Mic, PauseCircle, Phone, ShieldOff, Smartphone, Speaker, UserCheck, Wrench } from 'lucide-react'
+import { CameraOff, FileCheck2, Headphones, Languages, Mic, PauseCircle, Phone, ShieldOff, Smartphone, Speaker, UserCheck, Wrench, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { Async, Avatar, Button, Modal, Panel, StatusChip, Textarea } from '../../../components/ui'
+import { Async, Avatar, Button, Modal, Panel, StatusChip, Textarea, MetaChip } from '../../../components/ui'
 import { api, post } from '../../../lib/api'
 import { fmtDate, fmtDateTime } from '../../../lib/format'
 import { HomeHeader } from '../lib'
@@ -67,7 +67,7 @@ export function Consent() {
                       <div key={p.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-line px-3 py-2.5">
                         <span className="inline-flex size-10 items-center justify-center rounded-xl text-white" style={{ background: p.state === 'active' ? '#8B5CF6' : '#A5B4FC' }}><PauseCircle className="size-5" /></span>
                         <div className="min-w-[200px] flex-1"><div className="font-medium">{p.reason ?? 'Paused'}</div><div className="text-[13px] text-text3">{fmtDateTime(p.started_at)}{hrs != null ? ` · ${hrs} h` : ''} · by {BY[p.paused_by] ?? p.paused_by}</div></div>
-                        <StatusChip status={s.status}>{s.label}</StatusChip>
+                        <MetaChip m={s} />
                       </div>
                     )
                   })}
@@ -97,6 +97,6 @@ export function Consent() {
   )
 }
 
-function Pill({ icon: Icon, label }: { icon: any; label: string }) {
+function Pill({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
   return <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E0F4FE] px-3 py-1.5 text-[13px] font-semibold text-[#0369A1]"><Icon className="size-4" />{label}</span>
 }

@@ -2,13 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Ban, BookPlus, Ear, Link2, Pill, Plus, Search, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { Async, Avatar, Button, Card, Chip, DataTable, EmptyState, Field, Input, Modal, ModuleHero, Panel, Select, StatusChip, Textarea } from '../../../components/ui'
+import { FORM_HEX } from '../lib'
 import { api, post } from '../../../lib/api'
 import { ago } from '../../../lib/format'
 
 type F = { id: string; generic_name: string; form: string | null; strengths: string[]; aliases: string[]; uses: number; updated_at: string }
 type List = { total: number; forms: string[]; items: F[]; has_more: boolean }
 type Un = { spoken: string; times: number; last_heard: string; doctors: string[]; suggestions: { id: string; generic_name: string; form: string | null }[] }
-export const FORM_HEX: Record<string, string> = { tablet: '#14B8A6', syrup: '#EC4899', capsule: '#8B5CF6', gel: '#F59E0B', inhaler: '#0EA5E9', injection: '#F43F5E', sachet: '#22C55E', drops: '#6366F1', cream: '#F97316' }
 
 export function Formulary() {
   const [search, setSearch] = useState('')

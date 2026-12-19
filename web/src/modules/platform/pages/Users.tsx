@@ -3,8 +3,7 @@ import { Ban, Check, Eye, History, Pencil, PlayCircle, Search, ShieldCheck, User
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  Async, Avatar, Button, Card, Chip, DataTable, EmptyState, Field, Input, Modal, PageTitle, Panel, StatTile, StatusChip,
-} from '../../../components/ui'
+  Async, Avatar, Button, Card, Chip, DataTable, EmptyState, Field, Input, Modal, PageTitle, Panel, StatTile, StatusChip, MetaChip } from '../../../components/ui'
 import { api, patch, post, put } from '../../../lib/api'
 import { ago } from '../../../lib/format'
 import type { ModuleKey } from '../../types'
@@ -103,7 +102,7 @@ function RolePanel({ roles, modules }: { roles: Role[]; modules: { key: ModuleKe
               {editing ? (
                 <Segment value={lv} onChange={(v) => setEditing({ ...editing, [m.key]: v })}
                   items={[{ value: 'none', label: 'None' }, { value: 'view', label: 'Sees' }, { value: 'approve', label: 'Approves' }]} />
-              ) : <StatusChip status={li.status} icon={li.icon}>{li.label}</StatusChip>}
+              ) : <MetaChip m={li} />}
             </div>
           )
         })}
@@ -147,7 +146,7 @@ function PersonModal({ person, roles, onClose }: { person: Person | null; roles:
         {roles.map((r) => <Chip key={r.key} active={keys.includes(r.key)} icon={keys.includes(r.key) ? Check : undefined} onClick={() => toggle(r.key)}>{r.name}</Chip>)}
       </div>
       {keys.length === 0 && <div className="mt-3"><StatusChip status="watch">Needs a role</StatusChip></div>}
-      {(save.error || setStatus.error) && <p className="mt-3 text-critical text-[14px]">{((save.error ?? setStatus.error) as Error).message}</p>}
+      {(save.error || setStatus.error) && <p className="mt-3 text-critical text-[14px]">{(save.error ?? setStatus.error)?.message}</p>}
     </Modal>
   )
 }

@@ -1,7 +1,7 @@
 import { Bell, ChevronsLeft, ChevronsRight, Cpu, LogOut, Search } from 'lucide-react'
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { Avatar, clsx, IconButton, SampleDataChip } from '../components/ui'
+import { Avatar, clsx, IconButton, Loading, SampleDataChip } from '../components/ui'
 import { accessModuleForPath, useAuth } from '../lib/auth'
 import { MODULES } from '../modules/registry'
 import { moduleTheme } from '../modules/theme'
@@ -89,7 +89,7 @@ export function AppShell() {
           </div>
         )}
         <main className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto max-w-[1400px] p-6">{blocked ? <NoAccess mod={mod} /> : <Outlet />}</div>
+          <div className="mx-auto max-w-[1400px] p-6">{blocked ? <NoAccess mod={mod} /> : <Suspense fallback={<Loading />}><Outlet /></Suspense>}</div>
         </main>
       </div>
     </div>

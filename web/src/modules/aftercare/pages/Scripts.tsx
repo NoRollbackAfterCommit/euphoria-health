@@ -2,11 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, CircleHelp, FilePlus2, GitCompare, Pencil, PhoneCall, ScrollText, ShieldCheck, Siren, Sparkles, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ApprovalBar, Async, Button, Card, Field, Input, Modal, PageTitle, StatusChip, Tabs, Textarea, clsx, type Status } from '../../../components/ui'
+import { ApprovalBar, Async, Button, Card, Field, Input, Modal, PageTitle, StatusChip, Tabs, Textarea, clsx, type Status, MetaChip } from '../../../components/ui'
 import { api, post } from '../../../lib/api'
 import { IfCan, useAuth } from '../../../lib/auth'
 import { fmtDate } from '../../../lib/format'
-import { conditionIcon } from '../lib'
+import { ConditionIcon } from '../lib'
 
 type ScriptRow = {
   id: string; name: string; condition: string; state: 'waiting' | 'draft' | 'signed'
@@ -39,16 +39,15 @@ export function Scripts() {
               { value: 'all', label: 'All', count: d.counts.all }, { value: 'waiting', label: 'For you', count: d.counts.waiting },
               { value: 'draft', label: 'Drafts', count: d.counts.draft }]} />
             {d.items.map((s) => {
-              const Icon = conditionIcon(s.condition)
               return (
                 <button key={s.id} type="button" onClick={() => setSel(s.id)}
                   className={clsx('flex w-full cursor-pointer items-center gap-3 rounded-2xl border bg-white p-3 text-left transition hover:shadow-sm', id === s.id ? 'border-[#EC4899] ring-2 ring-[#EC4899]/20' : 'border-line')}>
-                  <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#FDE7F3] text-[#EC4899]"><Icon className="size-5" /></span>
+                  <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#FDE7F3] text-[#EC4899]"><ConditionIcon condition={s.condition} className="size-5" /></span>
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-semibold">{s.condition}</div>
                     <div className="text-[12.5px] text-text3">v{s.latest?.version_no}{s.in_use && s.in_use.version_no !== s.latest?.version_no ? ` · v${s.in_use.version_no} in use` : ''}</div>
                   </div>
-                  <StatusChip status={STATE[s.state].status}>{STATE[s.state].label}</StatusChip>
+                  <MetaChip m={STATE[s.state]} />
                 </button>
               )
             })}
@@ -141,7 +140,7 @@ function ScriptDetail({ id, onEdit }: { id: string; onEdit: (qid: string) => voi
           {d.version.status === 'approved' && d.versions.find((v) => v.id === d.version.id)?.signed_by && (
             <ApprovalBar who="" role="" primary="" onPrimary={() => {}} done={{ by: d.versions.find((v) => v.id === d.version.id)!.signed_by!, at: fmtDate(d.versions.find((v) => v.id === d.version.id)!.signed_off_at) }} />
           )}
-          {(sign.error || sendBack.error) && <div className="text-[13px] text-critical">{((sign.error || sendBack.error) as Error).message}</div>}
+          {(sign.error || sendBack.error) && <div className="text-[13px] text-critical">{(sign.error ?? sendBack.error)?.message}</div>}
           <Modal open={back} onClose={() => setBack(false)} title="Send back for changes"
             footer={<><Button variant="secondary" onClick={() => setBack(false)}>Cancel</Button><Button icon={Undo2} loading={sendBack.isPending} onClick={() => sendBack.mutate(d.version.id)}>Send back</Button></>}>
             <Textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="What needs changing" />
@@ -159,7 +158,7 @@ function NewScript({ onClose, onDone }: { onClose: () => void; onDone: (id: stri
   return (
     <Modal open onClose={onClose} title="New script"
       footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={!name} loading={m.isPending} onClick={() => m.mutate()}>Create draft</Button></>}>
-      <Field label="Condition" error={m.error ? (m.error as Error).message : undefined}><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Hernia repair" /></Field>
+      <Field label="Condition" error={m.error?.message}><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Hernia repair" /></Field>
     </Modal>
   )
 }

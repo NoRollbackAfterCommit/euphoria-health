@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertOctagon, CheckCheck, Check, Eye, HandHelping, MessageCircle, RotateCw, Send, Smartphone, XCircle, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
-import { Async, Avatar, Button, Card, Chip, DataTable, EmptyState, Field, Input, Modal, PageTitle, StatusChip, Tabs, type Status } from '../../../components/ui'
+import { Async, Avatar, Button, Card, Chip, DataTable, EmptyState, Field, Input, Modal, PageTitle, Tabs, type Status, MetaChip } from '../../../components/ui'
 import { api, post } from '../../../lib/api'
 import { fmtTime } from '../../../lib/format'
 import { LANG_NAME, Segments, who, type Patient } from '../lib'
@@ -66,7 +66,7 @@ export function Delivery() {
                     {LANG_NAME[x.language] ?? '—'}
                   </span>) },
                 { key: 'a', header: 'Approved by', render: (x) => x.approved_by ? <div className="leading-tight text-[13px]"><b>{x.approved_by}</b><div className="text-text3">{x.released ? 'Released' : 'Approved'} {fmtTime(x.approved_at)}</div></div> : '—' },
-                { key: 's', header: 'Status', render: (x) => <StatusChip status={ST[x.status].status} icon={ST[x.status].icon}>{ST[x.status].label}</StatusChip> },
+                { key: 's', header: 'Status', render: (x) => <MetaChip m={ST[x.status]} /> },
                 { key: 'w', header: 'What happened', render: (x) => <span className="text-[13px] text-text2">{x.error ?? (x.read_at ? `Read at ${fmtTime(x.read_at)}` : x.delivered_at ? 'Not opened yet' : 'Waiting to confirm')}</span> },
                 { key: 'x', header: '', className: 'text-right', render: (x) => <Button size="sm" variant="ghost" icon={RotateCw} onClick={() => resend.mutate({ id: x.id })}>Resend</Button> },
               ]} />

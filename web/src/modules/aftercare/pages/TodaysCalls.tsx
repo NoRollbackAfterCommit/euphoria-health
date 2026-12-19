@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { Async, Avatar, Button, Card, DataTable, PageTitle, StatusChip, clsx } from '../../../components/ui'
 import { api, post } from '../../../lib/api'
 import { fmtTime } from '../../../lib/format'
-import { CALL_STATE, CallStateChip, LangChip, conditionIcon, type Patient } from '../lib'
+import { CALL_STATE, CallStateChip, LangChip, ConditionIcon, type Patient } from '../lib'
 
 type Row = {
   call_id: string; due_at: string; day: number; channel: string; state: string; attempts: number; last_attempt_at: string | null
@@ -18,11 +18,12 @@ export function TodaysCalls() {
   const nav = useNavigate()
   const qc = useQueryClient()
   const [state, setState] = useState('all')
+  const [today] = useState(() => new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }))
   const q = useQuery({ queryKey: ['aftercare', 'calls'], queryFn: () => api<Res>('/aftercare/calls/today') })
   const callNow = useMutation({ mutationFn: (id: string) => post(`/aftercare/calls/${id}/call-now`), onSuccess: () => qc.invalidateQueries({ queryKey: ['aftercare', 'calls'] }) })
   return (
     <div className="space-y-5">
-      <PageTitle title="Today's calls" subtitle={new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}
+      <PageTitle title="Today's calls" subtitle={today}
         actions={<Button variant="secondary" icon={UserPlus} onClick={() => nav('/aftercare/enrol')}>Enrol a patient</Button>} />
       <Async q={q}>{(d) => (
         <>
@@ -46,7 +47,7 @@ export function TodaysCalls() {
                 { key: 't', header: 'Time', render: (r) => <span className="font-heading text-[16px] tabular-nums">{fmtTime(r.due_at)}</span> },
                 { key: 'p', header: 'Patient', render: (r) => (
                   <div className="flex items-center gap-2.5"><Avatar name={r.patient.name} size={32} /><div><div className="font-semibold">{r.patient.name}</div>
-                    <div className="flex items-center gap-1 text-[12.5px] text-text3">{(() => { const C = conditionIcon(r.condition); return <C className="size-3.5" /> })()}{r.condition}</div></div></div>
+                    <div className="flex items-center gap-1 text-[12.5px] text-text3"><ConditionIcon condition={r.condition} className="size-3.5" />{r.condition}</div></div></div>
                 ) },
                 { key: 'd', header: 'Call', render: (r) => <span className="inline-flex h-7 items-center rounded-full bg-[#FDE7F3] px-2.5 text-[12.5px] font-bold text-[#be185d]">Day {r.day}</span> },
                 { key: 'l', header: '', render: (r) => <LangChip lang={r.language} /> },

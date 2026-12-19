@@ -2,10 +2,10 @@ import { useQuery } from '@tanstack/react-query'
 import { CalendarCheck, CircleHelp, Clock, HeartHandshake, Phone, PhoneCall, Siren, Stethoscope, UserPlus, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Async, Avatar, Button, Card, EmptyState, IconBubble, ModuleHero, SourceChip, Tabs, clsx } from '../../../components/ui'
+import { Async, Avatar, Button, Card, EmptyState, ModuleHero, SourceChip, Tabs, clsx } from '../../../components/ui'
 import { api } from '../../../lib/api'
-import { fmtDate, fmtTime } from '../../../lib/format'
-import { AnswerGrid, HeardBubble, KIND, KindChip, LangChip, Waveform, conditionIcon, waiting, type CallDetail, type QueueItem } from '../lib'
+import { fmtDate, fmtTime, mmss } from '../../../lib/format'
+import { AnswerGrid, HeardBubble, KIND, KindChip, LangChip, Waveform, Fact, ConditionIcon, waiting, type CallDetail, type QueueItem } from '../lib'
 
 type Summary = { red_flags: number; unclear: number; routine: number; calls_today: number; reached_today: number; still_to_call: number; reach_pct_30d: number }
 type QueueRes = { counts: Record<string, number>; items: QueueItem[] }
@@ -68,7 +68,6 @@ export function Queue() {
 
 function Row({ i, active, onClick }: { i: QueueItem; active: boolean; onClick: () => void }) {
   const k = KIND[i.kind] ?? KIND.routine
-  const Cond = conditionIcon(i.condition)
   return (
     <div onClick={onClick}
       className={clsx('flex cursor-pointer items-center gap-3 rounded-2xl border bg-white py-3 pl-0 pr-3.5 transition hover:-translate-y-px hover:shadow-[0_8px_20px_-12px_rgba(14,22,51,.3)]', active ? 'ring-2' : 'border-line')}
@@ -78,7 +77,7 @@ function Row({ i, active, onClick }: { i: QueueItem; active: boolean; onClick: (
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2"><b className="truncate">{i.patient.name}</b><span className="text-text3 text-[13px]">{i.patient.age}</span></div>
         <div className="truncate text-[14px]" style={{ color: i.kind === 'red_flag' ? '#be123c' : undefined }}>{i.title}</div>
-        <div className="mt-0.5 flex items-center gap-1.5 text-[12.5px] text-text3"><Cond className="size-3.5" />Day {i.call.day} · {i.condition}</div>
+        <div className="mt-0.5 flex items-center gap-1.5 text-[12.5px] text-text3"><ConditionIcon condition={i.condition} className="size-3.5" />Day {i.call.day} · {i.condition}</div>
       </div>
       <span className={clsx('inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-[12.5px] font-bold', i.waiting_min > 30 && i.kind === 'red_flag' ? 'bg-critical text-white' : 'bg-mist text-text2')}>
         <Clock className="size-3.5" />{waiting(i.waiting_min)}
@@ -103,7 +102,7 @@ function Side({ id }: { id: string }) {
               <div className="flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2"><h2 className="text-[20px]">{d.patient.name}, {d.patient.age}</h2><KindChip kind={d.kind} /></div>
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-text2">
-                  <span className="inline-flex items-center gap-1">{(() => { const C = conditionIcon(d.condition); return <C className="size-4" /> })()}{d.condition}</span>
+                  <span className="inline-flex items-center gap-1"><ConditionIcon condition={d.condition} className="size-4" />{d.condition}</span>
                   <span>· Day {d.call.day} call {fmtTime(d.call.due_at)}</span><LangChip lang={d.language} />
                 </div>
               </div>
@@ -115,7 +114,7 @@ function Side({ id }: { id: string }) {
                 <HeardBubble heard={flagged.heard} en={flagged.heard_en} tone={k.hex} />
                 <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
                   {flagged.is_unclear ? <span className="text-watch font-semibold">No allowed answer matched</span> : <span className="font-semibold">Matched “{flagged.matched_label}”</span>}
-                  <SourceChip>Recording {Math.floor(flagged.at_s / 60)}:{String(flagged.at_s % 60).padStart(2, '0')}</SourceChip>
+                  <SourceChip>Recording {mmss(flagged.at_s)}</SourceChip>
                 </div>
               </div>
             )}
@@ -148,11 +147,3 @@ function Side({ id }: { id: string }) {
   )
 }
 
-function Fact({ icon, label, value }: { icon: typeof Phone; label: string; value: string }) {
-  return (
-    <div className="flex items-center gap-2.5 rounded-xl bg-mist px-3 py-2">
-      <IconBubble icon={icon} color="aftercare" size="sm" />
-      <div className="min-w-0"><div className="text-[12px] text-text3">{label}</div><div className="truncate text-[13.5px] font-semibold">{value}</div></div>
-    </div>
-  )
-}

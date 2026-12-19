@@ -6,8 +6,8 @@ import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis
 import { TrendChart } from '../../../components/charts'
 import { Async, Avatar, BackLink, Button, Card, EmptyState, Panel, SampleDataChip, StatusChip, Textarea, clsx } from '../../../components/ui'
 import { api, post } from '../../../lib/api'
-import { fmtDate } from '../../../lib/format'
-import { dayShort, dayStateMeta, ExerciseFigure, flagMeta, painColor, taskMeta } from '../lib'
+import { fmtDate, fmtDay } from '../../../lib/format'
+import { dayStateMeta, ExerciseFigure, flagMeta, painColor, taskMeta } from '../lib'
 
 export function PatientProgress() {
   const { pid } = useParams()
@@ -21,9 +21,9 @@ export function PatientProgress() {
   return (
     <Async q={q}>{(d) => {
       const m = d.task ? taskMeta(d.task.kind) : flagMeta.on_track
-      const pts = d.sessions.filter((s: any) => s.best_angle != null).map((s: any) => ({ day: dayShort(s.started_at), angle: s.best_angle }))
+      const pts = d.sessions.filter((s: any) => s.best_angle != null).map((s: any) => ({ day: fmtDay(s.started_at), angle: s.best_angle }))
       const target = d.target_angle
-      const pain = d.sessions.slice(-14).map((s: any) => ({ day: dayShort(s.started_at), pain: s.pain_score }))
+      const pain = d.sessions.slice(-14).map((s: any) => ({ day: fmtDay(s.started_at), pain: s.pain_score }))
       return (
         <div className="space-y-5">
           <BackLink to="/physio" label="patients" />
@@ -82,11 +82,11 @@ export function PatientProgress() {
                   <span />{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((x) => <span key={x} className="font-semibold text-text3">{x}</span>)}
                   {d.grid.map((w: any) => (
                     <div key={w.week_start} className="contents">
-                      <span className="self-center text-left text-text3">{dayShort(w.week_start)}</span>
+                      <span className="self-center text-left text-text3">{fmtDay(w.week_start)}</span>
                       {w.days.map((day: any) => {
                         const sm = dayStateMeta[day.state]
                         return (
-                          <button key={day.day} disabled={!day.session_id} onClick={() => day.session_id && nav(`/physio/sessions/${day.session_id}`)} title={`${dayShort(day.day)}: ${sm.label}`}
+                          <button key={day.day} disabled={!day.session_id} onClick={() => day.session_id && nav(`/physio/sessions/${day.session_id}`)} title={`${fmtDay(day.day)}: ${sm.label}`}
                             className={clsx('flex h-11 flex-col items-center justify-center rounded-xl border text-[11.5px] font-semibold', day.session_id ? 'cursor-pointer border-transparent hover:ring-2 hover:ring-physio-500' : 'border-line', day.state === 'today' && 'border-2 border-dashed border-eldercare-500')}
                             style={{ background: sm.hex, color: sm.text ?? (['done', 'high_pain', 'partial'].includes(day.state) ? '#fff' : '#5B6585') }}>
                             {day.state === 'missed' ? 'Missed' : day.state === 'today' ? 'Today' : day.pain != null ? `Pain ${day.pain}` : ''}

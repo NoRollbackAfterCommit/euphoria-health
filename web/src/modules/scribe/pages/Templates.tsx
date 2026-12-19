@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, Baby, Bone, CheckCircle2, Droplets, Ear, FileText, LayoutTemplate, Plus, Save, Star, Stethoscope, Trash2, type LucideIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Async, Button, Card, EmptyState, Field, Input, Modal, ModuleHero, Panel, StatusChip, Toggle, clsx } from '../../../components/ui'
+import { useResetOn } from '../../../lib/hooks'
 import { api, post, put } from '../../../lib/api'
 import { ago } from '../../../lib/format'
 
@@ -58,7 +59,7 @@ function Editor({ id, meta }: { id: string; meta: T }) {
   const [name, setName] = useState('')
   const [secs, setSecs] = useState<Sec[]>([])
   const [saved, setSaved] = useState(false)
-  useEffect(() => { if (q.data) { setName(q.data.name); setSecs(q.data.sections.map(({ key, title, guidance, required }) => ({ key, title, guidance, required }))) } }, [q.data])
+  useResetOn([q.data], () => { if (q.data) { setName(q.data.name); setSecs(q.data.sections.map(({ key, title, guidance, required }) => ({ key, title, guidance, required }))) } })
   const save = useMutation({ mutationFn: (status?: string) => put(`/scribe/templates/${id}`, { name, sections: secs, status }),
     onSuccess: () => { setSaved(true); qc.invalidateQueries({ queryKey: ['scribe', 'template'] }); qc.invalidateQueries({ queryKey: ['scribe', 'templates'] }) } })
   const dirty = q.data && (name !== q.data.name || JSON.stringify(secs) !== JSON.stringify(q.data.sections.map(({ key, title, guidance, required }) => ({ key, title, guidance, required }))))
@@ -90,7 +91,7 @@ function Editor({ id, meta }: { id: string; meta: T }) {
             <Button variant="secondary" size="sm" icon={Plus} onClick={() => setSecs((s) => [...s, { key: `section_${s.length + 1}`, title: '', guidance: '', required: false }])}>Add section</Button>
           </div>
           <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
-            {save.error && <span className="text-[13.5px] text-critical">{(save.error as Error).message}</span>}
+            {save.error && <span className="text-[13.5px] text-critical">{save.error.message}</span>}
             {saved && !dirty && <StatusChip status="good">Saved</StatusChip>}
             <span className="flex-1" />
             {meta.status === 'draft' && <Button variant="secondary" icon={CheckCircle2} onClick={() => save.mutate('approved')}>Approve for use</Button>}

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, Clock, Database, FileDown, FileText, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { Donut } from '../../../components/charts'
-import { Async, Button, Card, PageTitle, Panel, ProgressRing, SampleDataChip, Select, SourceChip, StatusChip, clsx } from '../../../components/ui'
+import { Async, Button, Card, PageTitle, Panel, ProgressRing, SampleDataChip, Select, SourceChip, StatusChip, clsx, MetaChip } from '../../../components/ui'
 import { api, post } from '../../../lib/api'
 import { fmtDateTime } from '../../../lib/format'
 
@@ -37,7 +37,7 @@ export function CommitteeReport() {
                 const m = secMeta[s.status]
                 return (
                   <div key={s.key} className="rounded-xl border border-line p-3">
-                    <div className="flex items-center gap-2"><span className="flex-1 font-semibold">{s.title}</span><StatusChip status={m.status} icon={m.icon}>{m.label}</StatusChip></div>
+                    <div className="flex items-center gap-2"><span className="flex-1 font-semibold">{s.title}</span><MetaChip m={m} /></div>
                     <div className="mt-2 flex items-center gap-2"><SourceChip>{s.source}</SourceChip>
                       {s.status !== 'approved' && d.status === 'draft' && <Button size="sm" variant="ghost" className="ml-auto" loading={approve.isPending && approve.variables === s.key} onClick={() => approve.mutate(s.key)}>Approve</Button>}</div>
                   </div>

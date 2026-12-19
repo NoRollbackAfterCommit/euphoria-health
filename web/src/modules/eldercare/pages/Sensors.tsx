@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BatteryLow, CalendarPlus, MessageSquare, RefreshCw, Router, Signal, WifiOff } from 'lucide-react'
+import { BatteryLow, CalendarPlus, MessageSquare, RefreshCw, Router, Signal, WifiOff, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { Async, Button, Card, Panel, ProgressBar, StatusChip } from '../../../components/ui'
+import { Async, Button, Card, Panel, ProgressBar, StatusChip, MetaChip } from '../../../components/ui'
 import { api, post } from '../../../lib/api'
 import { ago } from '../../../lib/format'
 import { HomeHeader, sensor, sensorStatus } from '../lib'
@@ -41,7 +41,7 @@ export function Sensors() {
                           <div className="flex items-center gap-2"><BatteryLow className="size-3.5 text-text3" /><ProgressBar value={bat} color={bat < 25 ? '#F59E0B' : '#22C55E'} /><span className="w-11 text-right font-medium">{s.battery_pct != null ? `${s.battery_pct}%` : "Mains"}</span></div>
                           <div className="flex items-center gap-2"><Signal className="size-3.5 text-text3" /><Bars pct={s.signal_pct ?? 0} /><span className="ml-auto text-text3">seen {ago(s.last_seen_at)}</span></div>
                         </div>
-                        <div className="mt-3"><StatusChip status={st.status} icon={st.icon}>{st.label}</StatusChip></div>
+                        <div className="mt-3"><MetaChip m={st} /></div>
                       </div>
                     )
                   })}
@@ -80,7 +80,7 @@ function Bars({ pct }: { pct: number }) {
   )
 }
 
-function HelpCard({ title, icon: Icon, hex, steps }: { title: string; icon: any; hex: string; steps: string[] }) {
+function HelpCard({ title, icon: Icon, hex, steps }: { title: string; icon: LucideIcon; hex: string; steps: string[] }) {
   return (
     <Card className="p-4">
       <div className="mb-3 flex items-center gap-2"><span className="inline-flex size-8 items-center justify-center rounded-lg text-white" style={{ background: hex }}><Icon className="size-4" /></span><span className="font-heading text-[15px]">{title}</span></div>

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Camera, CheckCircle2, CircleSlash, Plus, Search, Settings2, TriangleAlert, Users } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Async, Button, Card, Chip, EmptyState, Field, Input, Modal, PageTitle, SampleDataChip, StatusChip } from '../../../components/ui'
+import { Async, Button, Card, Chip, EmptyState, Field, Input, Modal, PageTitle, SampleDataChip, MetaChip } from '../../../components/ui'
 import { api, post } from '../../../lib/api'
 import { ExerciseFigure } from '../lib'
 
@@ -43,7 +43,7 @@ export function Library() {
                   <Card key={e.id} className="cursor-pointer overflow-hidden transition hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-14px_rgba(14,22,51,.4)]" onClick={() => nav(`/physio/exercises/${e.id}`)}>
                     <div className="flex justify-center bg-gradient-to-br from-physio-100 to-[#ecfccb] py-4"><ExerciseFigure drawing={e.drawing_key} size={120} bg={false} /></div>
                     <div className="p-4">
-                      <div className="flex items-start gap-2"><div className="min-w-0 flex-1"><div className="font-heading text-[16px] leading-5">{e.name}</div><div className="text-[13px] text-text3">{e.name_bn}</div></div><StatusChip status={m.status} icon={m.icon}>{m.label}</StatusChip></div>
+                      <div className="flex items-start gap-2"><div className="min-w-0 flex-1"><div className="font-heading text-[16px] leading-5">{e.name}</div><div className="text-[13px] text-text3">{e.name_bn}</div></div><MetaChip m={m} /></div>
                       <div className="mt-3 flex flex-wrap gap-1.5">{e.joints_measured.map((j: string) => <span key={j} className="rounded-full bg-physio-100 px-2.5 py-0.5 text-[12px] font-semibold text-physio-700">{j}</span>)}</div>
                       <div className="mt-3 flex items-center gap-3 text-[12.5px] text-text3">
                         <span className="inline-flex items-center gap-1"><Camera className="size-3.5" />{e.camera_position?.split(',')[0] ?? '—'}</span>

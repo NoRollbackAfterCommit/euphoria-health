@@ -120,7 +120,7 @@ function Editor({ d }: { d: Q }) {
         <ApprovalBar who={me.full_name} role="script editor" primary="Send for sign-off" primaryIcon={Send} loading={save.isPending}
           onPrimary={() => save.mutate()} />
       )}
-      {save.error && <div className="text-[13px] text-critical">{(save.error as Error).message}</div>}
+      {save.error && <div className="text-[13px] text-critical">{save.error.message}</div>}
     </div>
   )
 }

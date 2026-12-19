@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bell, CheckCircle2, Languages, Plus, Save, ShieldCheck, SlidersHorizontal, Smartphone, Users } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Async, Avatar, Button, Card, Field, Input, PageTitle, Panel, SampleDataChip, Select, StatusChip, Textarea, Toggle } from '../../../components/ui'
+import { useResetOn } from '../../../lib/hooks'
 import { api, put } from '../../../lib/api'
 
 const LANGS = [['bn', 'বাংলা', 'Bengali'], ['en', 'English', 'English'], ['hi', 'हिंदी', 'Hindi']]
@@ -10,7 +11,7 @@ export function Settings() {
   const qc = useQueryClient()
   const q = useQuery({ queryKey: ['physio', 'settings'], queryFn: () => api<any>('/physio/settings') })
   const [f, setF] = useState<any>(null)
-  useEffect(() => { if (q.data) setF({ languages: q.data.languages, default_reminder_time: (q.data.default_reminder_time ?? '08:30').slice(0, 5), on_phone_statement: q.data.on_phone_statement ?? '' }) }, [q.data])
+  useResetOn([q.data], () => { if (q.data) setF({ languages: q.data.languages, default_reminder_time: (q.data.default_reminder_time ?? '08:30').slice(0, 5), on_phone_statement: q.data.on_phone_statement ?? '' }) })
   const save = useMutation({ mutationFn: () => put('/physio/settings', f), onSuccess: () => qc.invalidateQueries({ queryKey: ['physio', 'settings'] }) })
   const dirty = f && q.data && JSON.stringify(f) !== JSON.stringify({ languages: q.data.languages, default_reminder_time: (q.data.default_reminder_time ?? '08:30').slice(0, 5), on_phone_statement: q.data.on_phone_statement ?? '' })
   return (

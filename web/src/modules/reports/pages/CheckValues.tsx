@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, CheckCheck, FileWarning, FlaskConical, Hash, HelpCircle, Layers, Pencil, ScanLine, TriangleAlert } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
   ApprovalBar, Async, Avatar, Button, Card, Chip, DocumentPreview, Field, Input, LocalAIBadge, Modal, PageTitle, SourceChip, StatusChip, Textarea, clsx,
 } from '../../../components/ui'
+import { useResetOn } from '../../../lib/hooks'
 import { api, patch, post } from '../../../lib/api'
 import { useAuth } from '../../../lib/auth'
 import { fmtTime } from '../../../lib/format'
@@ -27,7 +28,7 @@ function Checker({ r }: { r: ReportDetail }) {
   const [reason, setReason] = useState('')
   const selected = r.results.find((x) => x.id === sel)
   const [page, setPage] = useState(selected?.page_no ?? 1)
-  useEffect(() => { if (selected?.page_no) setPage(selected.page_no) }, [selected?.page_no])
+  useResetOn([selected?.page_no], () => { if (selected?.page_no) setPage(selected.page_no) })
 
   const refresh = () => qc.invalidateQueries({ queryKey: ['reports'] })
   const save = useMutation({

@@ -110,3 +110,24 @@ export function HeatCell({ value, label }: { value: number | null; label?: strin
   const bg = value >= 80 ? '#22C55E' : value >= 60 ? '#A3E635' : value >= 40 ? '#F59E0B' : '#F43F5E'
   return <span className="inline-flex h-9 w-full items-center justify-center rounded-lg text-[13px] font-semibold text-white" style={{ background: bg }}>{label ?? `${value}%`}</span>
 }
+
+/** Trend line with the report's own range as a green band; the band always stays in view (extends the axis). */
+export function BandTrend({ data, color = '#8B5CF6', band, unit, height = 240, name = 'Value' }: {
+  data: { when: string; value: number }[]; color?: string; band?: [number, number]; unit?: string; height?: number; name?: string
+}) {
+  const id = `bt${color.slice(1)}`
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <AreaChart data={data} margin={{ top: 10, right: 12, left: -6, bottom: 0 }}>
+        <defs><linearGradient id={id} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={color} stopOpacity={0.35} /><stop offset="1" stopColor={color} stopOpacity={0} /></linearGradient></defs>
+        <CartesianGrid stroke="#E1E6F0" vertical={false} />
+        {band && <ReferenceArea y1={band[0]} y2={band[1]} fill="#BBF7D0" fillOpacity={0.55} ifOverflow="extendDomain" />}
+        <XAxis dataKey="when" {...axis} />
+        <YAxis {...axis} unit={unit} width={56} domain={['auto', 'auto']} />
+        <Tooltip contentStyle={{ borderRadius: 12, border: '1px solid #E1E6F0', fontSize: 13 }} />
+        <Area type="monotone" dataKey="value" name={name} stroke={color} strokeWidth={2.5} fill={`url(#${id})`}
+          dot={{ r: 4, fill: color, stroke: '#fff', strokeWidth: 2 }} activeDot={{ r: 6 }} />
+      </AreaChart>
+    </ResponsiveContainer>
+  )
+}

@@ -5,12 +5,11 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { ApprovalBar, Async, Avatar, BackLink, Button, Card, IconBubble, LocalAIBadge, Panel, SourceChip, StatusChip, Textarea, Toggle, clsx } from '../../../components/ui'
-import { post } from '../../../lib/api'
+import { ApprovalBar, Async, Avatar, BackLink, Button, Card, LocalAIBadge, Panel, SourceChip, StatusChip, Textarea, Toggle, clsx } from '../../../components/ui'
 import { useAuth } from '../../../lib/auth'
-import { api } from '../../../lib/api'
-import { fmtDate, fmtDateTime, fmtTime } from '../../../lib/format'
-import { AnswerPill, KIND, KindChip, LangChip, Waveform, conditionIcon, mmss, waiting, type CallDetail, type QueueItem } from '../lib'
+import { api, post } from '../../../lib/api'
+import { fmtDate, fmtDateTime, fmtTime, mmss } from '../../../lib/format'
+import { AnswerPill, KIND, KindChip, LangChip, Waveform, Fact, ConditionIcon, waiting, type CallDetail, type QueueItem, Choice } from '../lib'
 
 type Task = QueueItem & {
   call_detail: CallDetail | null; flagged_answer_id: string | null
@@ -56,13 +55,13 @@ function Body({ d }: { d: Task }) {
   const [toConsultant, setToConsultant] = useState(d.kind === 'red_flag')
   const [handOver, setHandOver] = useState(false)
   const [dialled, setDialled] = useState(d.status === 'in_progress')
+  const [closedNow] = useState(() => new Date().toISOString())
   const callBack = useMutation({ mutationFn: () => post<{ dial: string }>(`/aftercare/tasks/${d.task_id}/call-back`), onSuccess: () => setDialled(true) })
   const close = useMutation({
     mutationFn: () => post(`/aftercare/tasks/${d.task_id}/outcome`, { spoke_to: who, advice: who === 'no_answer' ? null : advice, note, send_to_consultant: toConsultant, hand_over: handOver }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['aftercare'] }),
   })
   const call = d.call_detail
-  const Cond = conditionIcon(d.condition)
   const closed = d.status === 'done' || close.isSuccess
   const ready = who === 'no_answer' || (who && advice)
 
@@ -75,7 +74,7 @@ function Body({ d }: { d: Task }) {
           <div className="flex-1 min-w-[240px]">
             <h1 className="text-[26px] leading-8">{d.title}</h1>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-[14px] text-white/90">
-              <b>{d.patient.name}, {d.patient.age}</b><span>·</span><Cond className="size-4" />{d.condition}<span>·</span>Day {d.call.day}, {fmtTime(d.call.due_at)}
+              <b>{d.patient.name}, {d.patient.age}</b><span>·</span><ConditionIcon condition={d.condition} className="size-4" />{d.condition}<span>·</span>Day {d.call.day}, {fmtTime(d.call.due_at)}
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -118,10 +117,10 @@ function Body({ d }: { d: Task }) {
         <div className="space-y-5">
           <Panel title="Before you call" color="aftercare" icon={Hospital}>
             <div className="grid grid-cols-2 gap-2">
-              <Tile icon={Hospital} label="Discharged" value={d.enrolment?.discharged_at ? `${fmtDate(d.enrolment.discharged_at)}${d.enrolment.ward ? `, ${d.enrolment.ward}` : ''}` : '—'} />
-              <Tile icon={Stethoscope} label="Consultant" value={d.consultant} />
-              <Tile icon={Users} label="Family" value={d.contact ? `${d.contact.full_name}, ${d.contact.relation}` : '—'} />
-              <Tile icon={CalendarCheck} label="Follow-up" value={d.follow_up ? fmtDate(d.follow_up.due_on) : 'To book'} />
+              <Fact boxed icon={Hospital} label="Discharged" value={d.enrolment?.discharged_at ? `${fmtDate(d.enrolment.discharged_at)}${d.enrolment.ward ? `, ${d.enrolment.ward}` : ''}` : '—'} />
+              <Fact boxed icon={Stethoscope} label="Consultant" value={d.consultant} />
+              <Fact boxed icon={Users} label="Family" value={d.contact ? `${d.contact.full_name}, ${d.contact.relation}` : '—'} />
+              <Fact boxed icon={CalendarCheck} label="Follow-up" value={d.follow_up ? fmtDate(d.follow_up.due_on) : 'To book'} />
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-mist px-3 py-2 text-[13.5px]">
               <Pill className="size-4 text-[#EC4899]" />{d.medicines.join(', ')}<SourceChip>{d.medicines_source}</SourceChip>
@@ -141,7 +140,7 @@ function Body({ d }: { d: Task }) {
               <div>
                 <div className="font-heading text-[17px]">Task closed</div>
                 <div className="text-[13.5px] text-text2">
-                  by {d.red_flag?.closed_by ?? d.closed_by ?? me?.full_name} · {fmtDateTime(d.red_flag?.closed_at ?? d.closed_at ?? new Date().toISOString())}
+                  by {d.red_flag?.closed_by ?? d.closed_by ?? me?.full_name} · {fmtDateTime(d.red_flag?.closed_at ?? d.closed_at ?? closedNow)}
                 </div>
                 {(d.red_flag?.outcome_note || note) && <div className="mt-1 text-[13.5px]">{d.red_flag?.outcome_note ?? note}</div>}
               </div>
@@ -175,7 +174,7 @@ function Body({ d }: { d: Task }) {
         <div className={clsx(!ready && 'opacity-90')}>
           <ApprovalBar who={me.full_name} role="Care coordinator" primary={ready ? 'Close task' : 'Choose who and what first'} primaryIcon={CheckCircle2}
             loading={close.isPending} onPrimary={() => ready && close.mutate()} />
-          {close.error && <div className="mt-2 text-[13px] text-critical">{(close.error as Error).message}</div>}
+          {close.error && <div className="mt-2 text-[13px] text-critical">{close.error.message}</div>}
         </div>
       )}
       <div className="flex justify-end"><KindChip kind={d.kind} /></div>
@@ -200,22 +199,4 @@ function Line({ at, q, heard, en, chip, hot, extra, onPlay }: {
   )
 }
 
-function Tile({ icon, label, value }: { icon: typeof Phone; label: string; value: string }) {
-  return (
-    <div className="flex items-center gap-2.5 rounded-xl border border-line px-3 py-2">
-      <IconBubble icon={icon} color="aftercare" size="sm" />
-      <div className="min-w-0"><div className="text-[12px] text-text3">{label}</div><div className="truncate text-[13.5px] font-semibold">{value}</div></div>
-    </div>
-  )
-}
 
-export function Choice({ on, onClick, icon: Icon, label, hex }: { on: boolean; onClick: () => void; icon: typeof Phone; label: string; hex: string }) {
-  return (
-    <button type="button" onClick={onClick}
-      className={clsx('flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border-2 px-2 py-3 text-center text-[13px] font-semibold transition', on ? 'text-white' : 'border-line bg-white hover:border-strong-line')}
-      style={on ? { background: hex, borderColor: hex } : undefined}>
-      <span className={clsx('inline-flex size-9 items-center justify-center rounded-xl', on ? 'bg-white/25' : '')} style={on ? undefined : { background: `${hex}18`, color: hex }}><Icon className="size-5" /></span>
-      {label}
-    </button>
-  )
-}

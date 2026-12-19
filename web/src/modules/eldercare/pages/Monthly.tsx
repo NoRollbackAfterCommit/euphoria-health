@@ -6,7 +6,7 @@ import { ApprovalBar, Async, Card, Chip, Panel, StatTile } from '../../../compon
 import { TrendChart } from '../../../components/charts'
 import { api, post } from '../../../lib/api'
 import { IfCan, useAuth } from '../../../lib/auth'
-import { fmtDateTime } from '../../../lib/format'
+import { fmtDateTime, fmtDay } from '../../../lib/format'
 import { HomeHeader } from '../lib'
 
 function months() {
@@ -51,7 +51,7 @@ export function Monthly() {
                 <tbody>
                   {d.weeks.map((w: any) => (
                     <tr key={w.week_start} className="border-t border-line">
-                      <td className="py-2 font-medium">{new Date(w.week_start).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}{w.learning && <GraduationCap className="ml-1 inline size-3.5 text-[#0EA5E9]" />}</td>
+                      <td className="py-2 font-medium">{fmtDay(w.week_start)}{w.learning && <GraduationCap className="ml-1 inline size-3.5 text-[#0EA5E9]" />}</td>
                       <td>{w.sleep} h</td><td>{Math.round(w.active / 6) / 10} h</td>
                       <td><span className={w.missed ? 'font-semibold text-watch' : ''}>{w.missed}</span></td>
                       <td><span className={w.alerts ? 'font-semibold text-critical' : ''}>{w.alerts}</span></td>

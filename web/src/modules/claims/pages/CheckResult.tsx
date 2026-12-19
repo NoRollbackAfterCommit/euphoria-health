@@ -5,8 +5,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Async, BackLink, Button, Card, ProgressRing, SourceChip, clsx } from '../../../components/ui'
 import { api, patch, post } from '../../../lib/api'
 import { fmtDateTime } from '../../../lib/format'
-import { ClaimHeader, Flash, KIND, READY, WhoChip, type Header } from '../lib'
-import { DocModal } from './ClaimFile'
+import { ClaimHeader, Flash, KIND, READY, WhoChip, type Header, DocModal } from '../lib'
 
 type Finding = { id: string; n: number; kind: string; severity: 'blocker' | 'fix'; title: string; detail: string | null; how_to_fix: string | null; who: string
   status: 'open' | 'fixed' | 'accepted'; sources: { label: string; document_id: string | null }[]; claim_document_id: string | null }

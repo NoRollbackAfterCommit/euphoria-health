@@ -4,16 +4,19 @@ import {
   PhoneMissed, PhoneOff, Play, RotateCcw, Scissors, Siren, Stethoscope, Wind, type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { clsx, StatusChip, type Status } from '../../components/ui'
+import { useResetOn } from '../../lib/hooks'
+import { clsx, IconBubble, type Status, MetaChip } from '../../components/ui'
+import { LANG_LABEL, mmss } from '../../lib/format'
+import type { Patient } from '../../lib/types'
 
-export type Patient = { id: string; name: string; age: number | null; mrn?: string; sex?: string }
+export type { Patient }
 export type QueueItem = {
   task_id: string; kind: string; priority: string; title: string; detail: string | null; status: string; created_at: string
   closed_at: string | null; closed_by: string | null; outcome: string | null; waiting_min: number; patient: Patient
   call: { id: string; day: number; due_at: string; channel: string; status: string }; enrolment_id: string; language: string
   condition: string; heard: string | null; heard_en: string | null
 }
-export type Answer = {
+type Answer = {
   id: string; question_id: string; position: number; key: string; text_en: string; text_bn: string | null; text_hi: string | null
   matched_key: string | null; matched_label: string | null; matched_label_bn: string | null; is_unclear: boolean; is_red_flag: boolean
   confidence: number | null; heard: string | null; heard_en: string | null; at_s: number
@@ -35,20 +38,23 @@ export const KIND: Record<string, { label: string; icon: LucideIcon; status: Sta
 
 export function KindChip({ kind }: { kind: string }) {
   const k = KIND[kind] ?? KIND.routine
-  return <StatusChip status={k.status} icon={k.icon}>{k.label}</StatusChip>
+  return <MetaChip m={k} />
 }
 
-export const CONDITION_ICON: Record<string, LucideIcon> = {
+const CONDITION_ICON: Record<string, LucideIcon> = {
   'Heart bypass surgery': HeartPulse, 'Heart failure': HeartPulse, 'Knee replacement': Bone, 'Hip fracture surgery': Bone,
   'Caesarean delivery': Baby, 'Gallbladder surgery': Scissors, Pneumonia: Wind, 'Any other discharge': Activity,
 }
-export const conditionIcon = (c?: string | null) => (c && CONDITION_ICON[c]) || Droplets
+/** The icon for a patient's condition (falls back to a drop). */
+export function ConditionIcon({ condition, className }: { condition?: string | null; className?: string }) {
+  const I = (condition && CONDITION_ICON[condition]) || Droplets
+  return <I className={className} />
+}
 
-export const LANG: Record<string, string> = { bn: 'বাংলা', hi: 'हिंदी', en: 'English' }
 export function LangChip({ lang }: { lang: string }) {
   return (
     <span className="inline-flex h-6 items-center gap-1 rounded-full bg-[#F1EAFF] px-2 text-[12px] font-semibold text-[#6d28d9]">
-      <Languages className="size-3.5" />{LANG[lang] ?? lang}
+      <Languages className="size-3.5" />{LANG_LABEL[lang] ?? lang}
     </span>
   )
 }
@@ -59,7 +65,6 @@ export function waiting(min: number) {
   return h < 24 ? `${h} h` : `${Math.floor(h / 24)} d`
 }
 
-export const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
 /** A reply shown as a coloured pill: red flag, unclear, or the matched answer. */
 export function AnswerPill({ a, lang = 'en' }: { a: Pick<Answer, 'is_red_flag' | 'is_unclear' | 'matched_label' | 'matched_label_bn' | 'matched_key'>; lang?: string }) {
@@ -79,7 +84,7 @@ const Q_LABEL: Record<string, string> = {
   fever: 'Fever', breath: 'Breathless', wound: 'Wound', calf: 'Calf pain', walk: 'Walking', meds: 'Medicines', visit: 'Visit',
   weight: 'Weight', bleeding: 'Bleeding', pain: 'Pain', cough: 'Cough', feeding: 'Feeding',
 }
-export const qLabel = (k: string) => Q_LABEL[k] ?? k
+const qLabel = (k: string) => Q_LABEL[k] ?? k
 
 export function AnswerGrid({ answers, selected, onSelect }: { answers: Answer[]; selected?: string | null; onSelect?: (a: Answer) => void }) {
   return (
@@ -111,7 +116,7 @@ export function Waveform({ duration, markers = [], seed = 'x', height = 56, colo
   const [pos, setPos] = useState(startAt ?? 0)
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState(1)
-  useEffect(() => { if (startAt != null) { setPos(startAt); setPlaying(true) } }, [startAt])
+  useResetOn([startAt], () => { if (startAt != null) { setPos(startAt); setPlaying(true) } })
   useEffect(() => {
     if (!playing) return
     const t = setInterval(() => setPos((p) => (p + 0.25 * speed >= duration ? (setPlaying(false), duration) : p + 0.25 * speed)), 250)
@@ -165,7 +170,7 @@ export const CALL_STATE: Record<string, { label: string; status: Status; icon: L
 }
 export function CallStateChip({ state }: { state: string }) {
   const s = CALL_STATE[state] ?? CALL_STATE.scheduled
-  return <StatusChip status={s.status} icon={s.icon}>{s.label}</StatusChip>
+  return <MetaChip m={s} />
 }
 
 export function DayDots({ calls }: { calls: { day: number; status: string; flag?: boolean }[] }) {
@@ -193,5 +198,27 @@ export function HeardBubble({ heard, en, tone = PINK }: { heard: string | null; 
       <div className="text-[16px] font-semibold leading-6">{heard}</div>
       {en && <div className="mt-0.5 text-[13.5px] text-text2">“{en}”</div>}
     </div>
+  )
+}
+
+/** Icon + label + value tile for the patient facts strip (`boxed` = outlined instead of filled). */
+export function Fact({ icon, label, value, boxed }: { icon: LucideIcon; label: string; value: string; boxed?: boolean }) {
+  return (
+    <div className={clsx('flex items-center gap-2.5 rounded-xl px-3 py-2', boxed ? 'border border-line' : 'bg-mist')}>
+      <IconBubble icon={icon} color="aftercare" size="sm" />
+      <div className="min-w-0"><div className="text-[12px] text-text3">{label}</div><div className="truncate text-[13.5px] font-semibold">{value}</div></div>
+    </div>
+  )
+}
+
+/** Big tap-to-pick option tile (icon above label), filled with `hex` when chosen. */
+export function Choice({ on, onClick, icon: Icon, label, hex }: { on: boolean; onClick: () => void; icon: LucideIcon; label: string; hex: string }) {
+  return (
+    <button type="button" onClick={onClick}
+      className={clsx('flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border-2 px-2 py-3 text-center text-[13px] font-semibold transition', on ? 'text-white' : 'border-line bg-white hover:border-strong-line')}
+      style={on ? { background: hex, borderColor: hex } : undefined}>
+      <span className={clsx('inline-flex size-9 items-center justify-center rounded-xl', on ? 'bg-white/25' : '')} style={on ? undefined : { background: `${hex}18`, color: hex }}><Icon className="size-5" /></span>
+      {label}
+    </button>
   )
 }

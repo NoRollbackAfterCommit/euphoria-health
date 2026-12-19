@@ -4,8 +4,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Async, Avatar, Button, Card, EmptyState, IconBubble, PageTitle, SampleDataChip, SourceChip, StatTile, StatusChip, Tabs, clsx } from '../../../components/ui'
 import { api, post } from '../../../lib/api'
-import { fmtDateTime } from '../../../lib/format'
-import { deviceLabel, shortDay } from '../lib'
+import { fmtDateTime, fmtDay } from '../../../lib/format'
+import { deviceLabel} from '../lib'
 
 const devIcon: Record<string, LucideIcon> = { central_line: HeartPulse, urinary_catheter: Droplets, ventilator: Wind, other: Activity }
 
@@ -46,7 +46,7 @@ export function Devices() {
                     <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px]">
                       <StatusChip status="info">{c.definition} · v{c.version_no}</StatusChip>
                       {c.organism && <span className="italic text-text2">{c.organism}</span>}
-                      {c.collected_at && <span className="text-text3">· {c.sample_type}, {shortDay(c.collected_at)}</span>}
+                      {c.collected_at && <span className="text-text3">· {c.sample_type}, {fmtDay(c.collected_at)}</span>}
                     </div>
                     <div className="mt-3 space-y-1.5">
                       {c.evidence.items.map((e: any, i: number) => (

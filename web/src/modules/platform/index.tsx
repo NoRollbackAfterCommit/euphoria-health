@@ -1,14 +1,16 @@
 import { Cpu, History, Inbox, LayoutGrid, Palette, Plug, ScrollText, ShieldCheck, Users as UsersIcon } from 'lucide-react'
+import { lazyPage } from '../../lib/lazy'
 import type { ModuleDef } from '../types'
-import { Audit } from './pages/Audit'
-import { Connections } from './pages/Connections'
-import { Consent } from './pages/Consent'
-import { Foundations } from './pages/Foundations'
-import { LocalAI } from './pages/LocalAI'
-import { MyTasks } from './pages/MyTasks'
-import { Rules } from './pages/Rules'
-import { SuiteHome } from './pages/SuiteHome'
-import { Users } from './pages/Users'
+
+const Audit = lazyPage(() => import('./pages/Audit'), 'Audit')
+const Connections = lazyPage(() => import('./pages/Connections'), 'Connections')
+const Consent = lazyPage(() => import('./pages/Consent'), 'Consent')
+const Foundations = lazyPage(() => import('./pages/Foundations'), 'Foundations')
+const LocalAI = lazyPage(() => import('./pages/LocalAI'), 'LocalAI')
+const MyTasks = lazyPage(() => import('./pages/MyTasks'), 'MyTasks')
+const Rules = lazyPage(() => import('./pages/Rules'), 'Rules')
+const SuiteHome = lazyPage(() => import('./pages/SuiteHome'), 'SuiteHome')
+const Users = lazyPage(() => import('./pages/Users'), 'Users')
 
 export const module: ModuleDef = {
   key: 'platform',

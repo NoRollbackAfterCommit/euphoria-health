@@ -2,10 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Activity, Check, CheckCircle2, Phone, PhoneOff, SlidersHorizontal, TrendingUp } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Async, Avatar, Button, Card, Chip, EmptyState, PageTitle, Panel, SampleDataChip, SourceChip, StatusChip, Tabs, clsx } from '../../../components/ui'
+import { Async, Avatar, Button, Card, Chip, EmptyState, PageTitle, Panel, SampleDataChip, SourceChip, StatusChip, Tabs, clsx, MetaChip } from '../../../components/ui'
 import { api, post } from '../../../lib/api'
-import { ago, fmtDateTime } from '../../../lib/format'
-import { dayShort, flagMeta, painColor, taskMeta } from '../lib'
+import { ago, fmtDateTime, fmtDay } from '../../../lib/format'
+import { flagMeta, painColor, taskMeta } from '../lib'
 
 export function Tasks() {
   const nav = useNavigate()
@@ -46,7 +46,7 @@ export function Tasks() {
                     <div className="flex flex-wrap items-center gap-3">
                       <Avatar name={t.patient} size={48} />
                       <div className="flex-1"><div className="font-heading text-[20px]">{t.patient}</div><div className="text-[13px] text-text3">{t.condition} · {t.phone}</div></div>
-                      <StatusChip status={(taskMeta(t.kind)).status} icon={(taskMeta(t.kind)).icon}>{(taskMeta(t.kind)).label}</StatusChip>
+                      <MetaChip m={(taskMeta(t.kind))} />
                     </div>
                     <div className="mt-4 space-y-2">{t.evidence.map((e: any, i: number) => <div key={i} className="flex items-center gap-2 rounded-xl bg-mist px-3 py-2"><span className="flex-1 font-medium">{e.label}</span><SourceChip>{e.source}</SourceChip></div>)}</div>
                     {status === 'open' ? (
@@ -62,7 +62,7 @@ export function Tasks() {
                       {t.last_sessions.map((s: any) => (
                         <button key={s.id} onClick={() => nav(`/physio/sessions/${s.id}`)} className="flex w-full items-center gap-3 rounded-xl border border-line px-3 py-2 text-left hover:bg-mist cursor-pointer">
                           <span className="inline-flex size-9 items-center justify-center rounded-lg font-heading text-white" style={{ background: painColor(s.pain_score) }}>{s.pain_score}</span>
-                          <span className="flex-1 text-[14px]">{dayShort(s.started_at)}</span>
+                          <span className="flex-1 text-[14px]">{fmtDay(s.started_at)}</span>
                           {s.status === 'completed' ? <StatusChip status="good">Completed</StatusChip> : <StatusChip status="critical">Ended early</StatusChip>}
                         </button>
                       ))}

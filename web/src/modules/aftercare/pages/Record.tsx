@@ -4,8 +4,8 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Async, Avatar, BackLink, Button, Card, Field, Input, Modal, Panel, Select, StatusChip } from '../../../components/ui'
 import { api, patch, post } from '../../../lib/api'
-import { fmtDate, fmtDateTime, fmtTime } from '../../../lib/format'
-import { AnswerGrid, CALL_STATE, CallStateChip, DayDots, LANG, LangChip, conditionIcon, type CallDetail, type Patient } from '../lib'
+import { fmtDate, fmtDateTime, fmtTime, LANG_LABEL } from '../../../lib/format'
+import { AnswerGrid, CALL_STATE, CallStateChip, DayDots, LangChip, ConditionIcon, type CallDetail, type Patient } from '../lib'
 
 type Rec = {
   id: string; status: string; paused: boolean; patient: Patient; phone: string; language: string; condition: string; protocol_id: string
@@ -26,16 +26,15 @@ export function Record() {
     <div className="space-y-5">
       <BackLink to="/aftercare" label="queue" />
       <Async q={r}>{(d) => {
-        const Cond = conditionIcon(d.condition)
         return (
           <>
             <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#db2777] via-[#ec4899] to-[#8b5cf6] p-6 text-white">
-              <Cond className="pointer-events-none absolute right-6 bottom-1 size-28 text-white/15" />
+              <ConditionIcon condition={d.condition} className="pointer-events-none absolute right-6 bottom-1 size-28 text-white/15" />
               <div className="relative flex flex-wrap items-center gap-4">
                 <Avatar name={d.patient.name} size={60} />
                 <div className="flex-1 min-w-[220px]">
                   <h1 className="text-[28px] leading-9">{d.patient.name}, {d.patient.age}</h1>
-                  <div className="flex flex-wrap items-center gap-2 text-[14px] text-white/90"><Cond className="size-4" />{d.condition} · {d.patient.mrn} · discharged {fmtDate(d.discharged_at)}</div>
+                  <div className="flex flex-wrap items-center gap-2 text-[14px] text-white/90"><ConditionIcon condition={d.condition} className="size-4" />{d.condition} · {d.patient.mrn} · discharged {fmtDate(d.discharged_at)}</div>
                 </div>
                 <DayDotsWhite calls={d.calls} />
               </div>
@@ -96,7 +95,7 @@ export function Record() {
               <div className="space-y-4">
                 <Panel title="Contact" color="aftercare" icon={Users}>
                   <dl className="space-y-2 text-[14px]">
-                    <Row k="Phone" v={d.phone} /><Row k="Language" v={LANG[d.language]} />
+                    <Row k="Phone" v={d.phone} /><Row k="Language" v={LANG_LABEL[d.language]} />
                     <Row k="Family" v={d.contact ? `${d.contact.full_name}, ${d.contact.relation}` : '—'} />
                     <Row k="Ward" v={d.ward ? `${d.ward}, bed ${d.bed}` : '—'} />
                   </dl>
@@ -147,7 +146,7 @@ function EditModal({ d, onClose }: { d: Rec; onClose: () => void }) {
       footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button loading={save.isPending} onClick={() => save.mutate()}>Save</Button></>}>
       <div className="space-y-3">
         <Field label="Phone"><Input value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
-        <Field label="Language"><Select value={lang} onChange={(e) => setLang(e.target.value)}>{Object.entries(LANG).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
+        <Field label="Language"><Select value={lang} onChange={(e) => setLang(e.target.value)}>{Object.entries(LANG_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
         <Field label="Protocol"><Select value={proto} onChange={(e) => setProto(e.target.value)}>{p.data?.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>
       </div>
     </Modal>

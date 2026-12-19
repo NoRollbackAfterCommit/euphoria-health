@@ -3,19 +3,18 @@ import { BatteryLow, Clock, House, MapPin, PhoneCall, Siren, WifiOff } from 'luc
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Async, Avatar, Card, Chip, EmptyState, ModuleHero, SampleDataChip, clsx } from '../../../components/ui'
-import { api } from '../../../lib/api'
 import { ago, fmtTime } from '../../../lib/format'
-import { HomeStateChip, Notice, alertKind, homeStateMeta, room, roomKind, stateMeta, type HomeState } from '../lib'
+import { HomeStateChip, Notice, alertKind, homeStateMeta, room, roomKind, stateMeta, homesQuery, type Home, type HomeState } from '../lib'
 
 export function Homes() {
   const nav = useNavigate()
   const [state, setState] = useState<string>('')
-  const q = useQuery({ queryKey: ['eldercare', 'homes'], queryFn: () => api<any>('/eldercare/homes'), refetchInterval: 30000 })
+  const q = useQuery({ ...homesQuery, refetchInterval: 30000 })
   return (
     <div className="space-y-5">
       <Async q={q}>{(d) => {
-        const items = d.items.filter((h: any) => !state || h.state === state)
-        const open = (h: any) => nav(h.state === 'alert' && h.open_alert ? `/eldercare/alerts/${h.open_alert.id}` : h.state === 'installing' ? `/eldercare/homes/${h.id}/install` : `/eldercare/homes/${h.id}`)
+        const items = d.items.filter((h) => !state || h.state === state)
+        const open = (h: Home) => nav(h.state === 'alert' && h.open_alert ? `/eldercare/alerts/${h.open_alert.id}` : h.state === 'installing' ? `/eldercare/homes/${h.id}/install` : `/eldercare/homes/${h.id}`)
         return (
           <>
             <ModuleHero module="eldercare" icon={House} title="Homes" subtitle="Every home, worst first" actions={<SampleDataChip />}
@@ -33,7 +32,7 @@ export function Homes() {
             </div>
             {!items.length ? <Card><EmptyState icon={House} color="eldercare" title="No homes in this group" /></Card> : (
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {items.map((h: any) => <HomeCard key={h.id} h={h} onClick={() => open(h)} />)}
+                {items.map((h) => <HomeCard key={h.id} h={h} onClick={() => open(h)} />)}
               </div>
             )}
             <Notice text={d.notice} />
@@ -44,7 +43,7 @@ export function Homes() {
   )
 }
 
-function HomeCard({ h, onClick }: { h: any; onClick: () => void }) {
+function HomeCard({ h, onClick }: { h: Home; onClick: () => void }) {
   const m = stateMeta(h.state)
   const k = h.open_alert ? alertKind(h.open_alert.kind) : null
   const r = h.last_activity?.room ? room(roomKind(h.last_activity.room)) : null
