@@ -1,25 +1,57 @@
-import { Cpu, FlaskConical, HeartHandshake, Mic, PersonStanding, ReceiptIndianRupee, ShieldCheck, Bug, House, Smartphone } from 'lucide-react'
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Button, Field, Input } from '../components/ui'
-import { post, tokenStore } from '../lib/api'
+import { useQuery } from '@tanstack/react-query'
+import { Building2, Bug, CloudOff, Cpu, FlaskConical, HeartHandshake, House, Mic, PersonStanding, ReceiptIndianRupee, RotateCw, ShieldCheck, Smartphone } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Button, Field, Input, Select, clsx } from '../components/ui'
+import { api, post, tokenStore } from '../lib/api'
 
 const floating = [
   { icon: FlaskConical, c: '#8B5CF6' }, { icon: ReceiptIndianRupee, c: '#F59E0B' }, { icon: HeartHandshake, c: '#EC4899' },
   { icon: Mic, c: '#14B8A6' }, { icon: Bug, c: '#F43F5E' }, { icon: PersonStanding, c: '#22C55E' }, { icon: House, c: '#0EA5E9' },
 ]
 
+type Lang = 'en' | 'bn' | 'hi'
+const T: Record<Lang, { title: string; login: string; send: string; code: string; signIn: string; other: string; resend: string; hospital: string }> = {
+  en: { title: 'Sign in', login: 'Phone or email', send: 'Send code', code: 'Six-digit code', signIn: 'Sign in', other: 'Use another phone or email', resend: 'Send a new code', hospital: 'Hospital' },
+  bn: { title: 'সাইন ইন', login: 'ফোন বা ইমেল', send: 'কোড পাঠান', code: 'ছয় সংখ্যার কোড', signIn: 'সাইন ইন', other: 'অন্য ফোন বা ইমেল', resend: 'নতুন কোড পাঠান', hospital: 'হাসপাতাল' },
+  hi: { title: 'साइन इन', login: 'फ़ोन या ईमेल', send: 'कोड भेजें', code: 'छह अंकों का कोड', signIn: 'साइन इन', other: 'दूसरा फ़ोन या ईमेल', resend: 'नया कोड भेजें', hospital: 'अस्पताल' },
+}
+
+/** Six boxes, one digit each; paste fills them all. */
+function CodeBoxes({ value, onChange, onDone }: { value: string; onChange: (v: string) => void; onDone: () => void }) {
+  const refs = useRef<(HTMLInputElement | null)[]>([])
+  useEffect(() => { refs.current[Math.min(value.length, 5)]?.focus() }, [value.length])
+  return (
+    <div className="flex gap-2" onPaste={(e) => { const d = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6); if (d) { e.preventDefault(); onChange(d) } }}>
+      {Array.from({ length: 6 }).map((_, i) => (
+        <input key={i} ref={(el) => { refs.current[i] = el }} inputMode="numeric" maxLength={1} aria-label={`Digit ${i + 1}`} autoComplete={i === 0 ? 'one-time-code' : 'off'}
+          value={value[i] ?? ''}
+          onChange={(e) => { const d = e.target.value.replace(/\D/g, '').slice(-1); if (!d) return; const next = (value.slice(0, i) + d).slice(0, 6); onChange(next) }}
+          onKeyDown={(e) => {
+            if (e.key === 'Backspace') { e.preventDefault(); onChange(value.slice(0, Math.max(0, value.length - 1))) }
+            if (e.key === 'Enter' && value.length === 6) onDone()
+          }}
+          className={clsx('h-14 w-12 rounded-xl border-2 bg-white text-center font-heading text-[24px] outline-none transition',
+            value[i] ? 'border-cobalt bg-cobalt-tint/40' : i === value.length ? 'border-cobalt ring-4 ring-cobalt/15' : 'border-strong-line')} />
+      ))}
+    </div>
+  )
+}
+
 export function SignIn() {
-  const nav = useNavigate()
   const [login, setLogin] = useState('9000000000')
   const [code, setCode] = useState('')
   const [step, setStep] = useState<'login' | 'code'>('login')
   const [err, setErr] = useState<string>()
   const [busy, setBusy] = useState(false)
+  const [lang, setLang] = useState<Lang>((localStorage.getItem('eh_lang') as Lang) || 'en')
+  const orgs = useQuery({ queryKey: ['orgs'], queryFn: () => api<{ id: string; name: string; city: string }[]>('/auth/organisations'), retry: false })
+  const [org, setOrg] = useState('')
+  const t = T[lang]
+  useEffect(() => { localStorage.setItem('eh_lang', lang) }, [lang])
 
   async function send() {
     setBusy(true); setErr(undefined)
-    try { await post('/auth/request-code', { login }); setStep('code') } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
+    try { await post('/auth/request-code', { login }); setStep('code'); setCode('') } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
   }
   async function verify() {
     setBusy(true); setErr(undefined)
@@ -29,7 +61,6 @@ export function SignIn() {
       location.href = '/'
     } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
   }
-  void nav
 
   return (
     <div className="grid min-h-full lg:grid-cols-2">
@@ -46,33 +77,54 @@ export function SignIn() {
             ))}
           </div>
           <h1 className="text-[40px] leading-[46px]">Seven AI helpers.<br />One hospital.</h1>
-          <div className="mt-6 flex items-center gap-3 rounded-2xl bg-white/10 p-4 w-fit">
-            <Cpu className="size-6 text-aqua" /><div className="text-[14px]"><b>Local AI is running</b><div className="text-white/70">Nothing leaves the hospital</div></div>
+          <div className="mt-6 flex w-fit flex-wrap gap-3">
+            <div className="flex items-center gap-3 rounded-2xl bg-white/10 p-4">
+              <span className="relative inline-flex"><Cpu className="size-6 text-aqua" /><span className="absolute -right-1 -top-1 size-2.5 rounded-full bg-[#22C55E] animate-pulse" /></span>
+              <div className="text-[14px]"><b>Local AI is running</b><div className="text-white/70">Nothing leaves the hospital</div></div>
+            </div>
+            <div className="flex items-center gap-3 rounded-2xl bg-white/10 p-4"><CloudOff className="size-6 text-aqua" /><div className="text-[14px]"><b>0 cloud calls</b><div className="text-white/70">No passwords either</div></div></div>
           </div>
         </div>
       </div>
       <div className="flex items-center justify-center p-8">
         <div className="w-full max-w-sm space-y-6">
+          <div className="flex justify-end gap-1 rounded-xl">
+            {(['en', 'bn', 'hi'] as Lang[]).map((l) => (
+              <button key={l} onClick={() => setLang(l)} className={clsx('h-8 rounded-lg px-3 text-[13px] font-semibold cursor-pointer', lang === l ? 'bg-midnight text-white' : 'text-text2 hover:bg-white')}>
+                {{ en: 'English', bn: 'বাংলা', hi: 'हिंदी' }[l]}
+              </button>
+            ))}
+          </div>
           <div>
-            <h2 className="text-[30px] leading-9">Sign in</h2>
-            <p className="text-text2">Meghna Hospital, Kolkata</p>
+            <h2 className="text-[30px] leading-9">{t.title}</h2>
+            <p className="text-text2">{orgs.data?.find((o) => o.id === org)?.name ?? orgs.data?.[0]?.name ?? 'Meghna Hospital'}, Kolkata</p>
           </div>
           {step === 'login' ? (
             <>
-              <Field label="Phone or email" help="Demo: 9000000000 (all roles)"><Input value={login} onChange={(e) => setLogin(e.target.value)} /></Field>
-              <Button className="w-full" size="lg" icon={Smartphone} loading={busy} onClick={send}>Send code</Button>
+              <Field label={t.hospital}>
+                <div className="relative"><Building2 className="pointer-events-none absolute left-3 top-3 size-4 text-text3" />
+                  <Select value={org} onChange={(e) => setOrg(e.target.value)} className="pl-9">
+                    {(orgs.data ?? [{ id: '', name: 'Meghna Hospital', city: 'Kolkata' }]).map((o) => <option key={o.id} value={o.id}>{o.name}, {o.city}</option>)}
+                  </Select></div>
+              </Field>
+              <Field label={t.login} help="Demo: 9000000000 (all roles)" error={err}>
+                <Input value={login} onChange={(e) => setLogin(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()} />
+              </Field>
+              <Button className="w-full" size="lg" icon={Smartphone} loading={busy} onClick={send}>{t.send}</Button>
             </>
           ) : (
             <>
-              <Field label="Six-digit code" help="Demo code: 123456" error={err}>
-                <Input autoFocus inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-                  onKeyDown={(e) => e.key === 'Enter' && verify()} className="tracking-[.5em] text-center text-[20px] h-12" />
+              <div className="rounded-2xl bg-good-bg px-4 py-3 text-[14px] text-good"><b>Code sent</b> to {login}</div>
+              <Field label={t.code} help="Demo code: 123456" error={err}>
+                <CodeBoxes value={code} onChange={setCode} onDone={verify} />
               </Field>
-              <Button className="w-full" size="lg" icon={ShieldCheck} loading={busy} onClick={verify}>Sign in</Button>
-              <button className="w-full text-[14px] font-semibold text-cobalt-text cursor-pointer" onClick={() => setStep('login')}>Use another phone or email</button>
+              <Button className="w-full" size="lg" icon={ShieldCheck} loading={busy} disabled={code.length !== 6} onClick={verify}>{t.signIn}</Button>
+              <div className="flex justify-between text-[14px] font-semibold text-cobalt-text">
+                <button className="cursor-pointer" onClick={() => setStep('login')}>{t.other}</button>
+                <button className="inline-flex cursor-pointer items-center gap-1" onClick={send}><RotateCw className="size-3.5" />{t.resend}</button>
+              </div>
             </>
           )}
-          {step === 'login' && err && <p className="text-critical text-[14px]">{err}</p>}
         </div>
       </div>
     </div>
