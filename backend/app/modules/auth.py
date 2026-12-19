@@ -49,4 +49,6 @@ def verify(body: VerifyRequest, db: Connection = Depends(get_db)):
 def me(user: CurrentUser = Depends(current_user), db: Connection = Depends(get_db)):
     org = q1(db, "select id, name, city from core.organisation where id = :id", id=user.org_id)
     return {"id": user.id, "full_name": user.full_name, "kind": user.kind, "roles": user.roles,
-            "language": user.language, "organisation": org}
+            "language": user.language, "organisation": org,
+            # module -> actions the user's roles allow ("view", "edit", "approve"); the web hides what is not allowed.
+            "permissions": {m: sorted(a) for m, a in sorted(user.permissions.items())} if user.kind == "staff" else {}}

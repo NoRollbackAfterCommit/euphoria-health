@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Async, Button, DarkPanel, EmptyState, ModuleHero, Panel, ProgressRing, Sparkline, Tabs } from '../../../components/ui'
 import { Donut } from '../../../components/charts'
 import { api } from '../../../lib/api'
+import { useAuth } from '../../../lib/auth'
 import { moduleTheme } from '../../theme'
 import type { ModuleKey } from '../../types'
 import { EngineChip, ModuleIcon, WaitChip, moduleBase, moduleIcon, where, type Counts, type Engine, type Task } from '../lib'
@@ -23,6 +24,7 @@ export function SuiteHome() {
 
 function HomeBody({ h }: { h: Home }) {
   const nav = useNavigate()
+  const { can } = useAuth()
   return (
     <div className="space-y-6">
       <ModuleHero module="platform" icon={LayoutGrid} title={`${h.greeting}, ${h.first_name}`}
@@ -38,18 +40,25 @@ function HomeBody({ h }: { h: Home }) {
       {/* Seven module cards in their signature colours */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {h.modules.map((m, i) => <ModuleCard key={m.key} m={m} delay={i * 40} />)}
-        <Link to="/admin/ai" className="group relative overflow-hidden rounded-[18px] bg-midnight p-4 text-white animate-rise transition hover:-translate-y-0.5">
-          <div className="pointer-events-none absolute -right-8 -top-8 size-28 rounded-full bg-aqua/25 blur-xl" />
-          <div className="relative flex items-center gap-3">
-            <span className="inline-flex size-11 items-center justify-center rounded-2xl bg-aqua/20 text-aqua"><Cpu className="size-6" /></span>
-            <div className="font-heading text-[17px] leading-5">Local AI</div>
-          </div>
-          <div className="relative mt-4 flex items-end gap-2">
-            <span className="font-heading text-[34px] leading-9">{h.engines.length}</span>
-            <span className="mb-1 text-[13px] text-white/70">engines</span>
-            <span className="ml-auto mb-1 inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[12px]"><CloudOff className="size-3.5" />0 cloud calls</span>
-          </div>
-        </Link>
+        {(() => {
+          const cls = 'group relative overflow-hidden rounded-[18px] bg-midnight p-4 text-white animate-rise transition hover:-translate-y-0.5'
+          const body = (
+            <>
+              <div className="pointer-events-none absolute -right-8 -top-8 size-28 rounded-full bg-aqua/25 blur-xl" />
+              <div className="relative flex items-center gap-3">
+                <span className="inline-flex size-11 items-center justify-center rounded-2xl bg-aqua/20 text-aqua"><Cpu className="size-6" /></span>
+                <div className="font-heading text-[17px] leading-5">Local AI</div>
+              </div>
+              <div className="relative mt-4 flex items-end gap-2">
+                <span className="font-heading text-[34px] leading-9">{h.engines.length}</span>
+                <span className="mb-1 text-[13px] text-white/70">engines</span>
+                <span className="ml-auto mb-1 inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[12px]"><CloudOff className="size-3.5" />0 cloud calls</span>
+              </div>
+            </>
+          )
+          // Administrators open the Local AI page; everyone else sees the status only.
+          return can('platform') ? <Link to="/admin/ai" className={cls}>{body}</Link> : <div className={cls}>{body}</div>
+        })()}
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">

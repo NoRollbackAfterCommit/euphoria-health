@@ -12,10 +12,10 @@ from pydantic import BaseModel, Field
 from sqlalchemy.engine import Connection
 
 from ..audit import audit
-from ..auth import CurrentUser, current_user, staff_only
+from ..auth import CurrentUser, current_user, staff_only, module_access, require
 from ..db import get_db, q, q1, run, scalar
 
-router = APIRouter(prefix="/physio", tags=["Physio"])
+router = APIRouter(prefix="/physio", tags=["Physio"], dependencies=[Depends(module_access("physio"))])
 MODULE = "physio"
 HIGH_PAIN = 7  # sample internal value behind the [LIMIT] shown to staff
 
@@ -315,7 +315,7 @@ class SendIn(BaseModel):
     message_bn: str | None = None
 
 
-@router.post("/programmes/{prog_id}/send")
+@router.post("/programmes/{prog_id}/send", dependencies=[Depends(require("physio", "approve"))])
 def send_programme(prog_id: uuid.UUID, body: SendIn, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     prog = q1(db, "select * from physio.programme where id=:p and org_id=:o", p=prog_id, o=_org(user))
     if not prog:

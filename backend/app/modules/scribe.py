@@ -21,10 +21,10 @@ from sqlalchemy.engine import Connection
 
 from ..ai.gateway import generate
 from ..audit import audit
-from ..auth import CurrentUser, staff_only
+from ..auth import CurrentUser, staff_only, module_access, require
 from ..db import get_db, q, q1, run, scalar
 
-router = APIRouter(prefix="/scribe", tags=["scribe"])
+router = APIRouter(prefix="/scribe", tags=["scribe"], dependencies=[Depends(module_access("scribe"))])
 IST = ZoneInfo("Asia/Kolkata")
 LATEST_APP = "1.4.0"
 
@@ -713,7 +713,7 @@ class SignIn(BaseModel):
     print: bool = True
 
 
-@router.post("/notes/{note_id}/sign")
+@router.post("/notes/{note_id}/sign", dependencies=[Depends(require("scribe", "approve"))])
 def sign(note_id: UUID, body: SignIn, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)) -> dict:
     """Web P05 / App A06: the named doctor signs. Only then is anything printed, sent or exported."""
     n = _note_owner(db, user.org_id, note_id)
@@ -753,7 +753,7 @@ def sign(note_id: UUID, body: SignIn, user: CurrentUser = Depends(staff_only), d
             "printed": body.print, "sent_to_patient": body.send_to_patient, "recording_deleted": keep == 0}
 
 
-@router.post("/notes/{note_id}/send-back")
+@router.post("/notes/{note_id}/send-back", dependencies=[Depends(require("scribe", "approve"))])
 def send_back(note_id: UUID, body: dict | None = None, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)) -> dict:
     n = _note_owner(db, user.org_id, note_id)
     _editable(n)

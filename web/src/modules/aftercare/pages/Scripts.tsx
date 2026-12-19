@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ApprovalBar, Async, Button, Card, Field, Input, Modal, PageTitle, StatusChip, Tabs, Textarea, clsx, type Status } from '../../../components/ui'
 import { api, post } from '../../../lib/api'
-import { useAuth } from '../../../lib/auth'
+import { IfCan, useAuth } from '../../../lib/auth'
 import { fmtDate } from '../../../lib/format'
 import { conditionIcon } from '../lib'
 
@@ -133,8 +133,10 @@ function ScriptDetail({ id, onEdit }: { id: string; onEdit: (qid: string) => voi
             })}
           </div>
           {d.version.status === 'in_review' && me && (
-            <ApprovalBar who={me.full_name} role="Nursing head" primary={`Sign off version ${d.version.version_no}`}
-              loading={sign.isPending} onPrimary={() => sign.mutate(d.version.id)} onSendBack={() => setBack(true)} />
+            <IfCan module="aftercare" waitingFor="the nursing head">
+              <ApprovalBar who={me.full_name} role="Nursing head" primary={`Sign off version ${d.version.version_no}`}
+                loading={sign.isPending} onPrimary={() => sign.mutate(d.version.id)} onSendBack={() => setBack(true)} />
+            </IfCan>
           )}
           {d.version.status === 'approved' && d.versions.find((v) => v.id === d.version.id)?.signed_by && (
             <ApprovalBar who="" role="" primary="" onPrimary={() => {}} done={{ by: d.versions.find((v) => v.id === d.version.id)!.signed_by!, at: fmtDate(d.versions.find((v) => v.id === d.version.id)!.signed_off_at) }} />

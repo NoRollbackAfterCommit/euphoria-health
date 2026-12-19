@@ -6,7 +6,7 @@ import {
   ApprovalBar, Async, Button, Card, DocumentPreview, EmptyState, Field, LocalAIBadge, Modal, PageTitle, SourceChip, StatusChip, Tabs, Textarea, clsx,
 } from '../../../components/ui'
 import { api, post } from '../../../lib/api'
-import { useAuth } from '../../../lib/auth'
+import { IfCan, useAuth } from '../../../lib/auth'
 import { ago, fmtDateTime } from '../../../lib/format'
 import { moduleTheme } from '../../theme'
 import { ModuleIcon, WaitChip, asModule, moduleBase, type Counts, type Task } from '../lib'
@@ -139,8 +139,10 @@ function TaskDetail({ id, onDone }: { id: string; onDone: () => void }) {
           )}
 
           {t.status === 'open' || t.status === 'in_progress' ? (
-            <ApprovalBar who={me?.full_name ?? ''} role={t.role_label} primary="Approve and send" loading={approve.isPending}
-              onPrimary={() => approve.mutate()} onSendBack={() => setSendBack(true)} />
+            <IfCan module={t.module} waitingFor={t.assigned_role ?? undefined}>
+              <ApprovalBar who={me?.full_name ?? ''} role={t.role_label} primary="Approve and send" loading={approve.isPending}
+                onPrimary={() => approve.mutate()} onSendBack={() => setSendBack(true)} />
+            </IfCan>
           ) : <EmptyState icon={Inbox} title="This task is closed" />}
           {approve.error && <p className="text-critical text-[14px]">{(approve.error as Error).message}</p>}
 

@@ -14,11 +14,11 @@ from pydantic import BaseModel
 from sqlalchemy.engine import Connection
 
 from ..audit import audit
-from ..auth import CurrentUser, staff_only
+from ..auth import CurrentUser, staff_only, module_access, require
 from ..db import get_db, q, q1, run, scalar
 from .platform import MODULE_NAMES, admin_only, engines_summary
 
-router = APIRouter(prefix="/platform", tags=["platform admin"])
+router = APIRouter(prefix="/platform", tags=["platform admin"], dependencies=[Depends(module_access("platform"))])
 ALL_MODULES = ["platform", "reports", "claims", "aftercare", "scribe", "infection", "physio", "eldercare"]
 
 
@@ -314,7 +314,7 @@ def submit(kind: Literal["pack", "template"], item_id: UUID, user: CurrentUser =
     return {"id": item_id, "status": "in_review"}
 
 
-@router.post("/rules/{kind}/{item_id}/approve")
+@router.post("/rules/{kind}/{item_id}/approve", dependencies=[Depends(require("platform", "approve"))])
 def approve_rule(kind: Literal["pack", "template"], item_id: UUID, body: dict | None = None, user: CurrentUser = Depends(admin_only),
                  db: Connection = Depends(get_db)):
     table, vtable = _table(kind)
@@ -338,7 +338,7 @@ def approve_rule(kind: Literal["pack", "template"], item_id: UUID, body: dict | 
     return {"id": item_id, "status": "approved", "version_no": n}
 
 
-@router.post("/rules/{kind}/{item_id}/send-back")
+@router.post("/rules/{kind}/{item_id}/send-back", dependencies=[Depends(require("platform", "approve"))])
 def send_back_rule(kind: Literal["pack", "template"], item_id: UUID, body: dict, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     table, _ = _table(kind)
     item = q1(db, f"select * from {table} where id=:id and org_id=:o", id=item_id, o=user.org_id)

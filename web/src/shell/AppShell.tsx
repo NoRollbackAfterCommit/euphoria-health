@@ -2,21 +2,27 @@ import { Bell, ChevronsLeft, ChevronsRight, Cpu, LogOut, Search } from 'lucide-r
 import { useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Avatar, clsx, IconButton, SampleDataChip } from '../components/ui'
-import { useAuth } from '../lib/auth'
+import { accessModuleForPath, useAuth } from '../lib/auth'
 import { MODULES } from '../modules/registry'
 import { moduleTheme } from '../modules/theme'
 import type { ModuleDef } from '../modules/types'
+import { NoAccess } from './NoAccess'
 
 function currentModule(pathname: string): ModuleDef {
   return MODULES.filter((m) => m.base !== '/').find((m) => pathname === m.base || pathname.startsWith(m.base + '/')) ?? MODULES[0]
 }
 
 export function AppShell() {
-  const { me, signOut } = useAuth()
+  const { me, signOut, can } = useAuth()
   const { pathname } = useLocation()
   const [collapsed, setCollapsed] = useState(false)
   const mod = currentModule(pathname)
   const t = moduleTheme[mod.key]
+  // Rail and tabs show only what the user's roles allow; direct links to anything else show "No access".
+  const allowed = (path: string, key: string) => { const m = accessModuleForPath(path, key); return m === null || can(m) }
+  const railModules = MODULES.filter((m) => allowed(m.base, m.key))
+  const tabs = mod.tabs.filter((tab) => allowed(tab.to, mod.key))
+  const blocked = !allowed(pathname, mod.key)
 
   return (
     <div className="flex h-full">
@@ -27,7 +33,7 @@ export function AppShell() {
           {!collapsed && <div className="leading-tight"><div className="font-heading text-[17px]">Euphoria Health</div><div className="text-[12px] text-white/60">{me?.organisation.name ?? 'Meghna Hospital'}</div></div>}
         </div>
         <nav className="flex-1 space-y-1 overflow-y-auto px-3">
-          {MODULES.map((m) => {
+          {railModules.map((m) => {
             const mt = moduleTheme[m.key]
             const active = m.key === mod.key
             return (
@@ -71,9 +77,9 @@ export function AppShell() {
             <IconButton icon={LogOut} label="Sign out" onClick={signOut} />
           </div>
         </header>
-        {mod.tabs.length > 0 && (
+        {tabs.length > 0 && !blocked && (
           <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-line bg-white px-6 py-2">
-            {mod.tabs.map((tab) => (
+            {tabs.map((tab) => (
               <NavLink key={tab.to} to={tab.to} end={tab.end}
                 className={({ isActive }) => clsx('inline-flex h-10 shrink-0 items-center gap-2 rounded-xl px-3.5 text-[14px] font-medium transition', isActive ? 'text-white font-semibold' : 'text-text2 hover:bg-mist')}
                 style={({ isActive }) => (isActive ? { background: t.hex } : undefined)}>
@@ -83,7 +89,7 @@ export function AppShell() {
           </div>
         )}
         <main className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto max-w-[1400px] p-6"><Outlet /></div>
+          <div className="mx-auto max-w-[1400px] p-6">{blocked ? <NoAccess mod={mod} /> : <Outlet />}</div>
         </main>
       </div>
     </div>

@@ -5,7 +5,7 @@ import {
   ApprovalBar, Async, Avatar, Button, Card, EmptyState, Field, Input, Modal, PageTitle, Select, StatusChip, Steps, Tabs, Textarea, clsx,
 } from '../../../components/ui'
 import { api, post } from '../../../lib/api'
-import { useAuth } from '../../../lib/auth'
+import { IfCan, useAuth } from '../../../lib/auth'
 import { fmtDate } from '../../../lib/format'
 import { moduleTheme } from '../../theme'
 import { ModuleIcon, Segment, asModule, moduleName } from '../lib'
@@ -86,8 +86,10 @@ function DecisionBar({ kind, id, status, version, approvals }: { kind: 'pack' | 
   if (status === 'draft') return <Card className="flex items-center gap-3 px-5 py-3.5"><GitBranch className="size-5 text-text3" /><span className="flex-1 text-[14px]">Draft, version {version}</span><Button icon={Send} loading={d.submit.isPending} onClick={() => d.submit.mutate()}>Send for review</Button></Card>
   return (
     <>
-      <ApprovalBar who={me?.full_name ?? ''} role="Operations lead" primary={`Approve version ${version}`} loading={d.approve.isPending}
-        onPrimary={() => d.approve.mutate()} onSendBack={() => setBackOpen(true)} />
+      <IfCan module="platform" waitingFor="an administrator">
+        <ApprovalBar who={me?.full_name ?? ''} role="Operations lead" primary={`Approve version ${version}`} loading={d.approve.isPending}
+          onPrimary={() => d.approve.mutate()} onSendBack={() => setBackOpen(true)} />
+      </IfCan>
       <Modal open={backOpen} onClose={() => setBackOpen(false)} title="Send back"
         footer={<Button variant="danger" disabled={!reason} loading={d.back.isPending} onClick={() => d.back.mutate(reason, { onSuccess: () => setBackOpen(false) })}>Send back</Button>}>
         <Field label="Why?"><Textarea autoFocus value={reason} onChange={(e) => setReason(e.target.value)} /></Field>

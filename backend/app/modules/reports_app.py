@@ -14,12 +14,12 @@ from pydantic import BaseModel
 from sqlalchemy.engine import Connection
 
 from ..audit import audit
-from ..auth import CurrentUser, current_user
+from ..auth import CurrentUser, current_user, module_access, require
 from ..config import settings
 from ..db import get_db, q, q1, run, scalar
 from .reports import FLAG_WORD, _f, case_for, falling, latest_template, now, range_text, trend_values
 
-router = APIRouter(prefix="/reports/app", tags=["reports-app"])
+router = APIRouter(prefix="/reports/app", tags=["reports-app"], dependencies=[Depends(module_access("reports"))])
 
 UI = {  # short labels the app may show, by language
     "en": {"outside": "outside range", "all_in": "All in range", "new": "New"},
@@ -165,6 +165,8 @@ def add_family(body: FamilyAdd, user: CurrentUser = Depends(current_user), db: C
 
 @router.post("/family/confirm")
 def confirm_family(body: FamilyConfirm, user: CurrentUser = Depends(current_user), db: Connection = Depends(get_db)):
+    if user.kind == "staff":
+        raise HTTPException(403, "Family members are added from the patient's own app")
     if body.code != settings.dev_otp_code:
         raise HTTPException(401, "That code is not right")
     p = q1(db, "select id, full_name from core.patient where org_id = :o and phone = :ph", o=user.org_id, ph=body.phone.strip())

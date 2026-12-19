@@ -15,29 +15,33 @@ def ins(db, sql: str, **p):
     return scalar(db, sql + " returning id", **p)
 
 
-# Realistic access per role: module -> "approve" (sees + approves), "view" (sees), or absent (no access).
+# Realistic access per role: module -> "approve" (view + edit + approve), "edit" (view + edit), "view" (read only), or absent.
+# Enforced by app.auth.module_access / require: reads need view, changes need edit, sign-offs need approve.
 ACCESS = {
     "operations_lead": {m: "approve" for m in ["platform", "reports", "claims", "aftercare", "scribe", "infection", "physio", "eldercare"]},
     "it_admin": {"platform": "approve"},
     "privacy_officer": {"platform": "approve", "reports": "view", "aftercare": "view", "eldercare": "view"},
-    "lab_technician": {"reports": "view"},
+    "lab_technician": {"reports": "edit"},
     "pathologist": {"reports": "approve", "infection": "view"},
     "lab_manager": {"reports": "approve", "platform": "view"},
-    "insurance_desk": {"claims": "view", "reports": "view"},
+    "insurance_desk": {"claims": "edit", "reports": "view"},
     "billing_manager": {"claims": "approve"},
-    "ward_nurse": {"reports": "view", "aftercare": "view", "scribe": "view", "infection": "view"},
-    "care_coordinator": {"aftercare": "approve", "reports": "view"},
+    # Ward nurses scan missing claim documents from the staff phone app.
+    "ward_nurse": {"reports": "view", "claims": "edit", "aftercare": "view", "scribe": "view", "infection": "view"},
+    "care_coordinator": {"aftercare": "edit", "reports": "view"},
     "nursing_head": {"aftercare": "approve", "infection": "view", "reports": "view", "eldercare": "view"},
-    "doctor": {"reports": "view", "claims": "view", "aftercare": "view", "scribe": "approve", "physio": "view"},
-    "clinic_admin": {"scribe": "view", "physio": "view", "platform": "view"},
+    # Doctors give the clinical sign-off on aftercare call scripts.
+    "doctor": {"reports": "view", "claims": "view", "aftercare": "approve", "scribe": "approve", "physio": "view"},
+    "clinic_admin": {"scribe": "edit", "physio": "edit", "platform": "view"},
     "infection_nurse": {"infection": "approve", "reports": "view"},
     "microbiologist": {"infection": "approve", "reports": "view"},
     "physiotherapist": {"physio": "approve"},
     "care_agency_coordinator": {"eldercare": "approve"},
-    "installer": {"eldercare": "view"},
+    "installer": {"eldercare": "edit"},
     "patient": {},
     "family": {},
 }
+LEVELS = {"view": ("view",), "edit": ("view", "edit"), "approve": ("view", "edit", "approve")}
 
 EXTRA_USERS = [
     # name, phone, email, status, roles, last sign-in hours ago
@@ -158,7 +162,7 @@ def seed(db, ctx: dict) -> None:
     for key, rid in roles.items():
         run(db, "delete from core.role_permission where role_id = :r", r=rid)
         for module, level in ACCESS.get(key, {}).items():
-            for action in ("view", "edit", "approve") if level == "approve" else ("view",):
+            for action in LEVELS[level]:
                 run(db, "insert into core.role_permission (role_id, module, action) values (:r,:m,:a)", r=rid, m=module, a=action)
 
     # ---- More people: invited with no role, paused, a few more active

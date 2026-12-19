@@ -11,11 +11,11 @@ from pydantic import BaseModel
 from sqlalchemy.engine import Connection
 
 from ..audit import audit
-from ..auth import CurrentUser, staff_only
+from ..auth import CurrentUser, staff_only, module_access, require
 from ..db import get_db, q, q1, run, scalar
 from .claims import READINESS_WORD, doc_meta
 
-router = APIRouter(prefix="/claims/app", tags=["claims-app"])
+router = APIRouter(prefix="/claims/app", tags=["claims-app"], dependencies=[Depends(module_access("claims"))])
 
 WHERE = {"implant_invoice": "Kept with the operation record, or ask the OT store for the sticker sheet.",
          "consent": "In the patient's file at the nursing station, signature page.",

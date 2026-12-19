@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ApprovalBar, Async, Avatar, Button, Card, EmptyState, Field, LocalAIBadge, Modal, PageTitle, SourceChip, Tabs, Textarea } from '../../../components/ui'
 import { api, post } from '../../../lib/api'
-import { useAuth } from '../../../lib/auth'
+import { IfCan, useAuth } from '../../../lib/auth'
 import { fmtDateTime, fmtTime } from '../../../lib/format'
 import { chartPalette } from '../../theme'
 import { LANG_LABEL, ReportStatusChip, who, type Patient, type ReportStatus } from '../lib'
@@ -73,8 +73,10 @@ export function ExplanationPreview() {
           )}
 
           {e && r.status === 'ready' && !approve.isSuccess && (
-            <ApprovalBar who={me?.full_name ?? ''} role="Pathologist" primary="Approve and send" primaryIcon={Send} loading={approve.isPending}
-              onPrimary={() => approve.mutate()} onSendBack={() => setBack(true)} />
+            <IfCan module="reports" waitingFor="a pathologist">
+              <ApprovalBar who={me?.full_name ?? ''} role="Pathologist" primary="Approve and send" primaryIcon={Send} loading={approve.isPending}
+                onPrimary={() => approve.mutate()} onSendBack={() => setBack(true)} />
+            </IfCan>
           )}
           {e && (r.status === 'sent' || approve.isSuccess) && (
             <ApprovalBar who="" role="" primary="" onPrimary={() => {}} done={{ by: e.approved_by ?? me?.full_name ?? '', at: e.approved_at ? fmtDateTime(e.approved_at) : 'just now' }} />

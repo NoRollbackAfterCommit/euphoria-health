@@ -13,10 +13,10 @@ from pydantic import BaseModel, Field
 from sqlalchemy.engine import Connection
 
 from ..audit import audit
-from ..auth import CurrentUser, staff_only
+from ..auth import CurrentUser, staff_only, module_access, require
 from ..db import get_db, q, q1, run, scalar
 
-router = APIRouter(prefix="/infection", tags=["Infection Watch"])
+router = APIRouter(prefix="/infection", tags=["Infection Watch"], dependencies=[Depends(module_access("infection"))])
 
 MODULE = "infection"
 # Sample floor plan (core.ward has no floor column).
@@ -228,7 +228,7 @@ class Decision(BaseModel):
     note: str | None = None
 
 
-@router.post("/clusters/{cid}/decision")
+@router.post("/clusters/{cid}/decision", dependencies=[Depends(require("infection", "approve"))])
 def decide_cluster(cid: uuid.UUID, body: Decision, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     org = _org(user)
     c = _cluster(db, org, cid)
@@ -448,7 +448,7 @@ class ApproveIn(BaseModel):
     reason: str | None = None
 
 
-@router.post("/antibiogram/decision")
+@router.post("/antibiogram/decision", dependencies=[Depends(require("infection", "approve"))])
 def antibiogram_decision(body: ApproveIn, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     if body.decision == "sent_back" and not body.reason:
         raise HTTPException(400, "Say why it is sent back")
@@ -572,7 +572,7 @@ class DeviceDecision(BaseModel):
     note: str | None = None
 
 
-@router.post("/devices/{did}/decision")
+@router.post("/devices/{did}/decision", dependencies=[Depends(require("infection", "approve"))])
 def device_decision(did: uuid.UUID, body: DeviceDecision, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     d = q1(db, "select id, status from infection.dai_candidate where id=:d and org_id=:o", d=did, o=_org(user))
     if not d:
@@ -630,7 +630,7 @@ def report(month: str | None = None, user: CurrentUser = Depends(staff_only), db
             "figures": figures, "by_organism": by_org, "months": months, "export_uri": r["export_uri"], "finalised_at": r["finalised_at"]}
 
 
-@router.post("/report/sections/{key}/approve")
+@router.post("/report/sections/{key}/approve", dependencies=[Depends(require("infection", "approve"))])
 def approve_section(key: str, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     r = _report_row(db, _org(user))
     if not r:
@@ -643,7 +643,7 @@ def approve_section(key: str, user: CurrentUser = Depends(staff_only), db: Conne
     return report(None, user, db)
 
 
-@router.post("/report/finalise")
+@router.post("/report/finalise", dependencies=[Depends(require("infection", "approve"))])
 def finalise_report(user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     rep = report(None, user, db)
     if not rep["can_finalise"]:

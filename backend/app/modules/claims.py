@@ -16,10 +16,10 @@ from sqlalchemy.engine import Connection
 
 from ..ai import gateway
 from ..audit import audit
-from ..auth import CurrentUser, staff_only
+from ..auth import CurrentUser, staff_only, module_access, require
 from ..db import get_db, q, q1, run, scalar
 
-router = APIRouter(prefix="/claims", tags=["claims"])
+router = APIRouter(prefix="/claims", tags=["claims"], dependencies=[Depends(module_access("claims"))])
 MODULE = "claims"
 
 # doc_type -> label, who provides it, when it is needed
@@ -664,7 +664,7 @@ class Reason(BaseModel):
     reason: str | None = None
 
 
-@router.post("/{claim_id}/approve")
+@router.post("/{claim_id}/approve", dependencies=[Depends(require("claims", "approve"))])
 def approve(claim_id: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     if not user.has_role("billing_manager"):
         raise HTTPException(403, "Only a billing manager can approve a claim file")
@@ -681,7 +681,7 @@ def approve(claim_id: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Co
     return {"id": claim_id, "status": "approved", "approved_by": user.full_name}
 
 
-@router.post("/{claim_id}/send-back")
+@router.post("/{claim_id}/send-back", dependencies=[Depends(require("claims", "approve"))])
 def send_back(claim_id: uuid.UUID, body: Reason, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     c = get_claim(db, user, claim_id)
     run(db, "update claims.claim set status = 'needs_fixes', readiness = 'needs_fixes', updated_at = now() where id = :c", c=str(claim_id))
@@ -1009,7 +1009,7 @@ def submit_rules(pack_id: uuid.UUID, user: CurrentUser = Depends(staff_only), db
     return {"id": pack_id, "state": "waiting"}
 
 
-@router.post("/rules/{pack_id}/approve")
+@router.post("/rules/{pack_id}/approve", dependencies=[Depends(require("claims", "approve"))])
 def approve_rules(pack_id: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     if not user.has_role("billing_manager"):
         raise HTTPException(403, "Only a billing manager can approve checklist rules")

@@ -13,10 +13,10 @@ from sqlalchemy.engine import Connection
 
 from ..ai import gateway
 from ..audit import audit
-from ..auth import CurrentUser, staff_only
+from ..auth import CurrentUser, staff_only, module_access, require
 from ..db import get_db, q, q1, run, scalar
 
-router = APIRouter(prefix="/reports", tags=["reports"])
+router = APIRouter(prefix="/reports", tags=["reports"], dependencies=[Depends(module_access("reports"))])
 MODULE = "reports"
 
 SOURCE_LABEL = {"api": "Lab system", "watched_folder": "Watched folder", "email": "Email inbox", "upload": "Upload", "camera": "Camera"}
@@ -470,7 +470,7 @@ def _get_hold(db, user, hold_id) -> dict:
     return h
 
 
-@router.post("/holds/{hold_id}/release")
+@router.post("/holds/{hold_id}/release", dependencies=[Depends(require("reports", "approve"))])
 def release_hold(hold_id: uuid.UUID, body: Reason | None = None, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     if not user.has_role("pathologist"):
         raise HTTPException(403, "Only a pathologist can release a held result")
@@ -491,7 +491,7 @@ def release_hold(hold_id: uuid.UUID, body: Reason | None = None, user: CurrentUs
     return {"id": hold_id, "status": "released", "report_status": "on_hold" if left else "ready", "released_by": user.full_name}
 
 
-@router.post("/holds/{hold_id}/send-back")
+@router.post("/holds/{hold_id}/send-back", dependencies=[Depends(require("reports", "approve"))])
 def send_back_hold(hold_id: uuid.UUID, body: Reason, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     h = _get_hold(db, user, hold_id)
     run(db, "update reports.critical_hold set status = 'escalated', note = :n where id = :id", n=body.reason or "Repeat test asked", id=str(hold_id))
@@ -547,7 +547,7 @@ class Lang(BaseModel):
     reason: str | None = None
 
 
-@router.post("/{report_id}/explanation/approve")
+@router.post("/{report_id}/explanation/approve", dependencies=[Depends(require("reports", "approve"))])
 def approve_explanation(report_id: uuid.UUID, body: Lang | None = None, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     r = get_report(db, user, report_id)
     if r["status"] != "ready":
@@ -569,7 +569,7 @@ def approve_explanation(report_id: uuid.UUID, body: Lang | None = None, user: Cu
     return {"id": report_id, "status": "sent", "approved_by": user.full_name}
 
 
-@router.post("/{report_id}/explanation/send-back")
+@router.post("/{report_id}/explanation/send-back", dependencies=[Depends(require("reports", "approve"))])
 def send_back_explanation(report_id: uuid.UUID, body: Lang, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     get_report(db, user, report_id)
     run(db, "update reports.report set status = 'needs_check', updated_at = now() where id = :r", r=str(report_id))
@@ -763,7 +763,7 @@ def submit_wording(test_id: uuid.UUID, body: CaseBody, user: CurrentUser = Depen
     return {"status": "in_review"}
 
 
-@router.post("/catalogue/tests/{test_id}/wording/approve")
+@router.post("/catalogue/tests/{test_id}/wording/approve", dependencies=[Depends(require("reports", "approve"))])
 def approve_wording(test_id: uuid.UUID, body: CaseBody, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     if not user.has_role("pathologist"):
         raise HTTPException(403, "Only a pathologist can approve wording")

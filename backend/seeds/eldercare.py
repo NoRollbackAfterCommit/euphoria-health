@@ -38,6 +38,52 @@ def dt(d: date, hh: int, mm: int = 0) -> datetime:
     return datetime.combine(d, time(hh, mm), tzinfo=timezone.utc)
 
 
+IST = timezone(timedelta(hours=5, minutes=30))
+# When each kind of alert tends to happen, in local (IST) hours: falls early morning and at night, no movement late morning.
+ALERT_HOURS = {"possible_fall": [5, 6, 6, 7, 21, 22, 23, 1, 3], "inactivity": [9, 10, 11, 14, 15, 16],
+               "help_request": [8, 12, 13, 18, 19, 20], "missed_routine": [8, 9, 13, 21]}
+NOTES = {
+    ("possible_fall", "real"): ["Slipped in bathroom, son visited, no injury", "Fell getting out of bed, bruised knee, doctor informed",
+                                "Sat down hard in kitchen, neighbour helped her up"],
+    ("possible_fall", "false"): ["Dropped a towel near the radar", "Sat on the bathroom floor to wash clothes", "Grandchild playing on the floor"],
+    ("inactivity", "real"): ["Felt dizzy and stayed in bed, family took her to OPD"],
+    ("inactivity", "false"): ["Out at the temple with family", "Long afternoon nap in the living room chair", "Visiting daughter, forgot to press away"],
+    ("help_request", "real"): ["Chest discomfort, ambulance called, admitted for observation", "Could not reach medicines on top shelf"],
+    ("help_request", "false"): ["Pressed by mistake while dusting", "Testing the button after the installer visit"],
+    ("missed_routine", "false"): ["Ate late after a power cut"],
+}
+
+
+def past_alerts(arnd: random.Random, key: str) -> list[tuple]:
+    """A realistic, home-specific history: a few alerts on different days and at different times over 60 days."""
+    busy = key in ("gopal", "bimal", "rekha", "tapas")
+    backs = sorted(arnd.sample(range(3, 59), arnd.randint(4, 6) if busy else arnd.randint(1, 3)), reverse=True)
+    out = []
+    for i, back in enumerate(backs):
+        kind = arnd.choices(["possible_fall", "inactivity", "help_request", "missed_routine"], weights=[4, 3, 2, 1])[0]
+        latest = i == len(backs) - 1
+        if busy and latest:
+            kind, outcome = "possible_fall", None  # most recent alert still to be marked Real or False
+        elif back <= 6 and arnd.random() < 0.5:
+            outcome = None
+        else:
+            outcome = arnd.choices(["real", "false", "unknown"], weights=[3, 6, 1])[0]
+        if key == "bimal" and i < 2:
+            kind, outcome = "inactivity", "false"  # repeated false "no movement" alerts suggest a limit review
+        local = datetime.combine(TODAY - timedelta(days=back), time(arnd.choice(ALERT_HOURS[kind]), arnd.randint(0, 59)), tzinfo=IST)
+        vc = ("asked_for_help" if outcome == "real" and arnd.random() < 0.6 else "no_reply") if outcome == "real" else \
+             arnd.choice(["replied_ok", "replied_ok", "no_reply"])
+        answer_min = arnd.randint(2, 6) if outcome == "real" else arnd.randint(3, 25)
+        out.append((back, local.astimezone(timezone.utc), kind, outcome, vc, answer_min, answer_min + arnd.randint(15, 95)))
+    return out
+
+
+def past_note(arnd: random.Random, kind: str, outcome: str | None) -> str | None:
+    if outcome in (None, "unknown"):
+        return None if outcome is None else "Family could not say what happened"
+    return arnd.choice(NOTES.get((kind, outcome), ["Checked by the family"]))
+
+
 def seed(db, ctx: dict) -> None:
     rnd = random.Random(7)
     org, u, pts = ctx["org"], ctx["users"], ctx["patients"]
@@ -159,6 +205,10 @@ def seed(db, ctx: dict) -> None:
                     run(db, "insert into eldercare.sensor_event (home_id, sensor_id, occurred_at, kind) values (:h,:s,:t,:k)",
                         h=home, s=sid, t=t, k=kind)
 
+        # Past alerts for this home (used by the daily summaries and the alert history below)
+        arnd = random.Random(f"eldercare-alerts-{key}")
+        past = [] if learning else past_alerts(arnd, key)
+
         # Daily summaries, 60 days
         days = 9 if learning else 60
         for back in range(days, 0, -1):
@@ -167,21 +217,16 @@ def seed(db, ctx: dict) -> None:
             missed = 1 if back in (2, 5) else 0
             run(db, """insert into eldercare.daily_summary (home_id, day, active_minutes, sleep_hours, reminders_taken, reminders_missed, alerts_count, summary_bn, summary_en)
                        values (:h,:d,:a,:s,:t,:m,:al,:bn,:en)""", h=home, d=d, a=rnd.randint(150, 260), s=sleep, t=3 - missed, m=missed,
-                al=1 if back in (11, 26) else 0, bn="মা স্বাভাবিকভাবে চলাফেরা করেছেন। ঘুম ভালো হয়েছে।",
+                al=sum(1 for a in past if a[0] == back), bn="মা স্বাভাবিকভাবে চলাফেরা করেছেন। ঘুম ভালো হয়েছে।",
                 en="Up and moving as usual. Slept well." if sleep > 6 else "Up and moving as usual. Sleep was shorter than usual.")
 
-        # Past alerts (closed): marked Real/False or not yet marked
-        if not learning:
-            for back, kind, outcome, vc in [(11, "possible_fall", "real", "asked_for_help"), (26, "inactivity", "false", "replied_ok"),
-                                            (4, "possible_fall", None, "replied_ok"), (17, "help_request", "false", "replied_ok")]:
-                if key not in ("gopal", "bimal", "rekha", "tapas") and back in (4, 17):
-                    continue
-                al = ins(db, """insert into eldercare.alert (org_id, home_id, kind, raised_at, voice_check, status, outcome, outcome_note, closed_by_user_id, closed_at)
-                                values (:o,:h,:k,:r,:v,'closed',:out,:n,:u,:c)""", o=org, h=home, k=kind, r=dt(TODAY - timedelta(days=back), 6 + back % 12, 20),
-                         v=vc, out=outcome, n={"real": "Slipped in bathroom, son visited, no injury", "false": "Dropped a towel near the radar"}.get(outcome or ""),
-                         u=agency, c=dt(TODAY - timedelta(days=back), 7 + back % 12, 5))
-                run(db, "insert into eldercare.alert_step (alert_id, step_no, contact_id, channel, sent_at, responded_at, response) values (:a,1,:c,'app',:s,:r,'acknowledged')",
-                    a=al, c=contacts[0], s=dt(TODAY - timedelta(days=back), 6 + back % 12, 21), r=dt(TODAY - timedelta(days=back), 6 + back % 12, 24))
+        # Past alerts (closed): marked Real/False or not yet marked, spread over the last 60 days
+        for back, raised, kind, outcome, vc, answer_min, close_min in past:
+            al = ins(db, """insert into eldercare.alert (org_id, home_id, kind, raised_at, voice_check, status, outcome, outcome_note, closed_by_user_id, closed_at)
+                            values (:o,:h,:k,:r,:v,'closed',:out,:n,:u,:c)""", o=org, h=home, k=kind, r=raised,
+                     v=vc, out=outcome, n=past_note(arnd, kind, outcome), u=agency, c=raised + timedelta(minutes=close_min))
+            run(db, "insert into eldercare.alert_step (alert_id, step_no, contact_id, channel, sent_at, responded_at, response) values (:a,1,:c,'app',:s,:r,'acknowledged')",
+                a=al, c=contacts[0], s=raised + timedelta(seconds=50), r=raised + timedelta(minutes=answer_min))
 
         # Open alerts
         if state == "alert":

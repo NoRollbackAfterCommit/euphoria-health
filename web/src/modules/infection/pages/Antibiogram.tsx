@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { ApprovalBar, Async, Button, Card, Modal, PageTitle, SampleDataChip, Select, StatusChip, Textarea, Toggle } from '../../../components/ui'
 import { HeatCell } from '../../../components/charts'
 import { api, post } from '../../../lib/api'
-import { useAuth } from '../../../lib/auth'
+import { IfCan, useAuth } from '../../../lib/auth'
 import { fmtDateTime } from '../../../lib/format'
 
 export function Antibiogram() {
@@ -65,8 +65,10 @@ export function Antibiogram() {
           {d.status === 'approved' && d.approval ? (
             <ApprovalBar who="" role="" primary="" onPrimary={() => {}} done={{ by: d.approval.by, at: fmtDateTime(d.approval.decided_at) }} />
           ) : (
-            <ApprovalBar who={me?.full_name ?? ''} role="Microbiologist" primary="Approve antibiogram" primaryIcon={CheckCircle2} loading={decide.isPending}
-              onPrimary={() => decide.mutate({ decision: 'approved' })} onSendBack={() => setBack(true)} />
+            <IfCan module="infection" waitingFor="the microbiologist">
+              <ApprovalBar who={me?.full_name ?? ''} role="Microbiologist" primary="Approve antibiogram" primaryIcon={CheckCircle2} loading={decide.isPending}
+                onPrimary={() => decide.mutate({ decision: 'approved' })} onSendBack={() => setBack(true)} />
+            </IfCan>
           )}
           <Modal open={back} onClose={() => setBack(false)} title="Send back"
             footer={<><Button variant="secondary" onClick={() => setBack(false)}>Cancel</Button><Button disabled={!reason} onClick={() => decide.mutate({ decision: 'sent_back', reason })}>Send back</Button></>}>

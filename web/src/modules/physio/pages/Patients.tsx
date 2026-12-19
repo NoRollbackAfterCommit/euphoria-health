@@ -50,12 +50,16 @@ export function Patients() {
             )}
           </Panel>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="mr-2 text-[18px]">Patients</h2>
-            <Chip color="physio" active={!flag} onClick={() => setFlag('')}>All</Chip>
-            {Object.entries(flagMeta).map(([k, m]) => <Chip key={k} color="physio" icon={m.icon} active={flag === k} onClick={() => setFlag(k)}>{m.label}</Chip>)}
-            <div className="relative ml-auto w-64"><Search className="absolute left-3 top-3 size-4 text-text3" /><Input className="pl-9" placeholder="Find a patient" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
-            <SampleDataChip />
+          <div className="space-y-3">
+            {/* Heading and sample-data chip stay together on one line; search on the right, filters below */}
+            <div className="flex items-center gap-3">
+              <h2 className="text-[18px]">Patients</h2><SampleDataChip />
+              <div className="relative ml-auto w-64"><Search className="absolute left-3 top-3 size-4 text-text3" /><Input className="pl-9" placeholder="Find a patient" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Chip color="physio" active={!flag} onClick={() => setFlag('')}>All</Chip>
+              {Object.entries(flagMeta).map(([k, m]) => <Chip key={k} color="physio" icon={m.icon} active={flag === k} onClick={() => setFlag(k)}>{m.label}</Chip>)}
+            </div>
           </div>
           {pts.length === 0 && <EmptyState icon={Search} color="physio" title="No patients match" hint="Clear the search or the filter." />}
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

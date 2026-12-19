@@ -18,10 +18,10 @@ from sqlalchemy.engine import Connection
 
 from ..ai.gateway import generate
 from ..audit import audit
-from ..auth import CurrentUser, current_user, staff_only
+from ..auth import CurrentUser, current_user, staff_only, module_access, require
 from ..db import get_db, q, q1, run, scalar
 
-router = APIRouter(prefix="/aftercare", tags=["aftercare"])
+router = APIRouter(prefix="/aftercare", tags=["aftercare"], dependencies=[Depends(module_access("aftercare"))])
 IST = ZoneInfo("Asia/Kolkata")
 KIND_ORDER = {"red_flag": 0, "unclear_reply": 1, "routine": 2}
 DEPARTMENT = {"heart_bypass": "Cardiac surgery", "heart_failure": "Cardiology", "knee_replacement": "Orthopaedics",
@@ -570,7 +570,7 @@ def _need_head(user: CurrentUser):
         raise HTTPException(403, "Only the nursing head or a clinician can sign off a script")
 
 
-@router.post("/scripts/{script_id}/versions/{version_id}/sign-off")
+@router.post("/scripts/{script_id}/versions/{version_id}/sign-off", dependencies=[Depends(require("aftercare", "approve"))])
 def sign_off(script_id: UUID, version_id: UUID, user: CurrentUser = Depends(coordinator), db: Connection = Depends(get_db)) -> dict:
     _need_head(user)
     v = _version_for(db, user.org_id, script_id, version_id)
@@ -590,7 +590,7 @@ class Reason(BaseModel):
     reason: str = ""
 
 
-@router.post("/scripts/{script_id}/versions/{version_id}/send-back")
+@router.post("/scripts/{script_id}/versions/{version_id}/send-back", dependencies=[Depends(require("aftercare", "approve"))])
 def send_back(script_id: UUID, version_id: UUID, body: Reason, user: CurrentUser = Depends(coordinator), db: Connection = Depends(get_db)) -> dict:
     _need_head(user)
     v = _version_for(db, user.org_id, script_id, version_id)

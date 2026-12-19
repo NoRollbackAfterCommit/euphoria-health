@@ -13,10 +13,10 @@ from pydantic import BaseModel, Field
 from sqlalchemy.engine import Connection
 
 from ..audit import audit
-from ..auth import CurrentUser, current_user, staff_only
+from ..auth import CurrentUser, current_user, staff_only, module_access, require
 from ..db import get_db, q, q1, run, scalar
 
-router = APIRouter(prefix="/eldercare", tags=["Elder Care"])
+router = APIRouter(prefix="/eldercare", tags=["Elder Care"], dependencies=[Depends(module_access("eldercare"))])
 MODULE = "eldercare"
 NOTICE = "An aid to caregivers, not an emergency service. In an emergency call [PHONE]."
 STATE_ORDER = {"alert": 0, "check_in": 1, "offline": 2, "learning": 3, "paused": 4, "all_well": 5, "installing": 6}
@@ -504,7 +504,7 @@ class MonthlyIn(BaseModel):
     text: str | None = None
 
 
-@router.post("/homes/{hid}/monthly/approve")
+@router.post("/homes/{hid}/monthly/approve", dependencies=[Depends(require("eldercare", "approve"))])
 def monthly_approve(hid: uuid.UUID, body: MonthlyIn, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     data = monthly(hid, body.month, user, db)
     if not data["draft"]:

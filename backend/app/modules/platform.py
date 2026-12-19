@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from sqlalchemy.engine import Connection
 
 from ..audit import audit
-from ..auth import CurrentUser, current_user, staff_only
+from ..auth import CurrentUser, check, current_user, staff_only
 from ..db import get_db, q, q1, run, scalar
 
 router = APIRouter(prefix="/platform", tags=["platform"])
@@ -74,8 +74,11 @@ TASK_SELECT = """
 
 
 def visible_clause(user: CurrentUser) -> str:
-    return """(t.assigned_to_user_id = :uid or t.assigned_role_id in (select role_id from core.user_role where user_id = :uid)
-               or (t.assigned_to_user_id is null and t.assigned_role_id is null))"""
+    # Only tasks from modules the user's roles may open (platform tasks are filtered by role/assignment alone).
+    mods = ",".join(f"'{m}'" for m in sorted(user.permissions) if m.isidentifier())
+    module_ok = f"(t.module = 'platform' or t.module in ({mods}))" if mods else "t.module = 'platform'"
+    return f"""((t.assigned_to_user_id = :uid or t.assigned_role_id in (select role_id from core.user_role where user_id = :uid)
+               or (t.assigned_to_user_id is null and t.assigned_role_id is null)) and {module_ok})"""
 
 
 def shape_task(r: dict, user: CurrentUser) -> dict:
@@ -160,6 +163,8 @@ def home(user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_d
     spark.update(by)
     modules = []
     for m in MODULES:
+        if not user.can(m):
+            continue  # only modules this person's roles may open
         pm = per_module.get(m, {})
         modules.append({"key": m, "name": MODULE_NAMES[m], "waiting": int(pm.get("waiting") or 0), "urgent": int(pm.get("urgent") or 0),
                         "oldest_minutes": round(float(pm.get("oldest_minutes") or 0)), "trend": spark[m]})
@@ -228,6 +233,8 @@ def _get_task(db: Connection, user: CurrentUser, task_id: UUID) -> dict:
     r = q1(db, f"{TASK_SELECT} where t.id = :id and t.org_id = :org", id=task_id, org=user.org_id)
     if not r:
         raise HTTPException(404, "Task not found")
+    if r["module"] != "platform" and r["assigned_to_user_id"] != user.id:
+        check(user, r["module"], "view")
     return r
 
 
@@ -284,6 +291,7 @@ def update_task(task_id: UUID, body: TaskPatch, user: CurrentUser = Depends(staf
 
 def _decide(db: Connection, user: CurrentUser, task_id: UUID, decision: str, reason: str | None) -> dict:
     t = _get_task(db, user, task_id)
+    check(user, t["module"], "approve")
     if t["status"] in ("done", "dismissed"):
         raise HTTPException(409, "This task is already closed")
     status, outcome = ("done", "approved") if decision == "approved" else ("dismissed", "sent_back")
@@ -456,7 +464,8 @@ def all_fine(body: AllFine, user: CurrentUser = Depends(current_user), db: Conne
     if not ok:
         raise HTTPException(403, "This person is not linked to you")
     if body.alert_id:
-        _try(db, "update eldercare.alert set status='acknowledged' where id=:id and status='open' returning id", id=body.alert_id)
+        _try(db, """update eldercare.alert set status='acknowledged' where id=:id and status='open'
+                    and home_id in (select id from eldercare.home where resident_patient_id = :p) returning id""", id=body.alert_id, p=body.patient_id)
     run(db, "update core.notification set read_at = now(), status='read' where user_id=:u and patient_id=:p and read_at is null", u=user.id, p=body.patient_id)
     audit(db, user, "eldercare", "family.all_fine", "core.patient", body.patient_id, after={"alert_id": str(body.alert_id) if body.alert_id else None})
     return {"ok": True}

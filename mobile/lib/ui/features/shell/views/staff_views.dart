@@ -89,7 +89,8 @@ class _StaffHomeScreenState extends State<StaffHomeScreen> {
               for (final t in tasks) _taskCard(context, t),
               SectionTitle(context.tr('My work', 'আমার কাজ', 'मेरा काम'), icon: Icons.grid_view_rounded),
               _ModuleGrid(roles: user.roles),
-              const SizedBox(height: 60),
+              // Clear the floating "Scan a document" button (56 high + 16 margin) so the last card stays visible.
+              const SizedBox(height: 56 + kFloatingActionButtonMargin * 2 + 24),
             ],
           ),
         );

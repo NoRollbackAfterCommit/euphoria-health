@@ -5,7 +5,7 @@ import { useParams } from 'react-router-dom'
 import { ApprovalBar, Async, Card, Chip, Panel, StatTile } from '../../../components/ui'
 import { TrendChart } from '../../../components/charts'
 import { api, post } from '../../../lib/api'
-import { useAuth } from '../../../lib/auth'
+import { IfCan, useAuth } from '../../../lib/auth'
 import { fmtDateTime } from '../../../lib/format'
 import { HomeHeader } from '../lib'
 
@@ -71,7 +71,7 @@ export function Monthly() {
           )}
           {d.draft && (d.status === 'sent' && d.approval
             ? <ApprovalBar who="" role="" primary="" onPrimary={() => {}} done={{ by: d.approval.by, at: fmtDateTime(d.approval.decided_at) }} />
-            : <ApprovalBar who={me?.full_name ?? ''} role="Care agency coordinator" primary="Approve and send to family" primaryIcon={Send} loading={send.isPending} onPrimary={() => send.mutate()} />)}
+            : <IfCan module="eldercare" waitingFor="the care agency coordinator"><ApprovalBar who={me?.full_name ?? ''} role="Care agency coordinator" primary="Approve and send to family" primaryIcon={Send} loading={send.isPending} onPrimary={() => send.mutate()} /></IfCan>)}
         </>
       )}</Async>
     </div>
