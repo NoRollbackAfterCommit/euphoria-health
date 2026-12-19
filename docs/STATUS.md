@@ -16,4 +16,5 @@
 - Backend: full reseed + 65 tests pass; `tsc` and production build clean.
 - Known gaps: role permissions are seeded but not enforced; AI uses the stub gateway; connection tests are simulated;
   Claims rule editor cannot add a new document type; Elder Care past-alert timestamps repetitive.
-- Next: mobile app (in progress), permission enforcement, end-to-end browser tests, real local-model wiring (Ollama).
+- Done since: mobile app (60 screens), role-based access (72 backend tests), 61 Playwright e2e tests, CI workflow.
+- Next: real local-model wiring (Ollama), GitHub push, native Android/iOS builds on a machine with the SDKs.
