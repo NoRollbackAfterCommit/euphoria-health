@@ -6,19 +6,20 @@ import { Async, Button, Card, Panel, ProgressRing, StatusChip, Tabs } from '../.
 import { BarsChart } from '../../../components/charts'
 import { api, put } from '../../../lib/api'
 import { HomeHeader, hhmm } from '../lib'
+import type { Routine as RoutineData } from '../types'
 
 export function Routine() {
   const { hid } = useParams()
   const qc = useQueryClient()
   const key = ['eldercare', 'routine', hid]
   const [sens, setSens] = useState<string | null>(null)
-  const q = useQuery({ queryKey: key, queryFn: () => api<any>(`/eldercare/homes/${hid}/routine`) })
-  const save = useMutation({ mutationFn: (b: any) => put<any>(`/eldercare/homes/${hid}/routine`, b), onSuccess: (d) => { qc.setQueryData(key, d); setSens(null) } })
+  const q = useQuery({ queryKey: key, queryFn: () => api<RoutineData>(`/eldercare/homes/${hid}/routine`) })
+  const save = useMutation({ mutationFn: (b: { sensitivity: string }) => put<RoutineData>(`/eldercare/homes/${hid}/routine`, b), onSuccess: (d) => { qc.setQueryData(key, d); setSens(null) } })
   return (
     <div className="space-y-5">
       <Async q={q}>{(d) => {
-        const b = d.baseline ?? {}
-        const curve = d.activity_curve.map((n: number, h: number) => ({ hour: `${h}`, n }))
+        const b: Partial<NonNullable<RoutineData['baseline']>> = d.baseline ?? {}
+        const curve = d.activity_curve.map((n, h) => ({ hour: `${h}`, n }))
         const cur = sens ?? d.sensitivity
         return (
           <>
@@ -40,13 +41,13 @@ export function Routine() {
                 <BarsChart data={curve} x="hour" series={[{ key: 'n', label: 'Movements', color: '#0EA5E9' }]} height={300} />
                 {(b.quiet_periods ?? []).length > 0 && (
                   <div className="mt-3 flex flex-wrap gap-2">
-                    {b.quiet_periods.map((p: any) => <span key={p.from} className="inline-flex items-center gap-1.5 rounded-full bg-[#F1ECFF] px-3 py-1 text-[13px] font-medium text-[#6D28D9]"><Coffee className="size-3.5" />{p.label} {p.from}–{p.to}</span>)}
+                    {b.quiet_periods!.map((p) => <span key={p.from} className="inline-flex items-center gap-1.5 rounded-full bg-[#F1ECFF] px-3 py-1 text-[13px] font-medium text-[#6D28D9]"><Coffee className="size-3.5" />{p.label} {p.from}–{p.to}</span>)}
                   </div>
                 )}
               </Panel>
               <Panel title="Limits" icon={SlidersHorizontal} color="eldercare">
                 <div className="space-y-2">
-                  {d.limits.map((l: any) => (
+                  {d.limits.map((l) => (
                     <div key={l.key} className="flex items-center gap-3 rounded-xl bg-mist px-3 py-2.5">
                       <div className="min-w-0 flex-1 text-[14px] font-medium">{l.label}</div>
                       <span className="rounded-lg bg-white px-2.5 py-1 font-mono text-[13px] font-semibold">{l.value}{l.unit ? ` ${l.unit}` : ''}</span>

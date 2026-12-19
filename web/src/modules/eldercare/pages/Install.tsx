@@ -5,6 +5,7 @@ import { Async, BackLink, Button, Card, EmptyState, PageTitle, Panel, SampleData
 import { api, post } from '../../../lib/api'
 import { fmtDateTime } from '../../../lib/format'
 import { room, sensor, homesQuery } from '../lib'
+import type { Install as InstallData } from '../types'
 
 const STEP_ICON: Record<string, LucideIcon> = { rooms: House, pair_sensors: Link2, test_sensors: Radar, consent: FileCheck2, contacts: Users }
 
@@ -25,25 +26,25 @@ export function Install() {
   const { hid } = useParams()
   const qc = useQueryClient()
   const key = ['eldercare', 'install', hid]
-  const q = useQuery({ queryKey: key, queryFn: () => api<any>(`/eldercare/homes/${hid}/install`) })
-  const onOk = (d: any) => { qc.setQueryData(key, d); qc.invalidateQueries({ queryKey: ['eldercare', 'homes'] }) }
-  const step = useMutation({ mutationFn: (k: string) => post<any>(`/eldercare/homes/${hid}/install/${k}`, {}), onSuccess: onOk })
-  const test = useMutation({ mutationFn: (b: { id: string; passed: boolean }) => post<any>(`/eldercare/sensors/${b.id}/test`, { passed: b.passed }), onSuccess: onOk })
+  const q = useQuery({ queryKey: key, queryFn: () => api<InstallData>(`/eldercare/homes/${hid}/install`) })
+  const onOk = (d: InstallData) => { qc.setQueryData(key, d); qc.invalidateQueries({ queryKey: ['eldercare', 'homes'] }) }
+  const step = useMutation({ mutationFn: (k: string) => post<InstallData>(`/eldercare/homes/${hid}/install/${k}`, {}), onSuccess: onOk })
+  const test = useMutation({ mutationFn: (b: { id: string; passed: boolean }) => post<InstallData>(`/eldercare/sensors/${b.id}/test`, { passed: b.passed }), onSuccess: onOk })
   return (
     <div className="space-y-5">
       <Async q={q}>{(d) => {
-        const passed = d.sensors.filter((s: any) => s.passed).length
+        const passed = d.sensors.filter((s) => s.passed).length
         const allDone = d.current >= d.steps.length
         return (
           <>
             <BackLink to="/eldercare" label="homes" />
             <PageTitle title={`Install: ${d.home.resident}`} subtitle={d.home.address_line} actions={<SampleDataChip />} />
-            <Card className="p-5"><Steps steps={d.steps.map((s: any) => s.label)} current={d.current} color="eldercare" /></Card>
+            <Card className="p-5"><Steps steps={d.steps.map((s) => s.label)} current={d.current} color="eldercare" /></Card>
             {allDone && (
               <Card className="flex items-center gap-3 bg-good-bg px-5 py-4"><CheckCircle2 className="size-6 text-good" /><div className="text-[14px]"><b>Installed.</b> The home is now learning the daily routine for 14 days.</div></Card>
             )}
             <div className="grid items-start gap-4 lg:grid-cols-2">
-              {d.steps.map((s: any, i: number) => {
+              {d.steps.map((s, i: number) => {
                 const Icon = STEP_ICON[s.key] ?? Wrench
                 const isNow = i === d.current
                 const done = s.status === 'done'
@@ -54,18 +55,18 @@ export function Install() {
                     action={done ? <StatusChip status="good">Done</StatusChip> : isNow ? <StatusChip status="info">Now</StatusChip> : <StatusChip status="neutral">To do</StatusChip>}>
                     {s.key === 'rooms' && (
                       <div className="flex flex-wrap gap-2">
-                        {d.rooms.map((r: any) => { const m = room(r.kind); return <span key={r.id} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13.5px] font-medium" style={{ background: m.tint, color: m.hex }}><m.icon className="size-4" />{r.name}</span> })}
+                        {d.rooms.map((r) => { const m = room(r.kind); return <span key={r.id} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13.5px] font-medium" style={{ background: m.tint, color: m.hex }}><m.icon className="size-4" />{r.name}</span> })}
                       </div>
                     )}
                     {s.key === 'pair_sensors' && (
                       <div className="grid grid-cols-2 gap-2">
-                        {d.sensors.map((x: any) => { const k = sensor(x.kind); return <div key={x.id} className="flex items-center gap-2 rounded-xl bg-mist px-2.5 py-2 text-[13px]"><k.icon className="size-4 text-[#0EA5E9]" /><span className="truncate">{k.label} · {x.room}</span><Link2 className="ml-auto size-3.5 text-good" /></div> })}
+                        {d.sensors.map((x) => { const k = sensor(x.kind); return <div key={x.id} className="flex items-center gap-2 rounded-xl bg-mist px-2.5 py-2 text-[13px]"><k.icon className="size-4 text-[#0EA5E9]" /><span className="truncate">{k.label} · {x.room}</span><Link2 className="ml-auto size-3.5 text-good" /></div> })}
                       </div>
                     )}
                     {s.key === 'test_sensors' && (
                       <div className="space-y-2">
                         <div className="mb-1 flex items-center gap-2 text-[13.5px] text-text2"><span className="font-heading text-[20px] text-midnight">{passed}/{d.sensors.length}</span> passed</div>
-                        {d.sensors.map((x: any) => {
+                        {d.sensors.map((x) => {
                           const k = sensor(x.kind)
                           const next = x.id === d.next_test
                           return (

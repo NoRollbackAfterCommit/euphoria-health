@@ -4,14 +4,15 @@ import { useState } from 'react'
 import { Async, Button, Card, DataTable, IconBubble, Modal, PageTitle, Panel, SampleDataChip, StatusChip, clsx } from '../../../components/ui'
 import { api, post } from '../../../lib/api'
 import { fmtDateTime, fmtTime, fmtDay } from '../../../lib/format'
+import type { Connections as ConnectionsData, DataConnection } from '../types'
 
 const feedIcon: Record<string, LucideIcon> = { his: Hospital, lab: FlaskConical, pharmacy: Pill }
 const feedColor = { his: 'platform', lab: 'reports', pharmacy: 'claims' } as const
 
 export function Connections() {
   const qc = useQueryClient()
-  const [log, setLog] = useState<any>(null)
-  const q = useQuery({ queryKey: ['infection', 'connections'], queryFn: () => api<any>('/infection/connections') })
+  const [log, setLog] = useState<DataConnection | null>(null)
+  const q = useQuery({ queryKey: ['infection', 'connections'], queryFn: () => api<ConnectionsData>('/infection/connections') })
   const rerun = useMutation({ mutationFn: (id: string) => post(`/infection/connections/${id}/rerun`), onSuccess: () => qc.invalidateQueries({ queryKey: ['infection'] }) })
   return (
     <div className="space-y-5">
@@ -19,7 +20,7 @@ export function Connections() {
       <Async q={q}>{(d) => (
         <>
           <div className="grid gap-4 lg:grid-cols-3">
-            {d.connections.map((c: any) => {
+            {d.connections.map((c) => {
               const failed = c.last_run?.status === 'failed'
               return (
                 <Card key={c.id} className={clsx('p-5', failed && 'border-2 border-critical/40')}>
@@ -31,7 +32,7 @@ export function Connections() {
                     <div><div className="font-heading text-[30px] leading-8">{c.last_run?.rows_read ?? 0}</div><div className="text-[12.5px] text-text3">rows last night</div></div>
                     <div className="ml-auto">{failed ? <StatusChip status="critical" icon={XCircle}>Failed</StatusChip> : <StatusChip status="good">Imported</StatusChip>}</div>
                   </div>
-                  <div className="mt-3 flex gap-1">{[...c.runs].reverse().map((r: any) => <span key={r.id} title={`${fmtDay(r.started_at)}: ${r.status}`} className="h-6 flex-1 rounded-md" style={{ background: r.status === 'ok' ? '#22C55E' : '#F43F5E' }} />)}</div>
+                  <div className="mt-3 flex gap-1">{[...c.runs].reverse().map((r) => <span key={r.id} title={`${fmtDay(r.started_at)}: ${r.status}`} className="h-6 flex-1 rounded-md" style={{ background: r.status === 'ok' ? '#22C55E' : '#F43F5E' }} />)}</div>
                   <div className="mt-1 text-[12px] text-text3">Last 8 nights · {fmtTime(c.last_run?.finished_at)}</div>
                   {failed && (
                     <div className="mt-4 rounded-xl bg-critical-bg p-3">
@@ -49,21 +50,21 @@ export function Connections() {
           </div>
           <Panel title="Nights" icon={CheckCircle2} color="infection">
             <div className="grid gap-2 sm:grid-cols-4 lg:grid-cols-8">
-              {d.nights.map((n: any) => (
+              {d.nights.map((n) => (
                 <div key={n.night} className={clsx('rounded-xl p-2.5 text-center', n.all_ok ? 'bg-good-bg' : 'bg-critical-bg')}>
                   <div className="text-[12px] text-text3">{fmtDay(n.night)}</div>
                   {n.all_ok ? <CheckCircle2 className="mx-auto my-1 size-5 text-good" /> : <XCircle className="mx-auto my-1 size-5 text-critical" />}
-                  <div className={clsx('text-[12px] font-semibold', n.all_ok ? 'text-good' : 'text-critical')}>{n.all_ok ? 'All imported' : `${n.feeds.find((f: any) => f.status !== 'ok')?.feed} failed`}</div>
+                  <div className={clsx('text-[12px] font-semibold', n.all_ok ? 'text-good' : 'text-critical')}>{n.all_ok ? 'All imported' : `${n.feeds.find((f) => f.status !== 'ok')?.feed} failed`}</div>
                 </div>
               ))}
             </div>
           </Panel>
           <Modal open={!!log} onClose={() => setLog(null)} title={log?.name ?? ''} wide>
-            {log && <DataTable rows={log.runs} rowKey={(r: any) => r.id} columns={[
-              { key: 's', header: 'Started', render: (r: any) => fmtDateTime(r.started_at) },
-              { key: 'r', header: 'Rows', render: (r: any) => r.rows_read },
-              { key: 'st', header: 'State', render: (r: any) => r.status === 'ok' ? <StatusChip status="good">Imported</StatusChip> : <StatusChip status="critical">Failed</StatusChip> },
-              { key: 'e', header: 'Error', render: (r: any) => <span className="text-[13px] text-text2">{r.error ?? '—'}</span> },
+            {log && <DataTable rows={log.runs} rowKey={(r) => r.id} columns={[
+              { key: 's', header: 'Started', render: (r) => fmtDateTime(r.started_at) },
+              { key: 'r', header: 'Rows', render: (r) => r.rows_read },
+              { key: 'st', header: 'State', render: (r) => r.status === 'ok' ? <StatusChip status="good">Imported</StatusChip> : <StatusChip status="critical">Failed</StatusChip> },
+              { key: 'e', header: 'Error', render: (r) => <span className="text-[13px] text-text2">{r.error ?? '—'}</span> },
             ]} />}
           </Modal>
         </>

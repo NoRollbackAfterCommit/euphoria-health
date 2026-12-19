@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Async, Avatar, Card, Chip, EmptyState, ModuleHero, SampleDataChip, clsx } from '../../../components/ui'
 import { ago, fmtTime } from '../../../lib/format'
-import { HomeStateChip, Notice, alertKind, homeStateMeta, room, roomKind, stateMeta, homesQuery, type Home, type HomeState } from '../lib'
+import { HomeStateChip, Notice, alertKind, homeStateMeta, room, roomKind, stateMeta, homesQuery } from '../lib'
+import type { Home, HomeState } from '../types'
 
 export function Homes() {
   const nav = useNavigate()

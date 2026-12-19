@@ -7,6 +7,7 @@ import { useResetOn } from '../../../lib/hooks'
 import { api, post, put } from '../../../lib/api'
 import { fmtDateTime } from '../../../lib/format'
 import { ExerciseFigure } from '../lib'
+import type { ProgrammeEdit, ProgrammeSaved, ProgrammeSent } from '../types'
 
 type Row = { exercise_id: string; name: string; name_bn: string | null; drawing_key: string | null; sets: number; repetitions: number; hold_seconds: number | null; target_angle: number | null; side: string; days_of_week: number[]; enabled: boolean; changed?: boolean }
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
@@ -28,21 +29,21 @@ function Stepper({ label, value, onChange, step = 1, unit }: { label: string; va
 export function Prescribe() {
   const { pid } = useParams()
   const qc = useQueryClient()
-  const q = useQuery({ queryKey: ['physio', 'programme', pid], queryFn: () => api<any>(`/physio/patients/${pid}/programme`) })
+  const q = useQuery({ queryKey: ['physio', 'programme', pid], queryFn: () => api<ProgrammeEdit>(`/physio/patients/${pid}/programme`) })
   const [rows, setRows] = useState<Row[]>([])
   const [reminder, setReminder] = useState('08:30')
   const [msg, setMsg] = useState('')
   const [lib, setLib] = useState(false)
   useResetOn([q.data], () => {
     if (!q.data) return
-    setRows(q.data.exercises.map((e: any) => ({ ...e, enabled: (e.days_of_week ?? []).length > 0, days_of_week: (e.days_of_week ?? []).length ? e.days_of_week : [1, 2, 3, 4, 5, 6] })))
+    setRows(q.data.exercises.map((e) => ({ ...e, enabled: (e.days_of_week ?? []).length > 0, days_of_week: (e.days_of_week ?? []).length ? e.days_of_week : [1, 2, 3, 4, 5, 6] })))
     if (q.data.reminders?.[0]) setReminder(q.data.reminders[0].time_of_day.slice(0, 5))
   })
   const upd = (i: number, patch: Partial<Row>) => setRows((r) => r.map((x, j) => (j === i ? { ...x, ...patch, changed: true } : x)))
   const body = () => ({ exercises: rows.map(({ exercise_id, sets, repetitions, hold_seconds, target_angle, side, days_of_week, enabled }) => ({ exercise_id, sets, repetitions, hold_seconds, target_angle, side, days_of_week, enabled })), reminder_time: reminder })
-  const save = useMutation({ mutationFn: () => put<any>(`/physio/programmes/${q.data.programme.id}`, body()) })
+  const save = useMutation({ mutationFn: () => put<ProgrammeSaved>(`/physio/programmes/${q.data!.programme!.id}`, body()) })
   const send = useMutation({
-    mutationFn: async () => { await put(`/physio/programmes/${q.data.programme.id}`, body()); return post<any>(`/physio/programmes/${q.data.programme.id}/send`, { message: msg || undefined }) },
+    mutationFn: async () => { await put(`/physio/programmes/${q.data!.programme!.id}`, body()); return post<ProgrammeSent>(`/physio/programmes/${q.data!.programme!.id}/send`, { message: msg || undefined }) },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['physio'] }),
   })
   const invalid = rows.some((r) => r.enabled && (r.sets < 1 || r.repetitions < 1))
@@ -117,7 +118,7 @@ export function Prescribe() {
         </div>
         <Modal open={lib} onClose={() => setLib(false)} title="Add from the library" wide>
           <div className="grid gap-3 sm:grid-cols-2">
-            {d.library.filter((e: any) => !rows.some((r) => r.exercise_id === e.id)).map((e: any) => (
+            {d.library.filter((e) => !rows.some((r) => r.exercise_id === e.id)).map((e) => (
               <button key={e.id} className="flex items-center gap-3 rounded-2xl border border-line p-3 text-left hover:border-physio-500 cursor-pointer"
                 onClick={() => { setRows((r) => [...r, { exercise_id: e.id, name: e.name, name_bn: e.name_bn, drawing_key: e.drawing_key, sets: 2, repetitions: 10, hold_seconds: e.default_hold_seconds, target_angle: e.default_target_angle, side: 'both', days_of_week: [1, 2, 3, 4, 5, 6], enabled: true, changed: true }]); setLib(false) }}>
                 <ExerciseFigure drawing={e.drawing_key} size={52} /><div><div className="font-semibold">{e.name}</div><div className="text-[12.5px] text-text3">{e.body_region} · {e.name_bn}</div></div>

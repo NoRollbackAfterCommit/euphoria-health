@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { Async, Button, Card, Chip, EmptyState, Field, Input, Modal, PageTitle, SampleDataChip, MetaChip } from '../../../components/ui'
 import { api, post } from '../../../lib/api'
 import { ExerciseFigure } from '../lib'
+import type { Library } from '../types'
 
 const stateMeta = {
   ready: { label: 'Ready', status: 'good' as const, icon: CheckCircle2 },
@@ -20,13 +21,13 @@ export function Library() {
   const [search, setSearch] = useState('')
   const [adding, setAdding] = useState(false)
   const [nw, setNw] = useState({ name: '', name_bn: '', body_region: '' })
-  const q = useQuery({ queryKey: ['physio', 'exercises'], queryFn: () => api<any>('/physio/exercises') })
-  const add = useMutation({ mutationFn: () => post<any>('/physio/exercises', { ...nw, joints_measured: [] }), onSuccess: (r) => { qc.invalidateQueries({ queryKey: ['physio', 'exercises'] }); nav(`/physio/exercises/${r.id}`) } })
+  const q = useQuery({ queryKey: ['physio', 'exercises'], queryFn: () => api<Library>('/physio/exercises') })
+  const add = useMutation({ mutationFn: () => post<{ id: string }>('/physio/exercises', { ...nw, joints_measured: [] }), onSuccess: (r) => { qc.invalidateQueries({ queryKey: ['physio', 'exercises'] }); nav(`/physio/exercises/${r.id}`) } })
   return (
     <div className="space-y-5">
       <PageTitle title="Exercise library" subtitle="Line drawings, joints measured and camera position" actions={<><SampleDataChip /><Button className="bg-physio-500 hover:bg-physio-700 shadow-none" icon={Plus} onClick={() => setAdding(true)}>Add an exercise</Button></>} />
       <Async q={q}>{(d) => {
-        const items = d.items.filter((e: any) => (!joint || e.joints_measured.includes(joint)) && (!state || e.state === state) && (!search || e.name.toLowerCase().includes(search.toLowerCase())))
+        const items = d.items.filter((e) => (!joint || e.joints_measured.includes(joint)) && (!state || e.state === state) && (!search || e.name.toLowerCase().includes(search.toLowerCase())))
         return (
           <>
             <div className="flex flex-wrap items-center gap-2">
@@ -37,7 +38,7 @@ export function Library() {
             </div>
             {items.length === 0 && <EmptyState icon={Search} color="physio" title="No exercise matches" />}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {items.map((e: any) => {
+              {items.map((e) => {
                 const m = stateMeta[e.state as keyof typeof stateMeta]
                 return (
                   <Card key={e.id} className="cursor-pointer overflow-hidden transition hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-14px_rgba(14,22,51,.4)]" onClick={() => nav(`/physio/exercises/${e.id}`)}>

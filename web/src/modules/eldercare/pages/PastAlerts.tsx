@@ -7,6 +7,7 @@ import { Donut } from '../../../components/charts'
 import { api, post } from '../../../lib/api'
 import { fmtDateTime } from '../../../lib/format'
 import { alertKind, verdictMeta } from '../lib'
+import type { PastAlerts as PastAlertsData } from '../types'
 
 type V = 'unmarked' | 'real' | 'false' | 'unknown' | 'all'
 
@@ -14,7 +15,7 @@ export function PastAlerts() {
   const nav = useNavigate()
   const qc = useQueryClient()
   const [v, setV] = useState<V>('all')
-  const q = useQuery({ queryKey: ['eldercare', 'past', v], queryFn: () => api<any>(`/eldercare/alerts?verdict=${v}`) })
+  const q = useQuery({ queryKey: ['eldercare', 'past', v], queryFn: () => api<PastAlertsData>(`/eldercare/alerts?verdict=${v}`) })
   const mark = useMutation({ mutationFn: (b: { id: string; outcome: string }) => post(`/eldercare/alerts/${b.id}/verdict`, { outcome: b.outcome }), onSuccess: () => qc.invalidateQueries({ queryKey: ['eldercare', 'past'] }) })
   return (
     <div className="space-y-5">
@@ -36,7 +37,7 @@ export function PastAlerts() {
                   </div>
                   <div className="space-y-3 p-4 text-[14px]">
                     <p><b>{d.pattern.count} false alarms</b> for <b>{d.pattern.kind.toLowerCase()}</b> {d.pattern.resident ? `at ${d.pattern.resident}'s home` : `across ${d.pattern.homes} homes`}.</p>
-                    <Button size="sm" variant="secondary" icon={ArrowRight} onClick={() => nav(`/eldercare/homes/${d.pattern.home_id}/routine`)}>Review the limits</Button>
+                    <Button size="sm" variant="secondary" icon={ArrowRight} onClick={() => nav(`/eldercare/homes/${d.pattern!.home_id}/routine`)}>Review the limits</Button>
                   </div>
                 </Card>
               ) : <Card className="p-5"><EmptyState icon={Lightbulb} color="eldercare" title="No pattern found" /></Card>}
@@ -50,7 +51,7 @@ export function PastAlerts() {
             ]} />
             {!d.items.length ? <Card><EmptyState icon={History} color="eldercare" title="No alerts here" /></Card> : (
               <div className="space-y-2.5">
-                {d.items.map((a: any) => {
+                {d.items.map((a) => {
                   const k = alertKind(a.kind)
                   const m = verdictMeta[a.verdict]
                   return (

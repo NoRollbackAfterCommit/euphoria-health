@@ -5,13 +5,7 @@ import { Async, Button, Card, Input, PageTitle, Panel, SampleDataChip, StatusChi
 import { useResetOn } from '../../../lib/hooks'
 import { api, post, put } from '../../../lib/api'
 import { fmtDate } from '../../../lib/format'
-
-type Settings = {
-  version: number; status: string; approved_by: string | null; pending: { version_no: number } | null
-  limits: { key: string; label: string; value: string | number; unit: string | null }[]
-  organisms: { id: string; name: string; gram: string | null; is_watchlisted: boolean }[]
-  definitions: { id: string; key: string; version_no: number; state: string; title: string; body: string; signed_off_by: string | null; signed_off_at: string | null }[]
-}
+import type { Settings } from '../types'
 
 export function Thresholds() {
   const qc = useQueryClient()

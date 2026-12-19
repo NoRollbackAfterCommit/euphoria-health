@@ -5,6 +5,7 @@ import { Donut } from '../../../components/charts'
 import { Async, Button, Card, PageTitle, Panel, ProgressRing, SampleDataChip, Select, SourceChip, StatusChip, clsx, MetaChip } from '../../../components/ui'
 import { api, post } from '../../../lib/api'
 import { fmtDateTime } from '../../../lib/format'
+import type { CommitteeReport as Report, FileExport } from '../types'
 
 const secMeta: Record<string, { label: string; status: 'good' | 'info' | 'watch'; icon: typeof CheckCircle2 }> = {
   approved: { label: 'Approved', status: 'good', icon: ShieldCheck }, ready: { label: 'Ready', status: 'info', icon: CheckCircle2 }, waiting: { label: 'Waiting', status: 'watch', icon: Clock },
@@ -13,16 +14,16 @@ const secMeta: Record<string, { label: string; status: 'good' | 'info' | 'watch'
 export function CommitteeReport() {
   const qc = useQueryClient()
   const [month, setMonth] = useState('')
-  const q = useQuery({ queryKey: ['infection', 'report', month], queryFn: () => api<any>(`/infection/report${month ? `?month=${month}` : ''}`) })
+  const q = useQuery({ queryKey: ['infection', 'report', month], queryFn: () => api<Report>(`/infection/report${month ? `?month=${month}` : ''}`) })
   const approve = useMutation({ mutationFn: (k: string) => post(`/infection/report/sections/${k}/approve`), onSuccess: () => qc.invalidateQueries({ queryKey: ['infection', 'report'] }) })
-  const exp = useMutation({ mutationFn: (format: string) => post<any>('/infection/report/export', { format }) })
+  const exp = useMutation({ mutationFn: (format: string) => post<FileExport>('/infection/report/export', { format }) })
   const fin = useMutation({ mutationFn: () => post('/infection/report/finalise'), onSuccess: () => qc.invalidateQueries({ queryKey: ['infection', 'report'] }) })
   return (
     <Async q={q}>{(d) => (
       <div className="space-y-5">
         <PageTitle title="Committee report" subtitle={new Date(d.month).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}
           actions={<><SampleDataChip />
-            <Select className="max-w-[190px]" value={month} onChange={(e) => setMonth(e.target.value)}>{d.months.map((m: any) => <option key={m.month} value={m.month.slice(0, 7)}>{new Date(m.month).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })} · {m.status}</option>)}</Select>
+            <Select className="max-w-[190px]" value={month} onChange={(e) => setMonth(e.target.value)}>{d.months.map((m) => <option key={m.month} value={m.month.slice(0, 7)}>{new Date(m.month).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })} · {m.status}</option>)}</Select>
             <Button variant="secondary" icon={Database} onClick={() => exp.mutate('whonet')}>Export for WHONET</Button>
             <Button icon={FileDown} onClick={() => exp.mutate('pdf')}>Export {d.status === 'draft' ? 'draft' : 'report'}</Button></>} />
         {exp.data && <Card className="bg-good-bg px-5 py-3 text-[14px] text-good"><b>Exported:</b> {exp.data.file}</Card>}
@@ -33,7 +34,7 @@ export function CommitteeReport() {
               <div><div className="font-heading text-[18px]">Sections ready</div>{d.status === 'draft' ? <StatusChip status="watch">Draft</StatusChip> : <StatusChip status="good">Final</StatusChip>}</div>
             </Card>
             <Panel title="Sections" icon={FileText} color="infection" bodyClass="space-y-2">
-              {d.sections.map((s: any) => {
+              {d.sections.map((s) => {
                 const m = secMeta[s.status]
                 return (
                   <div key={s.key} className="rounded-xl border border-line p-3">
@@ -60,9 +61,9 @@ export function CommitteeReport() {
               ))}
             </div>
             <div className="mt-6 grid gap-6 md:grid-cols-2">
-              <div><h3 className="mb-2 text-[15px]">Organisms this month</h3>{d.by_organism.length ? <Donut data={d.by_organism.map((o: any) => ({ name: o.name, value: o.n }))} height={160} center={d.by_organism.reduce((a: number, o: any) => a + o.n, 0)} /> : <p className="text-text3">None yet</p>}</div>
+              <div><h3 className="mb-2 text-[15px]">Organisms this month</h3>{d.by_organism.length ? <Donut data={d.by_organism.map((o) => ({ name: o.name, value: o.n }))} height={160} center={d.by_organism.reduce((a: number, o) => a + o.n, 0)} /> : <p className="text-text3">None yet</p>}</div>
               <div className="space-y-2.5">
-                {d.sections.map((s: any, i: number) => (
+                {d.sections.map((s, i: number) => (
                   <div key={s.key} className={clsx('rounded-xl p-3', s.status === 'waiting' ? 'border-2 border-dashed border-watch/50 bg-watch-bg/40' : 'bg-mist')}>
                     <div className="text-[13px] font-semibold">{i + 1}. {s.title}</div>
                     <div className="mt-1.5 space-y-1">{[80, 64, 72].map((w, j) => <div key={j} className="h-2 rounded bg-line" style={{ width: `${w - i * 3}%` }} />)}</div>

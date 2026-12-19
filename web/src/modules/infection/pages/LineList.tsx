@@ -6,13 +6,14 @@ import { Async, Button, Card, Chip, DataTable, EmptyState, Input, PageTitle, Sam
 import { api, post } from '../../../lib/api'
 import { fmtDate } from '../../../lib/format'
 import { flagMeta } from '../lib'
+import type { FileExport, Flag, LineList as LineListData } from '../types'
 
 export function LineList() {
   const nav = useNavigate()
   const [f, setF] = useState({ ward: '', organism: '', sample: '', flag: '', search: '', page: 1 })
   const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v !== '' && v != null).map(([k, v]) => [k, String(v)])).toString()
-  const q = useQuery({ queryKey: ['infection', 'line-list', qs], queryFn: () => api<any>(`/infection/line-list?${qs}`), placeholderData: (p) => p })
-  const exp = useMutation({ mutationFn: () => post<any>('/infection/line-list/export') })
+  const q = useQuery({ queryKey: ['infection', 'line-list', qs], queryFn: () => api<LineListData>(`/infection/line-list?${qs}`), placeholderData: (p) => p })
+  const exp = useMutation({ mutationFn: () => post<FileExport>('/infection/line-list/export') })
   const set = (k: string, v: string | number) => setF((s) => ({ ...s, [k]: v, page: k === 'page' ? Number(v) : 1 }))
   return (
     <div className="space-y-5">
@@ -20,26 +21,26 @@ export function LineList() {
       <Async q={q}>{(d) => (
         <>
           <div className="flex flex-wrap gap-2">
-            <Chip color="infection" icon={ListFilter} active={!f.flag} onClick={() => set('flag', '')}>All {Object.values(d.flag_counts as Record<string, number>).reduce((a, b) => a + b, 0)}</Chip>
-            {Object.entries(flagMeta).map(([k, m]) => <Chip key={k} color="infection" active={f.flag === k} onClick={() => set('flag', k)}>{m.label} {d.flag_counts[k]}</Chip>)}
+            <Chip color="infection" icon={ListFilter} active={!f.flag} onClick={() => set('flag', '')}>All {Object.values(d.flag_counts).reduce((a, b) => a + b, 0)}</Chip>
+            {Object.entries(flagMeta).map(([k, m]) => <Chip key={k} color="infection" active={f.flag === k} onClick={() => set('flag', k)}>{m.label} {d.flag_counts[k as Flag]}</Chip>)}
           </div>
           <Card className="p-4">
             <div className="mb-3 grid gap-2 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
               <div className="relative"><Search className="absolute left-3 top-3 size-4 text-text3" /><Input className="pl-9" placeholder="Patient or lab number" value={f.search} onChange={(e) => set('search', e.target.value)} /></div>
-              <Select value={f.ward} onChange={(e) => set('ward', e.target.value)}><option value="">All wards</option>{d.filters.wards.map((w: any) => <option key={w.id} value={w.id}>{w.name}</option>)}</Select>
-              <Select value={f.organism} onChange={(e) => set('organism', e.target.value)}><option value="">All organisms</option>{d.filters.organisms.map((o: any) => <option key={o.id} value={o.id}>{o.name}</option>)}</Select>
+              <Select value={f.ward} onChange={(e) => set('ward', e.target.value)}><option value="">All wards</option>{d.filters.wards.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</Select>
+              <Select value={f.organism} onChange={(e) => set('organism', e.target.value)}><option value="">All organisms</option>{d.filters.organisms.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</Select>
               <Select value={f.sample} onChange={(e) => set('sample', e.target.value)}><option value="">All samples</option>{d.filters.samples.map((s: string) => <option key={s}>{s}</option>)}</Select>
             </div>
-            <DataTable rows={d.rows} rowKey={(r: any) => r.id} onRowClick={(r: any) => r.flag === 'possible_cluster' ? nav('/infection') : r.flag === 'device_candidate' ? nav('/infection/devices') : undefined}
+            <DataTable rows={d.rows} rowKey={(r) => r.id} onRowClick={(r) => r.flag === 'possible_cluster' ? nav('/infection') : r.flag === 'device_candidate' ? nav('/infection/devices') : undefined}
               empty={<EmptyState icon={Search} color="infection" title="No cultures match" hint="Change a filter or clear the search." />}
               columns={[
-                { key: 'd', header: 'Collected', render: (r: any) => <span className="whitespace-nowrap">{fmtDate(r.collected_at)}</span> },
-                { key: 'p', header: 'Patient', render: (r: any) => <div><div className="font-semibold">{r.patient}</div><div className="text-[12px] text-text3">{r.lab_no}</div></div> },
-                { key: 'w', header: 'Ward · bed', render: (r: any) => <span>{r.ward} · <b>{r.bed}</b></span> },
-                { key: 's', header: 'Sample', render: (r: any) => r.sample },
-                { key: 'o', header: 'Organism', render: (r: any) => <i className="font-medium">{r.organism}</i> },
-                { key: 'r', header: 'Pattern', render: (r: any) => <span className="text-[13px] text-text2">{r.resistance_pattern}</span>, className: 'max-w-[240px]' },
-                { key: 'f', header: 'Flag', render: (r: any) => <MetaChip m={flagMeta[r.flag]} /> },
+                { key: 'd', header: 'Collected', render: (r) => <span className="whitespace-nowrap">{fmtDate(r.collected_at)}</span> },
+                { key: 'p', header: 'Patient', render: (r) => <div><div className="font-semibold">{r.patient}</div><div className="text-[12px] text-text3">{r.lab_no}</div></div> },
+                { key: 'w', header: 'Ward · bed', render: (r) => <span>{r.ward} · <b>{r.bed}</b></span> },
+                { key: 's', header: 'Sample', render: (r) => r.sample },
+                { key: 'o', header: 'Organism', render: (r) => <i className="font-medium">{r.organism}</i> },
+                { key: 'r', header: 'Pattern', render: (r) => <span className="text-[13px] text-text2">{r.resistance_pattern}</span>, className: 'max-w-[240px]' },
+                { key: 'f', header: 'Flag', render: (r) => <MetaChip m={flagMeta[r.flag]} /> },
               ]} />
             <div className="mt-3 flex items-center gap-2">
               <span className="text-[13px] text-text3">{d.total} cultures · page {d.page} of {d.pages}</span>

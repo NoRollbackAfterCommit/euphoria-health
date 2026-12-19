@@ -5,17 +5,8 @@ import { useNavigate } from 'react-router-dom'
 import { Async, Button, Card, DarkPanel, IconBubble, Modal, ModuleHero, Panel, ProgressRing, QueueRow, SampleDataChip, StatusChip, clsx } from '../../../components/ui'
 import { api } from '../../../lib/api'
 import { fmtTime, fmtDay } from '../../../lib/format'
-import { bedStateMeta, waitLabel, wardStateMeta, WardStateChip, type WardState } from '../lib'
-
-type Bed = { bed: string; state: string }
-type Ward = { id: string; code: string; name: string; beds: number; state: WardState; note: string | null; floor: number; positives_7d: number; occupied: number; beds_list: Bed[] }
-type Overview = {
-  stats: { review_required: number; watch: number; routine: number; positives_7d: number; device_candidates: number }
-  floors: { floor: number; wards: Ward[] }[]
-  urgent: null | { id: string; ward: string; organism: string; isolate_count: number; beds: string[]; first_isolate_at: string; last_isolate_at: string; waiting_minutes: number }
-  last_import: { status: string; finished_at: string; failed: string[] }
-  report: null | { month: string; status: string; ready: number; total: number }
-}
+import { bedStateMeta, waitLabel, wardStateMeta, WardStateChip } from '../lib'
+import type { Overview, Ward, WardDetail } from '../types'
 
 function WardTile({ w, onOpen }: { w: Ward; onOpen: () => void }) {
   const m = wardStateMeta[w.state]
@@ -45,7 +36,7 @@ function WardTile({ w, onOpen }: { w: Ward; onOpen: () => void }) {
 }
 
 function WardModal({ id, onClose }: { id: string | null; onClose: () => void }) {
-  const q = useQuery({ queryKey: ['infection', 'ward', id], queryFn: () => api<any>(`/infection/wards/${id}`), enabled: !!id })
+  const q = useQuery({ queryKey: ['infection', 'ward', id], queryFn: () => api<WardDetail>(`/infection/wards/${id}`), enabled: !!id })
   return (
     <Modal open={!!id} onClose={onClose} title={q.data ? q.data.name : 'Ward'} wide>
       <Async q={q}>{(w) => (
@@ -54,12 +45,12 @@ function WardModal({ id, onClose }: { id: string | null; onClose: () => void }) 
           <div>
             <div className="mb-1.5 text-[13px] font-semibold text-text3">Last 14 days</div>
             <div className="flex gap-1">
-              {[...w.history].reverse().map((h: any) => <span key={h.as_of} title={`${fmtDay(h.as_of)}: ${wardStateMeta[h.state as WardState].label}`} className="h-6 flex-1 rounded-md" style={{ background: wardStateMeta[h.state as WardState].hex }} />)}
+              {[...w.history].reverse().map((h) => <span key={h.as_of} title={`${fmtDay(h.as_of)}: ${wardStateMeta[h.state].label}`} className="h-6 flex-1 rounded-md" style={{ background: wardStateMeta[h.state].hex }} />)}
             </div>
           </div>
           <div className="space-y-2">
             {w.cultures.length === 0 && <div className="text-text3 text-[14px]">No cultures in 30 days</div>}
-            {w.cultures.map((c: any) => (
+            {w.cultures.map((c) => (
               <div key={c.id} className="flex items-center gap-3 rounded-xl border border-line px-3 py-2">
                 <IconBubble icon={c.organism ? Bug : CheckCircle2} color={c.organism ? 'infection' : 'physio'} size="sm" />
                 <div className="min-w-0 flex-1"><div className="font-semibold truncate">{c.organism ?? 'No growth'}</div><div className="text-[12.5px] text-text3">{c.patient} · {c.sample_type} · {fmtDay(c.collected_at)}</div></div>

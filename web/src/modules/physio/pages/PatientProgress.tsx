@@ -8,6 +8,7 @@ import { Async, Avatar, BackLink, Button, Card, EmptyState, Panel, SampleDataChi
 import { api, post } from '../../../lib/api'
 import { fmtDate, fmtDay } from '../../../lib/format'
 import { dayStateMeta, ExerciseFigure, flagMeta, painColor, taskMeta } from '../lib'
+import type { PatientProgress as PatientProgressData } from '../types'
 
 export function PatientProgress() {
   const { pid } = useParams()
@@ -15,15 +16,15 @@ export function PatientProgress() {
   const qc = useQueryClient()
   const [ex, setEx] = useState<string | null>(null)
   const [note, setNote] = useState('')
-  const q = useQuery({ queryKey: ['physio', 'patient', pid, ex], queryFn: () => api<any>(`/physio/patients/${pid}${ex ? `?exercise_id=${ex}` : ''}`), placeholderData: (p) => p })
+  const q = useQuery({ queryKey: ['physio', 'patient', pid, ex], queryFn: () => api<PatientProgressData>(`/physio/patients/${pid}${ex ? `?exercise_id=${ex}` : ''}`), placeholderData: (p) => p })
   const addNote = useMutation({ mutationFn: () => post(`/physio/patients/${pid}/notes`, { body: note }), onSuccess: () => { setNote(''); qc.invalidateQueries({ queryKey: ['physio', 'patient', pid] }) } })
   const seen = useMutation({ mutationFn: (id: string) => post(`/physio/tasks/${id}/seen`, {}), onSuccess: () => qc.invalidateQueries({ queryKey: ['physio'] }) })
   return (
     <Async q={q}>{(d) => {
       const m = d.task ? taskMeta(d.task.kind) : flagMeta.on_track
-      const pts = d.sessions.filter((s: any) => s.best_angle != null).map((s: any) => ({ day: fmtDay(s.started_at), angle: s.best_angle }))
+      const pts = d.sessions.filter((s) => s.best_angle != null).map((s) => ({ day: fmtDay(s.started_at), angle: s.best_angle }))
       const target = d.target_angle
-      const pain = d.sessions.slice(-14).map((s: any) => ({ day: fmtDay(s.started_at), pain: s.pain_score }))
+      const pain = d.sessions.slice(-14).map((s) => ({ day: fmtDay(s.started_at), pain: s.pain_score }))
       return (
         <div className="space-y-5">
           <BackLink to="/physio" label="patients" />
@@ -42,7 +43,7 @@ export function PatientProgress() {
             {d.task && (
               <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl px-4 py-3" style={{ background: `${m.hex}14` }}>
                 <m.icon className="size-5" style={{ color: m.hex }} /><b>{d.task.title}</b><span className="text-text2">{d.task.detail}</span>
-                <Button size="sm" variant="secondary" icon={Check} className="ml-auto" loading={seen.isPending} onClick={() => seen.mutate(d.task.id)}>Mark as seen</Button>
+                <Button size="sm" variant="secondary" icon={Check} className="ml-auto" loading={seen.isPending} onClick={() => seen.mutate(d.task!.id)}>Mark as seen</Button>
               </div>
             )}
           </Card>
@@ -51,7 +52,7 @@ export function PatientProgress() {
           ) : (
             <>
               <div className="flex flex-wrap gap-2">
-                {d.exercises.map((e: any) => (
+                {d.exercises.map((e) => (
                   <button key={e.exercise_id} onClick={() => setEx(e.exercise_id)} className={clsx('flex items-center gap-2 rounded-2xl border-2 bg-white py-1.5 pl-1.5 pr-3 cursor-pointer', d.exercise_id === e.exercise_id ? 'border-physio-500' : 'border-line')}>
                     <ExerciseFigure drawing={e.drawing_key} size={36} /><span className="text-[14px] font-semibold">{e.name}</span>
                     {!e.days_of_week?.length && <StatusChip status="neutral">Paused</StatusChip>}
@@ -71,7 +72,7 @@ export function PatientProgress() {
                       <XAxis dataKey="day" stroke="#5B6585" fontSize={11} tickLine={false} axisLine={false} interval={2} />
                       <YAxis domain={[0, 10]} stroke="#5B6585" fontSize={12} tickLine={false} axisLine={false} />
                       <Tooltip contentStyle={{ borderRadius: 12, fontSize: 13 }} />
-                      <Bar dataKey="pain" name="Pain (0–10)" radius={[6, 6, 0, 0]} maxBarSize={22}>{pain.map((p: any, i: number) => <Cell key={i} fill={painColor(p.pain)} />)}</Bar>
+                      <Bar dataKey="pain" name="Pain (0–10)" radius={[6, 6, 0, 0]} maxBarSize={22}>{pain.map((p, i: number) => <Cell key={i} fill={painColor(p.pain)} />)}</Bar>
                     </BarChart>
                   </ResponsiveContainer>
                   <div className="flex gap-3 text-[12.5px] text-text2">{[['#22C55E', '0–3'], ['#F59E0B', '4–6'], ['#F43F5E', '7–10']].map(([c, l]) => <span key={l} className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: c }} />{l}</span>)}</div>
@@ -80,10 +81,10 @@ export function PatientProgress() {
               <Panel title="Sessions by week" icon={CalendarDays} color="physio">
                 <div className="grid grid-cols-[90px_repeat(7,1fr)] gap-1.5 text-center text-[12px]">
                   <span />{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((x) => <span key={x} className="font-semibold text-text3">{x}</span>)}
-                  {d.grid.map((w: any) => (
+                  {d.grid.map((w) => (
                     <div key={w.week_start} className="contents">
                       <span className="self-center text-left text-text3">{fmtDay(w.week_start)}</span>
-                      {w.days.map((day: any) => {
+                      {w.days.map((day) => {
                         const sm = dayStateMeta[day.state]
                         return (
                           <button key={day.day} disabled={!day.session_id} onClick={() => day.session_id && nav(`/physio/sessions/${day.session_id}`)} title={`${fmtDay(day.day)}: ${sm.label}`}
@@ -102,7 +103,7 @@ export function PatientProgress() {
           )}
           <Panel title="Notes" icon={NotebookPen} color="physio">
             <div className="flex gap-2"><Textarea className="min-h-12" placeholder="Add a note" value={note} onChange={(e) => setNote(e.target.value)} /><Button icon={MessageSquarePlus} disabled={!note} loading={addNote.isPending} onClick={() => addNote.mutate()}>Add</Button></div>
-            <div className="mt-3 space-y-2">{d.notes.map((n: any) => <div key={n.id} className="rounded-xl bg-mist p-3 text-[14px]"><div>{n.body}</div><div className="mt-1 text-[12px] text-text3">{n.author} · {fmtDate(n.created_at)}</div></div>)}</div>
+            <div className="mt-3 space-y-2">{d.notes.map((n) => <div key={n.id} className="rounded-xl bg-mist p-3 text-[14px]"><div>{n.body}</div><div className="mt-1 text-[12px] text-text3">{n.author} · {fmtDate(n.created_at)}</div></div>)}</div>
           </Panel>
         </div>
       )

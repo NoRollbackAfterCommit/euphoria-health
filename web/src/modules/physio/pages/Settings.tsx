@@ -4,13 +4,16 @@ import { useState } from 'react'
 import { Async, Avatar, Button, Card, Field, Input, PageTitle, Panel, SampleDataChip, Select, StatusChip, Textarea, Toggle } from '../../../components/ui'
 import { useResetOn } from '../../../lib/hooks'
 import { api, put } from '../../../lib/api'
+import type { ClinicSettings, Language } from '../types'
 
-const LANGS = [['bn', 'বাংলা', 'Bengali'], ['en', 'English', 'English'], ['hi', 'हिंदी', 'Hindi']]
+type SettingsForm = { languages: Language[]; default_reminder_time: string; on_phone_statement: string }
+
+const LANGS = [['bn', 'বাংলা', 'Bengali'], ['en', 'English', 'English'], ['hi', 'हिंदी', 'Hindi']] as const
 
 export function Settings() {
   const qc = useQueryClient()
-  const q = useQuery({ queryKey: ['physio', 'settings'], queryFn: () => api<any>('/physio/settings') })
-  const [f, setF] = useState<any>(null)
+  const q = useQuery({ queryKey: ['physio', 'settings'], queryFn: () => api<ClinicSettings>('/physio/settings') })
+  const [f, setF] = useState<SettingsForm | null>(null)
   useResetOn([q.data], () => { if (q.data) setF({ languages: q.data.languages, default_reminder_time: (q.data.default_reminder_time ?? '08:30').slice(0, 5), on_phone_statement: q.data.on_phone_statement ?? '' }) })
   const save = useMutation({ mutationFn: () => put('/physio/settings', f), onSuccess: () => qc.invalidateQueries({ queryKey: ['physio', 'settings'] }) })
   const dirty = f && q.data && JSON.stringify(f) !== JSON.stringify({ languages: q.data.languages, default_reminder_time: (q.data.default_reminder_time ?? '08:30').slice(0, 5), on_phone_statement: q.data.on_phone_statement ?? '' })
@@ -21,7 +24,7 @@ export function Settings() {
           <Button className="bg-physio-500 hover:bg-physio-700 shadow-none" icon={Save} disabled={!dirty} loading={save.isPending} onClick={() => save.mutate()}>Save settings</Button></>} />
         <div className="grid gap-5 lg:grid-cols-2">
           <Panel title="Staff" icon={Users} color="physio" action={<Button size="sm" variant="secondary" icon={Plus}>Add</Button>} bodyClass="space-y-2">
-            {d.staff.map((s: any) => (
+            {d.staff.map((s) => (
               <div key={s.id} className="flex items-center gap-3 rounded-xl border border-line px-3 py-2"><Avatar name={s.full_name} /><div className="flex-1"><div className="font-semibold">{s.full_name}</div><div className="text-[12.5px] text-text3">{s.phone}</div></div>
                 {s.roles.map((r: string) => <StatusChip key={r} status={r === 'physiotherapist' ? 'good' : 'info'}>{r === 'physiotherapist' ? 'Sees all patients' : 'Settings only'}</StatusChip>)}</div>
             ))}
@@ -36,12 +39,12 @@ export function Settings() {
           <Panel title="Languages" icon={Languages} color="physio" bodyClass="grid gap-2 sm:grid-cols-3">
             {LANGS.map(([k, n, e]) => (
               <div key={k} className="rounded-2xl border border-line p-3 text-center"><div className="font-heading text-[22px]">{n}</div><div className="mb-2 text-[12.5px] text-text3">{e}</div>
-                <Toggle checked={f.languages.includes(k)} onChange={(v) => setF({ ...f, languages: v ? [...f.languages, k] : f.languages.filter((x: string) => x !== k) })} label={f.languages.includes(k) ? 'On' : 'Off'} /></div>
+                <Toggle checked={f.languages.includes(k)} onChange={(v) => setF({ ...f, languages: v ? [...f.languages, k] : f.languages.filter((x) => x !== k) })} label={f.languages.includes(k) ? 'On' : 'Off'} /></div>
             ))}
             {f.languages.length === 0 && <p className="text-critical text-[13px] sm:col-span-3">Keep at least one language.</p>}
           </Panel>
           <Panel title="Default task limits" icon={SlidersHorizontal} color="physio" bodyClass="space-y-2">
-            {d.limits.map((l: any) => <div key={l.key} className="flex items-center gap-3 rounded-xl bg-mist px-3 py-2"><span className="flex-1">{l.label}</span><Input className="w-28 text-center font-heading" defaultValue={l.value} /><span className="w-12 text-[13px] text-text3">{l.unit}</span></div>)}
+            {d.limits.map((l) => <div key={l.key} className="flex items-center gap-3 rounded-xl bg-mist px-3 py-2"><span className="flex-1">{l.label}</span><Input className="w-28 text-center font-heading" defaultValue={l.value} /><span className="w-12 text-[13px] text-text3">{l.unit}</span></div>)}
           </Panel>
         </div>
         <Card className="overflow-hidden">

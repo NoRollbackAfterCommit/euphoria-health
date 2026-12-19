@@ -6,23 +6,24 @@ import { Async, Avatar, BackLink, Button, Card, Modal, Panel, StatusChip, Steps,
 import { api, post } from '../../../lib/api'
 import { fmtDateTime, fmtTime } from '../../../lib/format'
 import { Notice, alertKind, reachIcon, responseMeta, sensor, verdictMeta, voiceMeta } from '../lib'
+import type { Alert } from '../types'
 
 export function AlertInProgress() {
   const { aid } = useParams()
   const qc = useQueryClient()
   const [closing, setClosing] = useState<string | null>(null)
   const [note, setNote] = useState('')
-  const q = useQuery({ queryKey: ['eldercare', 'alert', aid], queryFn: () => api<any>(`/eldercare/alerts/${aid}`), refetchInterval: 15000 })
-  const done = (d: any) => { qc.setQueryData(['eldercare', 'alert', aid], d); qc.invalidateQueries({ queryKey: ['eldercare', 'homes'] }) }
-  const esc = useMutation({ mutationFn: () => post<any>(`/eldercare/alerts/${aid}/escalate`, {}), onSuccess: done })
-  const close = useMutation({ mutationFn: (b: any) => post<any>(`/eldercare/alerts/${aid}/close`, b), onSuccess: (d) => { setClosing(null); done(d) } })
+  const q = useQuery({ queryKey: ['eldercare', 'alert', aid], queryFn: () => api<Alert>(`/eldercare/alerts/${aid}`), refetchInterval: 15000 })
+  const done = (d: Alert) => { qc.setQueryData(['eldercare', 'alert', aid], d); qc.invalidateQueries({ queryKey: ['eldercare', 'homes'] }) }
+  const esc = useMutation({ mutationFn: () => post<Alert>(`/eldercare/alerts/${aid}/escalate`, {}), onSuccess: done })
+  const close = useMutation({ mutationFn: (b: { outcome: string | null; note: string | null }) => post<Alert>(`/eldercare/alerts/${aid}/close`, b), onSuccess: (d) => { setClosing(null); done(d) } })
   return (
     <div className="space-y-5">
       <Async q={q}>{(a) => {
         const k = alertKind(a.kind)
         const closed = a.status === 'closed'
         const v = voiceMeta[a.voice_check] ?? voiceMeta.not_done
-        const chain = ['Sensor', 'Voice check', ...a.steps.map((s: any) => short(s.full_name)), ...(a.next_contact ? [short(a.next_contact.full_name)] : [])]
+        const chain = ['Sensor', 'Voice check', ...a.steps.map((s) => short(s.full_name)), ...(a.next_contact ? [short(a.next_contact.full_name)] : [])]
         const current = closed ? chain.length : 2 + Math.max(0, a.steps.length - 1)
         return (
           <>
@@ -59,8 +60,8 @@ export function AlertInProgress() {
                 <Panel title="What happened" icon={Siren} color="eldercare">
                   {a.trigger ? (
                     <div className="flex items-center gap-3 rounded-xl bg-critical-bg px-3 py-3">
-                      {(() => { const s = sensor(a.trigger.sensor); return <span className="inline-flex size-10 items-center justify-center rounded-xl bg-[#F43F5E] text-white"><s.icon className="size-5" /></span> })()}
-                      <div className="text-[14px]"><div className="font-semibold">{sensor(a.trigger.sensor).label} · {a.trigger.room}</div><div className="text-text2">{fmtTime(a.trigger.occurred_at)}</div></div>
+                      {(() => { const s = sensor(a.trigger.sensor ?? ''); return <span className="inline-flex size-10 items-center justify-center rounded-xl bg-[#F43F5E] text-white"><s.icon className="size-5" /></span> })()}
+                      <div className="text-[14px]"><div className="font-semibold">{sensor(a.trigger.sensor ?? '').label} · {a.trigger.room}</div><div className="text-text2">{fmtTime(a.trigger.occurred_at)}</div></div>
                     </div>
                   ) : <div className="text-[14px] text-text2">Raised by the routine check</div>}
                 </Panel>
@@ -94,7 +95,7 @@ export function AlertInProgress() {
                   ? <Button icon={PhoneForwarded} loading={esc.isPending} onClick={() => esc.mutate()}>Call next: {short(a.next_contact.full_name)}</Button>
                   : <StatusChip status="watch">Final step reached</StatusChip>)}>
                 <ol className="relative space-y-3">
-                  {a.steps.map((s: any, i: number) => {
+                  {a.steps.map((s, i: number) => {
                     const r = s.response ? responseMeta[s.response] : null
                     const live = !closed && i === a.steps.length - 1 && !s.response
                     const Ch = reachIcon[s.channel] ?? Phone

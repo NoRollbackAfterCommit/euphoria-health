@@ -6,13 +6,14 @@ import { Async, Avatar, Button, Card, EmptyState, IconBubble, PageTitle, SampleD
 import { api, post } from '../../../lib/api'
 import { fmtDateTime, fmtDay } from '../../../lib/format'
 import { deviceLabel} from '../lib'
+import type { Devices as DevicesData } from '../types'
 
 const devIcon: Record<string, LucideIcon> = { central_line: HeartPulse, urinary_catheter: Droplets, ventilator: Wind, other: Activity }
 
 export function Devices() {
   const qc = useQueryClient()
   const [tab, setTab] = useState<'waiting' | 'decided'>('waiting')
-  const q = useQuery({ queryKey: ['infection', 'devices'], queryFn: () => api<any>('/infection/devices') })
+  const q = useQuery({ queryKey: ['infection', 'devices'], queryFn: () => api<DevicesData>('/infection/devices') })
   const decide = useMutation({
     mutationFn: ({ id, status }: { id: string; status: string }) => post(`/infection/devices/${id}/decision`, { status }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['infection'] }),
@@ -22,16 +23,16 @@ export function Devices() {
       <PageTitle title="Device-associated infection candidates" subtitle="Judge each against the adopted definition"
         actions={<><SampleDataChip /><Link to="/infection/thresholds"><Button variant="secondary" icon={BookOpen}>Definitions in use</Button></Link></>} />
       <Async q={q}>{(d) => {
-        const items = d.items.filter((i: any) => (tab === 'waiting' ? i.status === 'candidate' : i.status !== 'candidate'))
+        const items = d.items.filter((i) => (tab === 'waiting' ? i.status === 'candidate' : i.status !== 'candidate'))
         return (
           <>
             <div className="grid gap-4 sm:grid-cols-3">
-              {d.device_days.map((x: any, i: number) => <StatTile key={x.device_kind} icon={devIcon[x.device_kind] ?? Activity} color={(['infection', 'eldercare', 'reports'] as const)[i % 3]} label={`${deviceLabel[x.device_kind]} days`} value={x.days} />)}
+              {d.device_days.map((x, i: number) => <StatTile key={x.device_kind} icon={devIcon[x.device_kind] ?? Activity} color={(['infection', 'eldercare', 'reports'] as const)[i % 3]} label={`${deviceLabel[x.device_kind]} days`} value={x.days} />)}
             </div>
             <Tabs color="infection" value={tab} onChange={setTab} items={[{ value: 'waiting', label: 'Waiting', count: d.counts.waiting }, { value: 'decided', label: 'Decided', count: d.counts.decided }]} />
             {items.length === 0 && <EmptyState icon={CheckCircle2} color="physio" title="Nothing waiting" hint="Every candidate has a decision." />}
             <div className="grid gap-4 lg:grid-cols-2">
-              {items.map((c: any) => {
+              {items.map((c) => {
                 const I = devIcon[c.device_kind] ?? Activity
                 return (
                   <Card key={c.id} className="p-5" accent={c.status === 'candidate' ? 'infection' : undefined}>
@@ -49,7 +50,7 @@ export function Devices() {
                       {c.collected_at && <span className="text-text3">· {c.sample_type}, {fmtDay(c.collected_at)}</span>}
                     </div>
                     <div className="mt-3 space-y-1.5">
-                      {c.evidence.items.map((e: any, i: number) => (
+                      {c.evidence.items.map((e, i: number) => (
                         <div key={i} className={clsx('flex items-center gap-2 rounded-xl px-3 py-2', e.check ? 'bg-watch-bg' : 'bg-mist')}>
                           {e.check ? <AlertTriangle className="size-4 shrink-0 text-watch" /> : <CheckCircle2 className="size-4 shrink-0 text-good" />}
                           <span className="flex-1 text-[13.5px]">{e.label}</span>

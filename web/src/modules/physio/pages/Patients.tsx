@@ -6,15 +6,16 @@ import { Async, Avatar, Button, Card, Chip, EmptyState, Input, ModuleHero, Panel
 import { api } from '../../../lib/api'
 import { ago } from '../../../lib/format'
 import { flagMeta, painColor, taskMeta } from '../lib'
+import type { Overview } from '../types'
 
 export function Patients() {
   const nav = useNavigate()
   const [search, setSearch] = useState('')
   const [flag, setFlag] = useState('')
-  const q = useQuery({ queryKey: ['physio', 'overview'], queryFn: () => api<any>('/physio/overview') })
+  const q = useQuery({ queryKey: ['physio', 'overview'], queryFn: () => api<Overview>('/physio/overview') })
   return (
     <Async q={q}>{(d) => {
-      const pts = d.patients.filter((p: any) => (!flag || p.flag === flag) && (!search || p.name.toLowerCase().includes(search.toLowerCase())))
+      const pts = d.patients.filter((p) => (!flag || p.flag === flag) && (!search || p.name.toLowerCase().includes(search.toLowerCase())))
       return (
         <div className="space-y-5">
           <ModuleHero module="physio" icon={PersonStanding} title="Physio" subtitle="Home exercise programmes, measured on the patient's phone"
@@ -25,7 +26,7 @@ export function Patients() {
           <Panel title="Needs a person now" icon={ListTodo} color="physio" action={<Button variant="ghost" size="sm" onClick={() => nav('/physio/tasks')}>See all tasks<ArrowRight className="size-4" /></Button>}>
             {d.tasks.length === 0 ? <EmptyState icon={ShieldCheck} color="physio" title="No tasks open" /> : (
               <div className="grid gap-3 md:grid-cols-3">
-                {d.tasks.map((t: any) => {
+                {d.tasks.map((t) => {
                   const m = taskMeta(t.kind)
                   return (
                     <Card key={t.id} className="relative overflow-hidden p-4">
@@ -63,7 +64,7 @@ export function Patients() {
           </div>
           {pts.length === 0 && <EmptyState icon={Search} color="physio" title="No patients match" hint="Clear the search or the filter." />}
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {pts.map((p: any) => {
+            {pts.map((p) => {
               const m = taskMeta(p.flag)
               const last = p.rom_trend[p.rom_trend.length - 1]
               return (

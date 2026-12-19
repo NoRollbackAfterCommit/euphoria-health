@@ -7,18 +7,22 @@ import { useResetOn } from '../../../lib/hooks'
 import { api, put } from '../../../lib/api'
 import { fmtDateTime } from '../../../lib/format'
 import { ExerciseFigure } from '../lib'
+import type { Cue, Exercise } from '../types'
+
+type LimitKey = 'angle_min' | 'angle_max' | 'default_target_angle' | 'default_hold_seconds'
+type SetupForm = Record<LimitKey, number | string> & { camera_position: string; cues: Cue[] }
 
 export function ExerciseSetup() {
   const { id } = useParams()
   const qc = useQueryClient()
-  const q = useQuery({ queryKey: ['physio', 'exercise', id], queryFn: () => api<any>(`/physio/exercises/${id}`) })
-  const [form, setForm] = useState<any>(null)
+  const q = useQuery({ queryKey: ['physio', 'exercise', id], queryFn: () => api<Exercise>(`/physio/exercises/${id}`) })
+  const [form, setForm] = useState<SetupForm | null>(null)
   const [spoken, setSpoken] = useState<Record<string, boolean>>({})
-  const reset = () => q.data && setForm({ angle_min: q.data.angle_min ?? '', angle_max: q.data.angle_max ?? '', default_target_angle: q.data.default_target_angle ?? '', default_hold_seconds: q.data.default_hold_seconds ?? '', camera_position: q.data.camera_position ?? '', cues: q.data.cues.map((c: any) => ({ ...c })) })
+  const reset = () => q.data && setForm({ angle_min: q.data.angle_min ?? '', angle_max: q.data.angle_max ?? '', default_target_angle: q.data.default_target_angle ?? '', default_hold_seconds: q.data.default_hold_seconds ?? '', camera_position: q.data.camera_position ?? '', cues: q.data.cues.map((c) => ({ ...c })) })
   useResetOn([q.data], reset)
-  const num = (v: any) => (v === '' || v == null ? null : Number(v))
+  const num = (v: number | string | null) => (v === '' || v == null ? null : Number(v))
   const save = useMutation({
-    mutationFn: () => put(`/physio/exercises/${id}`, { angle_min: num(form.angle_min), angle_max: num(form.angle_max), default_target_angle: num(form.default_target_angle), default_hold_seconds: num(form.default_hold_seconds), camera_position: form.camera_position, cues: form.cues }),
+    mutationFn: () => put(`/physio/exercises/${id}`, { angle_min: num(form!.angle_min), angle_max: num(form!.angle_max), default_target_angle: num(form!.default_target_angle), default_hold_seconds: num(form!.default_hold_seconds), camera_position: form!.camera_position, cues: form!.cues }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['physio'] }),
   })
   const dirty = form && q.data && JSON.stringify([form.angle_min, form.angle_max, form.default_target_angle, form.default_hold_seconds, form.camera_position, form.cues]) !==
@@ -38,7 +42,7 @@ export function ExerciseSetup() {
           <div className="space-y-5">
             <Panel title="Angle limits" icon={Ruler} color="physio">
               <div className="grid gap-3 sm:grid-cols-4">
-                {[['angle_min', 'Lowest', '°'], ['angle_max', 'Highest', '°'], ['default_target_angle', 'Default target', '°'], ['default_hold_seconds', 'Hold', 's']].map(([k, l, u]) => (
+                {([['angle_min', 'Lowest', '°'], ['angle_max', 'Highest', '°'], ['default_target_angle', 'Default target', '°'], ['default_hold_seconds', 'Hold', 's']] as const).map(([k, l, u]) => (
                   <Field key={k} label={l} error={k === 'angle_max' && form.angle_min !== '' && form.angle_max !== '' && Number(form.angle_min) >= Number(form.angle_max) ? 'Must be above the lowest' : undefined}>
                     <div className="relative"><Input type="number" placeholder={u === '°' ? '[ANGLE]' : '[LIMIT]'} value={form[k]} onChange={(ev) => setForm({ ...form, [k]: ev.target.value })} className={clsx('pr-8 font-heading text-[18px]', form[k] === '' && 'border-dashed border-watch')} /><span className="absolute right-3 top-2 text-text3">{u}</span></div>
                   </Field>
@@ -49,19 +53,19 @@ export function ExerciseSetup() {
             <Panel title="Cues" icon={Languages} color="physio">
               <div className="grid grid-cols-[110px_1fr_1fr_1fr_44px] gap-2 text-[12.5px] font-semibold text-text3"><span /><span>বাংলা</span><span>हिंदी</span><span>English</span><span /></div>
               <div className="mt-1 space-y-2">
-                {form.cues.map((c: any, i: number) => {
+                {form.cues.map((c, i: number) => {
                   const on = spoken[c.cue_key] ?? true
-                  const set = (k: string, v: string) => setForm({ ...form, cues: form.cues.map((x: any, j: number) => (j === i ? { ...x, [k]: v } : x)) })
+                  const set = (k: string, v: string) => setForm({ ...form, cues: form.cues.map((x, j: number) => (j === i ? { ...x, [k]: v } : x)) })
                   return (
                     <div key={c.cue_key} className="grid grid-cols-[110px_1fr_1fr_1fr_44px] items-start gap-2">
                       <span className="rounded-lg bg-physio-100 px-2 py-2 text-[12.5px] font-semibold text-physio-700">{c.cue_key.replace('_', ' ')}</span>
-                      {['text_bn', 'text_hi', 'text_en'].map((k) => <Textarea key={k} className={clsx('min-h-10 text-[13.5px]', !c[k] && 'border-dashed border-critical bg-critical-bg/40')} placeholder="Empty" value={c[k] ?? ''} onChange={(ev) => set(k, ev.target.value)} />)}
+                      {(['text_bn', 'text_hi', 'text_en'] as const).map((k) => <Textarea key={k} className={clsx('min-h-10 text-[13.5px]', !c[k] && 'border-dashed border-critical bg-critical-bg/40')} placeholder="Empty" value={c[k] ?? ''} onChange={(ev) => set(k, ev.target.value)} />)}
                       <button onClick={() => setSpoken({ ...spoken, [c.cue_key]: !on })} title={on ? 'Spoken cue on' : 'Spoken cue off'} className={clsx('inline-flex size-10 items-center justify-center rounded-xl cursor-pointer', on ? 'bg-physio-500 text-white' : 'bg-mist text-text3')}>{on ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}</button>
                     </div>
                   )
                 })}
               </div>
-              {form.cues.some((c: any) => !c.text_bn || !c.text_hi || !c.text_en) && <p className="mt-2 text-[13px] text-critical">A cue is empty in one language.</p>}
+              {form.cues.some((c) => !c.text_bn || !c.text_hi || !c.text_en) && <p className="mt-2 text-[13px] text-critical">A cue is empty in one language.</p>}
             </Panel>
             <div className="flex justify-end gap-2">
               <Button variant="secondary" icon={Undo2} disabled={!dirty} onClick={reset}>Discard changes</Button>

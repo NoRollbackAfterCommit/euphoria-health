@@ -6,6 +6,7 @@ import { Async, Avatar, Button, Card, Chip, EmptyState, PageTitle, Panel, Sample
 import { api, post } from '../../../lib/api'
 import { ago, fmtDateTime, fmtDay } from '../../../lib/format'
 import { flagMeta, painColor, taskMeta } from '../lib'
+import type { Tasks as TasksData } from '../types'
 
 export function Tasks() {
   const nav = useNavigate()
@@ -13,24 +14,24 @@ export function Tasks() {
   const [status, setStatus] = useState<'open' | 'closed'>('open')
   const [reason, setReason] = useState('')
   const [sel, setSel] = useState<string | null>(null)
-  const q = useQuery({ queryKey: ['physio', 'tasks', status, reason], queryFn: () => api<any>(`/physio/tasks?status=${status}${reason ? `&reason=${reason}` : ''}`) })
+  const q = useQuery({ queryKey: ['physio', 'tasks', status, reason], queryFn: () => api<TasksData>(`/physio/tasks?status=${status}${reason ? `&reason=${reason}` : ''}`) })
   const seen = useMutation({ mutationFn: (id: string) => post(`/physio/tasks/${id}/seen`, {}), onSuccess: () => { setSel(null); qc.invalidateQueries({ queryKey: ['physio'] }) } })
   return (
     <div className="space-y-5">
       <PageTitle title="Tasks" subtitle="What needs a physiotherapist" actions={<SampleDataChip />} />
       <Async q={q}>{(d) => {
-        const t = d.items.find((x: any) => x.id === sel) ?? d.items[0]
+        const t = d.items.find((x) => x.id === sel) ?? d.items[0]
         return (
           <>
             <div className="flex flex-wrap items-center gap-2">
               <Tabs color="physio" value={status} onChange={(v) => { setStatus(v); setSel(null) }} items={[{ value: 'open', label: 'Open', count: status === 'open' ? d.items.length : undefined }, { value: 'closed', label: 'Closed', count: d.closed_count }]} />
               <Chip color="physio" active={!reason} onClick={() => setReason('')}>All reasons</Chip>
-              {['high_pain', 'range_drop', 'missed_sessions'].map((k) => <Chip key={k} color="physio" icon={flagMeta[k].icon} active={reason === k} onClick={() => setReason(k)}>{flagMeta[k].label} {d.counts[k] ?? 0}</Chip>)}
+              {(['high_pain', 'range_drop', 'missed_sessions'] as const).map((k) => <Chip key={k} color="physio" icon={flagMeta[k].icon} active={reason === k} onClick={() => setReason(k)}>{flagMeta[k].label} {d.counts[k] ?? 0}</Chip>)}
             </div>
             {!t ? <Card><EmptyState icon={CheckCircle2} color="physio" title={status === 'open' ? 'No tasks open' : 'No closed tasks'} /></Card> : (
               <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
                 <div className="space-y-2">
-                  {d.items.map((x: any) => {
+                  {d.items.map((x) => {
                     const m = taskMeta(x.kind)
                     return (
                       <button key={x.id} onClick={() => setSel(x.id)} className={clsx('flex w-full items-center gap-3 rounded-2xl border-2 bg-white p-3 text-left cursor-pointer', t.id === x.id ? 'border-physio-500' : 'border-line')}>
@@ -44,11 +45,11 @@ export function Tasks() {
                 <div className="space-y-4">
                   <Card className="p-5" accent="physio">
                     <div className="flex flex-wrap items-center gap-3">
-                      <Avatar name={t.patient} size={48} />
+                      <Avatar name={t.patient ?? ''} size={48} />
                       <div className="flex-1"><div className="font-heading text-[20px]">{t.patient}</div><div className="text-[13px] text-text3">{t.condition} · {t.phone}</div></div>
                       <MetaChip m={(taskMeta(t.kind))} />
                     </div>
-                    <div className="mt-4 space-y-2">{t.evidence.map((e: any, i: number) => <div key={i} className="flex items-center gap-2 rounded-xl bg-mist px-3 py-2"><span className="flex-1 font-medium">{e.label}</span><SourceChip>{e.source}</SourceChip></div>)}</div>
+                    <div className="mt-4 space-y-2">{t.evidence.map((e, i: number) => <div key={i} className="flex items-center gap-2 rounded-xl bg-mist px-3 py-2"><span className="flex-1 font-medium">{e.label}</span><SourceChip>{e.source}</SourceChip></div>)}</div>
                     {status === 'open' ? (
                       <div className="mt-4 grid gap-2 sm:grid-cols-3">
                         <a href={`tel:${t.phone}`}><Button variant="secondary" icon={Phone} className="w-full">Call the patient</Button></a>
@@ -59,7 +60,7 @@ export function Tasks() {
                   </Card>
                   <div className="grid gap-4 md:grid-cols-2">
                     <Panel title="Last four sessions" icon={Activity} color="physio" action={<Button size="sm" variant="ghost" icon={TrendingUp} onClick={() => nav(`/physio/patients/${t.patient_id}`)}>Progress</Button>} bodyClass="space-y-2">
-                      {t.last_sessions.map((s: any) => (
+                      {t.last_sessions.map((s) => (
                         <button key={s.id} onClick={() => nav(`/physio/sessions/${s.id}`)} className="flex w-full items-center gap-3 rounded-xl border border-line px-3 py-2 text-left hover:bg-mist cursor-pointer">
                           <span className="inline-flex size-9 items-center justify-center rounded-lg font-heading text-white" style={{ background: painColor(s.pain_score) }}>{s.pain_score}</span>
                           <span className="flex-1 text-[14px]">{fmtDay(s.started_at)}</span>

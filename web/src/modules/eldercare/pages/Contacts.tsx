@@ -6,26 +6,27 @@ import { Async, Avatar, Button, Card, Field, Input, Modal, Panel, StatusChip, cl
 import { useResetOn } from '../../../lib/hooks'
 import { api, post, put } from '../../../lib/api'
 import { HomeHeader, Notice, reachIcon } from '../lib'
+import type { Contacts as ContactsData } from '../types'
 
 export function Contacts() {
   const { hid } = useParams()
   const qc = useQueryClient()
   const key = ['eldercare', 'contacts', hid]
-  const q = useQuery({ queryKey: key, queryFn: () => api<any>(`/eldercare/homes/${hid}/contacts`) })
-  const [order, setOrder] = useState<any[]>([])
+  const q = useQuery({ queryKey: key, queryFn: () => api<ContactsData>(`/eldercare/homes/${hid}/contacts`) })
+  const [order, setOrder] = useState<ContactsData['items']>([])
   const [adding, setAdding] = useState(false)
   const [form, setForm] = useState({ full_name: '', relation: '', phone: '', from: '08:00', to: '22:00' })
   useResetOn([q.data], () => { if (q.data) setOrder(q.data.items) })
-  const save = useMutation({ mutationFn: () => put<any>(`/eldercare/homes/${hid}/contacts/order`, { contact_ids: order.map((c) => c.id) }), onSuccess: (d) => qc.setQueryData(key, d) })
+  const save = useMutation({ mutationFn: () => put<ContactsData>(`/eldercare/homes/${hid}/contacts/order`, { contact_ids: order.map((c) => c.id) }), onSuccess: (d) => qc.setQueryData(key, d) })
   const add = useMutation({
-    mutationFn: () => post<any>(`/eldercare/homes/${hid}/contacts`, { full_name: form.full_name, relation: form.relation || null, phone: form.phone || null, reach_by: ['call', 'sms'], available_hours: { from: form.from, to: form.to } }),
+    mutationFn: () => post<ContactsData>(`/eldercare/homes/${hid}/contacts`, { full_name: form.full_name, relation: form.relation || null, phone: form.phone || null, reach_by: ['call', 'sms'], available_hours: { from: form.from, to: form.to } }),
     onSuccess: (d) => { qc.setQueryData(key, d); setAdding(false); setForm({ full_name: '', relation: '', phone: '', from: '08:00', to: '22:00' }) },
   })
   const move = (i: number, dir: -1 | 1) => setOrder((o) => { const n = [...o]; [n[i], n[i + dir]] = [n[i + dir], n[i]]; return n })
   return (
     <div className="space-y-5">
       <Async q={q}>{(d) => {
-        const changed = order.map((c) => c.id).join() !== d.items.map((c: any) => c.id).join()
+        const changed = order.map((c) => c.id).join() !== d.items.map((c) => c.id).join()
         const movable = order.filter((c) => !c.is_care_desk).length
         return (
           <>

@@ -8,6 +8,7 @@ import { api, post } from '../../../lib/api'
 import { IfCan, useAuth } from '../../../lib/auth'
 import { fmtDateTime, fmtDay } from '../../../lib/format'
 import { HomeHeader } from '../lib'
+import type { Monthly as MonthlyData } from '../types'
 
 function months() {
   const out: { v: string; l: string }[] = []
@@ -26,8 +27,8 @@ export function Monthly() {
   const ms = months()
   const [month, setMonth] = useState(ms[0].v)
   const key = ['eldercare', 'monthly', hid, month]
-  const q = useQuery({ queryKey: key, queryFn: () => api<any>(`/eldercare/homes/${hid}/monthly?month=${month}`) })
-  const send = useMutation({ mutationFn: () => post<any>(`/eldercare/homes/${hid}/monthly/approve`, { month }), onSuccess: (d) => qc.setQueryData(key, d) })
+  const q = useQuery({ queryKey: key, queryFn: () => api<MonthlyData>(`/eldercare/homes/${hid}/monthly?month=${month}`) })
+  const send = useMutation({ mutationFn: () => post<MonthlyData>(`/eldercare/homes/${hid}/monthly/approve`, { month }), onSuccess: (d) => qc.setQueryData(key, d) })
   return (
     <div className="space-y-5">
       <Async q={q}>{(d) => (
@@ -42,14 +43,14 @@ export function Monthly() {
           </div>
           <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
             <Panel title="Sleep each night" icon={BedDouble} color="eldercare">
-              {d.days.length ? <TrendChart data={d.days.map((x: any) => ({ day: Number(x.day.slice(8, 10)), sleep: Number(x.sleep_hours) }))} x="day" unit=" h" series={[{ key: 'sleep', label: 'Sleep', color: '#8B5CF6' }]} height={230} />
+              {d.days.length ? <TrendChart data={d.days.map((x) => ({ day: Number(x.day.slice(8, 10)), sleep: Number(x.sleep_hours) }))} x="day" unit=" h" series={[{ key: 'sleep', label: 'Sleep', color: '#8B5CF6' }]} height={230} />
                 : <div className="py-10 text-center text-text3">No data for this month</div>}
             </Panel>
             <Panel title="Week by week" icon={Activity} color="eldercare">
               <table className="w-full text-[13.5px]">
                 <thead><tr className="text-left text-[12px] text-text3"><th className="pb-2">Week of</th><th className="pb-2">Sleep</th><th className="pb-2">Active</th><th className="pb-2">Missed</th><th className="pb-2">Alerts</th></tr></thead>
                 <tbody>
-                  {d.weeks.map((w: any) => (
+                  {d.weeks.map((w) => (
                     <tr key={w.week_start} className="border-t border-line">
                       <td className="py-2 font-medium">{fmtDay(w.week_start)}{w.learning && <GraduationCap className="ml-1 inline size-3.5 text-[#0EA5E9]" />}</td>
                       <td>{w.sleep} h</td><td>{Math.round(w.active / 6) / 10} h</td>

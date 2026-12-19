@@ -6,8 +6,8 @@ import {
 import { NavLink } from 'react-router-dom'
 import { api } from '../../lib/api'
 import { Avatar, BackLink, Button, Card, clsx, type Status, MetaChip } from '../../components/ui'
+import type { Home, HomeList, HomeState } from './types'
 
-export type HomeState = 'alert' | 'check_in' | 'offline' | 'paused' | 'learning' | 'all_well' | 'installing'
 export const homeStateMeta: Record<HomeState, { label: string; status: Status; icon: LucideIcon; hex: string; tint: string }> = {
   alert: { label: 'Alert', status: 'critical', icon: Siren, hex: '#F43F5E', tint: '#FFE6EA' },
   check_in: { label: 'Check in', status: 'watch', icon: PhoneCall, hex: '#F59E0B', tint: '#FFF4DC' },
@@ -80,19 +80,10 @@ export const responseMeta: Record<string, { label: string; status: Status }> = {
 
 export const reachIcon: Record<string, LucideIcon> = { app: Smartphone, call: Phone, sms: MessageSquare }
 
-/** One home as `/eldercare/homes` lists it. */
-export type Home = {
-  id: string; status: string; state: HomeState; resident: string; age: number | null; sex: string | null; phone: string | null
-  address_line: string; city: string | null; installed_at: string | null; baseline_ready_at: string | null; patient_id: string
-  open_alert: { id: string; kind: string; raised_at: string } | null; open_alerts: number
-  last_activity: { at: string; room: string | null } | null; sensors: { total: number; low: number; offline: number }
-  pause: { ends_at: string | null; paused_by: string } | null; learning_day: number | null
-}
-
 /** Query for the homes list (shared by the homes board and the install picker). */
 export const homesQuery = {
   queryKey: ['eldercare', 'homes'],
-  queryFn: () => api<{ items: Home[]; counts: Record<HomeState, number>; notice: string }>('/eldercare/homes'),
+  queryFn: () => api<HomeList>('/eldercare/homes'),
 }
 
 export const hhmm = (t?: string | null) => (t ? t.slice(0, 5) : '[TIME]')

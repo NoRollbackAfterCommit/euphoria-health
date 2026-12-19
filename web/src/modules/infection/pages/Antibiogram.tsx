@@ -6,6 +6,7 @@ import { HeatCell } from '../../../components/charts'
 import { api, post } from '../../../lib/api'
 import { IfCan, useAuth } from '../../../lib/auth'
 import { fmtDateTime } from '../../../lib/format'
+import type { Antibiogram as AntibiogramData } from '../types'
 
 export function Antibiogram() {
   const { me } = useAuth()
@@ -16,7 +17,7 @@ export function Antibiogram() {
   const [back, setBack] = useState(false)
   const [reason, setReason] = useState('')
   const qs = new URLSearchParams({ first_isolate: String(first), ...(ward && { ward }), ...(sample && { sample }) }).toString()
-  const q = useQuery({ queryKey: ['infection', 'antibiogram', qs], queryFn: () => api<any>(`/infection/antibiogram?${qs}`), placeholderData: (p) => p })
+  const q = useQuery({ queryKey: ['infection', 'antibiogram', qs], queryFn: () => api<AntibiogramData>(`/infection/antibiogram?${qs}`), placeholderData: (p) => p })
   const decide = useMutation({
     mutationFn: (b: { decision: string; reason?: string }) => post('/infection/antibiogram/decision', b),
     onSuccess: () => { setBack(false); qc.invalidateQueries({ queryKey: ['infection'] }) },
@@ -27,7 +28,7 @@ export function Antibiogram() {
       <Async q={q}>{(d) => (
         <>
           <Card className="flex flex-wrap items-center gap-3 p-4">
-            <Select className="max-w-[220px]" value={ward} onChange={(e) => setWard(e.target.value)}><option value="">All wards</option>{d.filters.wards.map((w: any) => <option key={w.id} value={w.id}>{w.name}</option>)}</Select>
+            <Select className="max-w-[220px]" value={ward} onChange={(e) => setWard(e.target.value)}><option value="">All wards</option>{d.filters.wards.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</Select>
             <Select className="max-w-[200px]" value={sample} onChange={(e) => setSample(e.target.value)}><option value="">All samples</option>{d.filters.samples.map((s: string) => <option key={s}>{s}</option>)}</Select>
             <StatusChip status="info">{d.period}</StatusChip>
             <Toggle checked={first} onChange={setFirst} label="First isolate per patient" />
@@ -38,14 +39,14 @@ export function Antibiogram() {
               <thead>
                 <tr>
                   <th className="w-56 text-left align-bottom text-text3 font-semibold">Organism</th>
-                  {d.antibiotics.map((a: any) => <th key={a.id} className="align-bottom"><div className="text-[12px] font-semibold leading-4" title={`${a.name} · ${a.drug_class}`}>{a.code}</div><div className="text-[11px] font-normal text-text3 truncate">{a.name}</div></th>)}
+                  {d.antibiotics.map((a) => <th key={a.id} className="align-bottom"><div className="text-[12px] font-semibold leading-4" title={`${a.name} · ${a.drug_class}`}>{a.code}</div><div className="text-[11px] font-normal text-text3 truncate">{a.name}</div></th>)}
                 </tr>
               </thead>
               <tbody>
-                {d.organisms.map((o: any) => (
+                {d.organisms.map((o) => (
                   <tr key={o.id}>
                     <td className="pr-2"><div className="font-semibold italic">{o.name}</div><div className="text-[12px] text-text3">{o.isolates} isolates · Gram {o.gram}{o.is_watchlisted ? ' · Watch' : ''}</div></td>
-                    {o.cells.map((c: any) => (
+                    {o.cells.map((c) => (
                       <td key={c.antibiotic_id} title={c.state === 'not_tested' ? 'Not tested' : c.state === 'too_few' ? `Too few to judge (${c.n})` : `${c.pct}% susceptible of ${c.n}`}>
                         {c.state === 'not_tested' ? <HeatCell value={null} />
                           : c.state === 'too_few' ? <span className="inline-flex h-9 w-full flex-col items-center justify-center rounded-lg border-2 border-dashed border-strong-line text-[11px] leading-3 text-text3">Too few<span>n={c.n}</span></span>

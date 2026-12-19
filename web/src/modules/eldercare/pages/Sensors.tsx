@@ -6,20 +6,21 @@ import { Async, Button, Card, Panel, ProgressBar, StatusChip, MetaChip } from '.
 import { api, post } from '../../../lib/api'
 import { ago } from '../../../lib/format'
 import { HomeHeader, sensor, sensorStatus } from '../lib'
+import type { Sensors as SensorsData } from '../types'
 
 export function Sensors() {
   const { hid } = useParams()
   const qc = useQueryClient()
   const key = ['eldercare', 'sensors', hid]
   const [booked, setBooked] = useState(false)
-  const q = useQuery({ queryKey: key, queryFn: () => api<any>(`/eldercare/homes/${hid}/sensors`) })
-  const check = useMutation({ mutationFn: () => post<any>(`/eldercare/homes/${hid}/sensors/check`, {}), onSuccess: (d) => qc.setQueryData(key, d) })
+  const q = useQuery({ queryKey: key, queryFn: () => api<SensorsData>(`/eldercare/homes/${hid}/sensors`) })
+  const check = useMutation({ mutationFn: () => post<SensorsData>(`/eldercare/homes/${hid}/sensors/check`, {}), onSuccess: (d) => qc.setQueryData(key, d) })
   const visit = useMutation({ mutationFn: () => post(`/eldercare/homes/${hid}/installer-visit`, {}), onSuccess: () => setBooked(true) })
   return (
     <div className="space-y-5">
       <Async q={q}>{(d) => {
-        const off = d.sensors.filter((s: any) => s.status === 'offline')
-        const low = d.sensors.filter((s: any) => s.status === 'low_battery')
+        const off = d.sensors.filter((s) => s.status === 'offline')
+        const low = d.sensors.filter((s) => s.status === 'low_battery')
         const boxOn = d.box?.status === 'online'
         return (
           <>
@@ -27,7 +28,7 @@ export function Sensors() {
             <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
               <Panel title="Sensors" icon={Signal} color="eldercare" action={<Button size="sm" variant="secondary" icon={RefreshCw} loading={check.isPending} onClick={() => check.mutate()}>Check all now</Button>}>
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                  {d.sensors.map((s: any) => {
+                  {d.sensors.map((s) => {
                     const k = sensor(s.kind)
                     const st = sensorStatus(s.status)
                     const bat = s.battery_pct ?? 0

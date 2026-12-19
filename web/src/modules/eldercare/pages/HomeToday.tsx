@@ -1,17 +1,18 @@
 import { useQuery } from '@tanstack/react-query'
 import { Activity, ArrowRight, BedDouble, Clock, Footprints, LayoutGrid, Pill, Router, Siren, Sun, type LucideIcon } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Async, Button, Card, Panel, StatusChip, clsx } from '../../../components/ui'
+import { Async, Button, Card, Panel, StatusChip, clsx, type Status } from '../../../components/ui'
 import { api } from '../../../lib/api'
 import { ago, fmtTime } from '../../../lib/format'
 import { HomeHeader, Notice, alertKind, room, sensor, sensorStatus } from '../lib'
+import type { HomeToday as HomeTodayData } from '../types'
 
 const AREAS: Record<string, string> = { bedroom: 'bed', bathroom: 'bath', kitchen: 'kit', living: 'liv', entrance: 'ent' }
 
 export function HomeToday() {
   const { hid } = useParams()
   const nav = useNavigate()
-  const q = useQuery({ queryKey: ['eldercare', 'home', hid], queryFn: () => api<any>(`/eldercare/homes/${hid}`), refetchInterval: 30000 })
+  const q = useQuery({ queryKey: ['eldercare', 'home', hid], queryFn: () => api<HomeTodayData>(`/eldercare/homes/${hid}`), refetchInterval: 30000 })
   return (
     <div className="space-y-5">
       <Async q={q}>{(d) => (
@@ -21,7 +22,7 @@ export function HomeToday() {
             <Card className="flex flex-wrap items-center gap-3 border-[#F43F5E]/40 bg-critical-bg px-5 py-4">
               <span className="inline-flex size-11 animate-pulse items-center justify-center rounded-2xl bg-[#F43F5E] text-white"><Siren className="size-6" /></span>
               <div className="flex-1"><div className="font-heading text-[17px] text-critical">{alertKind(d.open_alert.kind).label}</div><div className="text-[13.5px] text-text2">Raised {ago(d.open_alert.raised_at)}</div></div>
-              <Button variant="danger" icon={ArrowRight} onClick={() => nav(`/eldercare/alerts/${d.open_alert.id}`)}>Open the alert</Button>
+              <Button variant="danger" icon={ArrowRight} onClick={() => nav(`/eldercare/alerts/${d.open_alert!.id}`)}>Open the alert</Button>
             </Card>
           )}
           <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
@@ -48,13 +49,13 @@ export function HomeToday() {
               </Panel>
               <Panel title="Medicines today" icon={Pill} color="eldercare">
                 <div className="space-y-2">
-                  {d.reminders.map((r: any) => {
+                  {d.reminders.map((r) => {
                     const st = r.status === 'taken' ? { s: 'good', l: 'Taken' } : r.status === 'missed' ? { s: 'critical', l: 'Missed' } : { s: 'info', l: 'Due' }
                     return (
                       <div key={r.id} className="flex items-center gap-3 rounded-xl bg-mist px-3 py-2">
                         <span className="inline-flex size-8 items-center justify-center rounded-lg bg-white text-[#0EA5E9]"><Pill className="size-4" /></span>
                         <div className="min-w-0 flex-1"><div className="truncate text-[14px] font-medium">{r.label}</div><div className="text-[12.5px] text-text3">{r.time_of_day.slice(0, 5)}</div></div>
-                        <StatusChip status={st.s as any}>{st.l}</StatusChip>
+                        <StatusChip status={st.s as Status}>{st.l}</StatusChip>
                       </div>
                     )
                   })}
@@ -65,8 +66,8 @@ export function HomeToday() {
                 <Panel title="Yesterday" icon={Sun} color="eldercare">
                   <div className="grid grid-cols-3 gap-2 text-center">
                     <Mini icon={BedDouble} value={`${d.yesterday.sleep_hours} h`} label="Sleep" hex="#8B5CF6" />
-                    <Mini icon={Activity} value={`${Math.round(d.yesterday.active_minutes / 60 * 10) / 10} h`} label="Active" hex="#22C55E" />
-                    <Mini icon={Pill} value={`${d.yesterday.reminders_taken}/${d.yesterday.reminders_taken + d.yesterday.reminders_missed}`} label="Medicines" hex="#0EA5E9" />
+                    <Mini icon={Activity} value={`${Math.round((d.yesterday.active_minutes ?? 0) / 60 * 10) / 10} h`} label="Active" hex="#22C55E" />
+                    <Mini icon={Pill} value={`${d.yesterday.reminders_taken}/${(d.yesterday.reminders_taken ?? 0) + (d.yesterday.reminders_missed ?? 0)}`} label="Medicines" hex="#0EA5E9" />
                   </div>
                   <p className="mt-3 text-[13.5px] text-text2">{d.yesterday.summary_en}</p>
                 </Panel>
@@ -90,7 +91,7 @@ function Mini({ icon: Icon, value, label, hex }: { icon: LucideIcon; value: stri
   )
 }
 
-function FloorPlan({ rooms, lastRoom, now }: { rooms: any[]; lastRoom?: string; now: number }) {
+function FloorPlan({ rooms, lastRoom, now }: { rooms: HomeTodayData['rooms']; lastRoom?: string | null; now: number }) {
   const used = new Set<string>()
   const placed = rooms.map((r) => {
     const a = AREAS[r.kind]
@@ -115,7 +116,7 @@ function FloorPlan({ rooms, lastRoom, now }: { rooms: any[]; lastRoom?: string; 
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 {here && <span className="inline-flex items-center gap-1 rounded-full bg-eldercare-500 px-2 py-1 text-[12px] font-semibold text-white"><Footprints className="size-3.5" />Here {fmtTime(r.last_activity)}</span>}
-                {r.sensors.map((s: any) => {
+                {r.sensors.map((s) => {
                   const st = sensorStatus(s.status)
                   const k = sensor(s.kind)
                   return (
@@ -137,7 +138,7 @@ function FloorPlan({ rooms, lastRoom, now }: { rooms: any[]; lastRoom?: string; 
   )
 }
 
-function DayTimeline({ rows, nowHour }: { rows: any[]; nowHour: number }) {
+function DayTimeline({ rows, nowHour }: { rows: HomeTodayData['timeline']; nowHour: number }) {
   const max = Math.max(1, ...rows.flatMap((r) => r.hours))
   return (
     <div className="overflow-x-auto">

@@ -7,15 +7,14 @@ import { Async, Avatar, BackLink, Button, Card, StickyBar, IconBubble, Modal, Pa
 import { api, post } from '../../../lib/api'
 import { fmtDateTime, fmtDay } from '../../../lib/format'
 import { waitLabel } from '../lib'
-
-type Reason = { key: string; label: string }
+import type { Checklist, Cluster, ClusterMessage, DecisionReasons, NotifyResult } from '../types'
 
 export function ClusterReview() {
   const { id } = useParams()
   const qc = useQueryClient()
-  const q = useQuery({ queryKey: ['infection', 'cluster', id], queryFn: () => api<any>(`/infection/clusters/${id}`) })
-  const reasons = useQuery({ queryKey: ['infection', 'reasons'], queryFn: () => api<{ confirm: Reason[]; dismiss: Reason[] }>('/infection/decision-reasons') })
-  const checklist = useQuery({ queryKey: ['infection', 'checklist', id], queryFn: () => api<any>(`/infection/clusters/${id}/checklist`) })
+  const q = useQuery({ queryKey: ['infection', 'cluster', id], queryFn: () => api<Cluster>(`/infection/clusters/${id}`) })
+  const reasons = useQuery({ queryKey: ['infection', 'reasons'], queryFn: () => api<DecisionReasons>('/infection/decision-reasons') })
+  const checklist = useQuery({ queryKey: ['infection', 'checklist', id], queryFn: () => api<Checklist>(`/infection/clusters/${id}/checklist`) })
   const [mode, setMode] = useState<'confirm' | 'dismiss' | null>(null)
   const [picked, setPicked] = useState<string[]>([])
   const [note, setNote] = useState('')
@@ -23,8 +22,8 @@ export function ClusterReview() {
     mutationFn: () => post(`/infection/clusters/${id}/decision`, { decision: mode, reasons: picked, note: note || undefined }),
     onSuccess: () => { setMode(null); setPicked([]); setNote(''); qc.invalidateQueries({ queryKey: ['infection'] }) },
   })
-  const msg = useQuery({ queryKey: ['infection', 'message', id], queryFn: () => api<any>(`/infection/clusters/${id}/message`), enabled: q.data?.status === 'confirmed' })
-  const notify = useMutation({ mutationFn: () => post<any>(`/infection/clusters/${id}/notify`, {}) })
+  const msg = useQuery({ queryKey: ['infection', 'message', id], queryFn: () => api<ClusterMessage>(`/infection/clusters/${id}/message`), enabled: q.data?.status === 'confirmed' })
+  const notify = useMutation({ mutationFn: () => post<NotifyResult>(`/infection/clusters/${id}/notify`, {}) })
 
   return (
     <Async q={q}>{(c) => {
@@ -59,12 +58,12 @@ export function ClusterReview() {
           <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr]">
             <Panel title="Patients" icon={Users} color="infection">
               <div className="space-y-2.5">
-                {c.patients.map((p: any) => (
+                {c.patients.map((p) => (
                   <div key={p.culture_id} className="flex items-center gap-3 rounded-2xl border border-line p-3">
                     <Avatar name={p.name} />
                     <div className="min-w-0 flex-1">
                       <div className="font-semibold">{p.name}{p.age ? `, ${p.age}` : ''}</div>
-                      <div className="text-[12.5px] text-text3">Admitted {fmtDay(p.admitted_at)}</div>
+                      <div className="text-[12.5px] text-text3">Admitted {fmtDay(p.admitted_at!)}</div>
                     </div>
                     <span className="rounded-xl bg-mist px-2.5 py-1 text-center text-[12px]"><b className="block text-[15px]">{p.bed}</b>Bed</span>
                     <span className="rounded-xl bg-infection-100 px-2.5 py-1 text-center text-[12px] text-infection-700"><b className="block text-[15px]">{p.sample}</b>{fmtDay(p.collected_at)}</span>
@@ -76,7 +75,7 @@ export function ClusterReview() {
             </Panel>
             <Panel title="Shared resistance pattern" icon={Dna} color="infection">
               <div className="grid grid-cols-2 gap-2">
-                {c.pattern.map((p: any) => (
+                {c.pattern.map((p) => (
                   <div key={p.antibiotic} className={clsx('flex items-center gap-2 rounded-xl px-3 py-2.5', p.result === 'R' ? 'bg-[#FFE6EA]' : p.result === 'S' ? 'bg-[#E3F9EA]' : 'bg-[#FFF4DC]')}>
                     <span className={clsx('inline-flex size-7 items-center justify-center rounded-lg font-bold text-white', p.result === 'R' ? 'bg-[#F43F5E]' : p.result === 'S' ? 'bg-[#22C55E]' : 'bg-[#F59E0B]')}>{p.result}</span>
                     <div className="min-w-0"><div className="truncate text-[13.5px] font-semibold">{p.antibiotic}</div><div className="text-[12px] text-text3">{p.result === 'R' ? 'Resistant' : p.result === 'S' ? 'Susceptible' : 'Intermediate'}{p.same ? ' · all match' : ' · mixed'}</div></div>
@@ -90,11 +89,11 @@ export function ClusterReview() {
           <Panel title="Isolates by day" icon={CalendarDays} color="infection">
             <div className="overflow-x-auto">
               <div className="flex min-w-[640px] gap-1.5">
-                {c.timeline.map((d: any) => (
+                {c.timeline.map((d) => (
                   <div key={d.day} className={clsx('flex-1 rounded-xl p-1.5 text-center', d.in_window ? 'bg-infection-100' : 'bg-mist')}>
                     <div className="text-[11.5px] text-text3">{new Date(d.day).toLocaleDateString('en-IN', { day: 'numeric' })}</div>
                     <div className="mt-1 flex min-h-16 flex-col items-center justify-end gap-1">
-                      {d.isolates.map((i: any) => (
+                      {d.isolates.map((i) => (
                         <span key={i.name} title={`${i.name}, bed ${i.bed}, ${i.sample}`} className="inline-flex h-7 w-full items-center justify-center rounded-lg bg-[#F43F5E] text-[11.5px] font-bold text-white">B{i.bed}</span>
                       ))}
                     </div>
@@ -107,7 +106,7 @@ export function ClusterReview() {
 
           <div className="grid gap-5 lg:grid-cols-2">
             <Panel title="Why this was flagged" icon={ShieldCheck} color="infection" bodyClass="space-y-2">
-              {c.checks.map((k: any) => (
+              {c.checks.map((k) => (
                 <div key={k.key} className="flex items-start gap-3 rounded-xl border border-line p-3">
                   <span className={clsx('mt-0.5 inline-flex size-6 items-center justify-center rounded-full text-white', k.ok ? 'bg-good' : 'bg-watch')}>{k.ok ? <Check className="size-3.5" /> : <X className="size-3.5" />}</span>
                   <div className="min-w-0 flex-1"><div className="font-semibold">{k.label}</div><div className="text-[13px] text-text2">{k.detail}</div></div>
@@ -116,7 +115,7 @@ export function ClusterReview() {
               ))}
             </Panel>
             <Panel title="Against the ward's baseline" icon={CalendarDays} color="infection">
-              <BarsChart data={c.weekly.map((w: any) => ({ week: fmtDay(w.week), isolates: w.count }))} x="week" series={[{ key: 'isolates', label: 'Isolates', color: '#F43F5E' }]} height={220} />
+              <BarsChart data={c.weekly.map((w) => ({ week: fmtDay(w.week), isolates: w.count }))} x="week" series={[{ key: 'isolates', label: 'Isolates', color: '#F43F5E' }]} height={220} />
               <p className="text-[12.5px] text-text3">By week, this organism on this ward. 12 weeks.</p>
             </Panel>
           </div>
@@ -125,7 +124,7 @@ export function ClusterReview() {
             <Panel title="Ward round checklist" icon={ClipboardCheck} color="infection" action={<span className="text-[13px] text-text3">From the nurse's phone</span>}>
               <ProgressBar value={checklist.data.done_count} max={checklist.data.total} color="#F43F5E" className="mb-3" />
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                {checklist.data.items.map((i: any) => (
+                {checklist.data.items.map((i) => (
                   <div key={i.key} className={clsx('flex items-center gap-2 rounded-xl px-3 py-2 text-[13.5px]', i.done ? 'bg-good-bg text-good' : 'bg-mist text-text2')}>
                     {i.done ? <CheckCircle2 className="size-4 shrink-0" /> : <span className="size-4 shrink-0 rounded-full border-2 border-strong-line" />}{i.label}
                   </div>
@@ -136,7 +135,7 @@ export function ClusterReview() {
 
           {c.status === 'confirmed' && msg.data && (
             <Panel title="Tell the team" icon={Send} color="infection">
-              <div className="flex flex-wrap gap-2 mb-3">{msg.data.recipients.map((r: any) => <span key={r.id} className="inline-flex items-center gap-2 rounded-full bg-mist py-1 pl-1 pr-3 text-[13px]"><Avatar name={r.name} size={24} />{r.name} · {r.role}</span>)}</div>
+              <div className="flex flex-wrap gap-2 mb-3">{msg.data.recipients.map((r) => <span key={r.id} className="inline-flex items-center gap-2 rounded-full bg-mist py-1 pl-1 pr-3 text-[13px]"><Avatar name={r.name} size={24} />{r.name} · {r.role}</span>)}</div>
               <div className="rounded-xl bg-mist p-3 text-[14px]">{msg.data.body}</div>
               <div className="mt-3 flex items-center gap-3">
                 <span className="text-[12.5px] text-text3">Fixed template · no patient names</span>
