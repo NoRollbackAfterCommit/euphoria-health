@@ -144,3 +144,44 @@ def test_nurse_app(client):
     assert client.post(f"/api/claims/app/query-tasks/{qt['task_id']}/cannot-find", json={}, headers=nurse).json()["status"] == "dismissed"
     patient = login(client, "9100000001")
     assert client.get("/api/claims/app/documents", headers=patient).status_code == 403
+
+
+def test_rules_add_document(client, admin):
+    rules = client.get("/api/claims/rules/list", headers=admin).json()
+    in_use = [r for r in rules if r["state"] == "in_use"]
+    pack, other = in_use[0], in_use[1]
+    d = client.get(f"/api/claims/rules/{pack['id']}", headers=admin).json()
+    assert d["catalogue"] and all(c["doc_type"] not in {i["doc_type"] for i in d["items"]} for c in d["catalogue"])
+    assert any(o["id"] == other["id"] for o in d["other_packs"])
+    body = {"label": "GP referral letter", "stage": "preauth", "mandatory": False, "who": "Treating doctor", "ask_at": "At admission",
+            "if_missing": "needs_fixes", "trigger": "Referred from outside", "also_pack_ids": [other["id"]]}
+    r = client.post(f"/api/claims/rules/{pack['id']}/documents", json=body, headers=admin)
+    assert r.status_code == 200, r.text
+    s = r.json()
+    assert s["state"] == "draft" and s["version"] == d["version"] + 1 and s["change_note"] == "Added: GP referral letter"
+    new = next(i for i in s["items"] if i["doc_type"] == "gp_referral_letter")
+    assert new["new"] and new["label"] == "GP referral letter" and new["mandatory"] is False and new["stage"] == "preauth"
+    assert new["who"] == "Treating doctor" and new["if_missing"] == "needs_fixes" and new["trigger"] == "Referred from outside"
+    assert sum(1 for i in s["items"] if i["new"] or i["changed"]) == 1  # only the added document is highlighted
+    assert [a["id"] for a in s["added_to"]] == [pack["id"], other["id"]]
+    o = client.get(f"/api/claims/rules/{other['id']}", headers=admin).json()
+    assert o["state"] == "draft" and any(i["doc_type"] == "gp_referral_letter" and i["new"] for i in o["items"])
+    # a catalogue document keeps its standard label; a duplicate is refused
+    s2 = client.post(f"/api/claims/rules/{pack['id']}/documents", json={"label": d["catalogue"][0]["label"]}, headers=admin).json()
+    assert s2["version"] == s["version"] and any(i["doc_type"] == d["catalogue"][0]["doc_type"] and i["new"] for i in s2["items"])
+    assert client.post(f"/api/claims/rules/{pack['id']}/documents", json={"label": "GP referral letter"}, headers=admin).status_code == 409
+    # editing the draft afterwards keeps the custom label
+    items = [{k: v for k, v in i.items() if k not in ("changed", "new")} for i in s2["items"]]
+    s3 = client.put(f"/api/claims/rules/{pack['id']}/draft", json={"items": items}, headers=admin).json()
+    assert next(i for i in s3["items"] if i["doc_type"] == "gp_referral_letter")["label"] == "GP referral letter"
+    from sqlalchemy import text
+    from app.db import engine
+    with engine.connect() as c:
+        n = c.execute(text("select count(*) from core.audit_log where action = 'rules.document_added' and subject_id = any(cast(:ids as uuid[]))"),
+                      {"ids": [pack["id"], other["id"]]}).scalar()
+    assert n == 3
+    # a version waiting for approval cannot take new documents
+    waiting = next(r for r in rules if r["state"] == "waiting")
+    assert client.post(f"/api/claims/rules/{waiting['id']}/documents", json={"label": "Extra"}, headers=admin).status_code == 409
+    client.delete(f"/api/claims/rules/{pack['id']}/draft", headers=admin)
+    client.delete(f"/api/claims/rules/{other['id']}/draft", headers=admin)

@@ -17,4 +17,5 @@
 - Known gaps: role permissions are seeded but not enforced; AI uses the stub gateway; connection tests are simulated;
   Claims rule editor cannot add a new document type; Elder Care past-alert timestamps repetitive.
 - Done since: mobile app (60 screens), role-based access (72 backend tests), 61 Playwright e2e tests, CI workflow.
-- Next: real local-model wiring (Ollama), GitHub push, native Android/iOS builds on a machine with the SDKs.
+- Done since: Ollama gateway with fallback, SQLite offline outbox on mobile, Claims "add a document", SMS sign-in codes (console/MSG91/Twilio; 123456 only in dev). 84 backend tests, 61 e2e, 24 mobile.
+- Next: GitHub push, real local models (OCR, speech, pose), native Android/iOS builds, telephony for Aftercare.

@@ -52,6 +52,30 @@ cd mobile && flutter pub get && flutter run --dart-define=API_BASE=http://<your-
 All names, numbers and dates are sample data. Meghna Hospital, Kolkata is invented.
 Official values (package codes, rates, doses, clinical limits) are placeholders like `[RATE]`.
 
+## Sign-in codes by SMS
+
+`POST /api/auth/request-code` sends a random 6-digit code; `POST /api/auth/verify` checks it. Only an HMAC of the
+code is stored (in `core.notification`, keyed with `EH_JWT_SECRET`, so set a long random secret in production); the
+code is never returned by the API. A code lasts 5 minutes, allows 5 wrong tries, and a new request replaces the old
+one. Sign-in successes and failures are written to the audit log.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `EH_ENV` | `dev` | `dev` also accepts `EH_DEV_OTP_CODE`; any other value (e.g. `prod`) rejects it |
+| `EH_DEV_OTP_CODE` | `123456` | Fixed demo code, development only |
+| `EH_SMS_PROVIDER` | `console` | `console` (writes the code to the API log), `msg91` or `twilio` |
+| `EH_SMS_COUNTRY_CODE` | `91` | Prefixed to 10-digit numbers |
+| `EH_MSG91_AUTH_KEY`, `EH_MSG91_TEMPLATE_ID`, `EH_MSG91_SENDER_ID` | — | MSG91 OTP API (DLT template with `##OTP##`) |
+| `EH_TWILIO_ACCOUNT_SID`, `EH_TWILIO_AUTH_TOKEN`, `EH_TWILIO_FROM` | — | Twilio Messages API (`From` number or `MG…` messaging service) |
+| `EH_EMAIL_PROVIDER` | `console` | Email logins: `console` or `smtp` |
+| `EH_SMTP_HOST`, `EH_SMTP_PORT`, `EH_SMTP_USER`, `EH_SMTP_PASSWORD`, `EH_SMTP_FROM`, `EH_SMTP_STARTTLS` | —, 587, —, —, —, true | SMTP server |
+| `EH_OTP_TTL_SECONDS`, `EH_OTP_MAX_ATTEMPTS` | 300, 5 | Code lifetime and wrong tries |
+| `EH_OTP_RESEND_SECONDS`, `EH_OTP_MAX_PER_HOUR` | 30, 5 | Request limits per login |
+| `EH_OTP_RATE_LIMIT` | on outside `dev`, off in `dev` | Force request limits on/off |
+
+Production example: `EH_ENV=prod EH_JWT_SECRET=<long random> EH_SMS_PROVIDER=msg91 EH_MSG91_AUTH_KEY=… EH_MSG91_TEMPLATE_ID=…`.
+Keep keys in the environment or a secrets store, never in code. Do not run production with the `console` provider.
+
 ## Docs
 - `docs/STATUS.md` — development status
 - `docs/CONVENTIONS.md` — how the code is organised

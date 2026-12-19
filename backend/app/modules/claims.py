@@ -954,7 +954,13 @@ def rule_detail(pack_id: uuid.UUID, user: CurrentUser = Depends(staff_only), db:
         changed = {k: b.get(k, doc_meta(it["doc_type"]).get(k)) for k in ("who", "when", "ask_at", "if_missing", "trigger", "mandatory", "readable")
                    if b is not None and k in it and it.get(k) != b.get(k, doc_meta(it["doc_type"]).get(k))} if base else {}
         out.append({**m, "changed": changed, "new": bool(base) and b is None})
+    listed = {it["doc_type"] for it in items}
+    catalogue = [{"doc_type": k, "label": lab, "who": who, "when": when} for k, (lab, who, when) in DOCS.items() if k not in listed]
+    others = q(db, """select rp.id, rp.name, s.name as scheme from core.rule_pack rp
+                      left join claims.scheme s on s.org_id = rp.org_id and s.key = split_part(rp.key, '.', 1)
+                      where rp.org_id = :o and rp.module = 'claims' and rp.id <> :id order by s.name, rp.name""", o=user.org_id, id=str(pack_id))
     return {"id": rp["id"], "name": rp["name"], "key": rp["key"], "status": rp["status"], "state": pack_state(rp, latest),
+            "catalogue": catalogue, "other_packs": others,
             "version": latest["version_no"], "in_use_version": in_use["version_no"] if in_use else None, "items": out,
             "change_note": latest["change_note"], "changed_by": latest["changed_by"], "changed_at": latest["created_at"],
             "versions": [{"version": v["version_no"], "approved_by": v["approved_by"], "approved_at": v["approved_at"], "changed_by": v["changed_by"],
@@ -974,26 +980,105 @@ def _write_items(db, version_id, items, package_id):
             m=it.get("mandatory", True), n=it.get("why"))
 
 
+def _norm_item(it: dict) -> dict:
+    """Drop a label that only repeats the catalogue label, so standard documents keep following DOCS."""
+    it = {k: v for k, v in it.items() if v is not None}
+    if it.get("label") and it["doc_type"] in DOCS and it["label"] == DOCS[it["doc_type"]][0]:
+        it.pop("label")
+    return it
+
+
+def _save_draft(db: Connection, user: CurrentUser, pack_id, items: list[dict], note: str | None) -> uuid.UUID:
+    """Write `items` into the pack's draft version (creating the next version if the latest is approved)."""
+    vs = pack_versions(db, pack_id)
+    pkg = scalar(db, "select package_id from claims.checklist_item where rule_pack_version_id = :v and package_id is not null limit 1", v=vs[0]["id"]) if vs else None
+    items = [_norm_item(it) for it in items]
+    defin = json.dumps({"items": items}, ensure_ascii=False)
+    if vs and not vs[0]["approved_at"]:
+        vid = vs[0]["id"]
+        run(db, "update core.rule_pack_version set definition = cast(:d as jsonb), change_note = coalesce(:n, change_note), changed_by_user_id = :u where id = :id",
+            d=defin, n=note, u=user.id, id=vid)
+    else:
+        vid = scalar(db, """insert into core.rule_pack_version (rule_pack_id, version_no, definition, change_note, changed_by_user_id)
+                            values (:p,:v,cast(:d as jsonb),:n,:u) returning id""", p=str(pack_id), v=(vs[0]["version_no"] + 1) if vs else 1,
+                     d=defin, n=note, u=user.id)
+    _write_items(db, vid, items, pkg)
+    run(db, "update core.rule_pack set status = 'draft', updated_at = now() where id = :id", id=str(pack_id))
+    return vid
+
+
 @router.put("/rules/{pack_id}/draft")
 def save_rule_draft(pack_id: uuid.UUID, body: RuleItems, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     rp = q1(db, "select * from core.rule_pack where id = :id and org_id = :o and module = 'claims'", id=str(pack_id), o=user.org_id)
     if not rp:
         raise HTTPException(404, "Rule pack not found")
-    vs = pack_versions(db, pack_id)
-    pkg = scalar(db, "select package_id from claims.checklist_item where rule_pack_version_id = :v and package_id is not null limit 1", v=vs[0]["id"]) if vs else None
-    defin = json.dumps({"items": body.items}, ensure_ascii=False)
-    if vs and not vs[0]["approved_at"]:
-        vid = vs[0]["id"]
-        run(db, "update core.rule_pack_version set definition = cast(:d as jsonb), change_note = coalesce(:n, change_note), changed_by_user_id = :u where id = :id",
-            d=defin, n=body.change_note, u=user.id, id=vid)
-    else:
-        vid = scalar(db, """insert into core.rule_pack_version (rule_pack_id, version_no, definition, change_note, changed_by_user_id)
-                            values (:p,:v,cast(:d as jsonb),:n,:u) returning id""", p=str(pack_id), v=(vs[0]["version_no"] + 1) if vs else 1,
-                     d=defin, n=body.change_note, u=user.id)
-    _write_items(db, vid, body.items, pkg)
-    run(db, "update core.rule_pack set status = 'draft', updated_at = now() where id = :id", id=str(pack_id))
+    _save_draft(db, user, pack_id, body.items, body.change_note)
     audit(db, user, MODULE, "rules.draft_saved", "core.rule_pack", pack_id, after={"items": len(body.items)})
     return rule_detail(pack_id, user, db)
+
+
+class NewDocument(BaseModel):
+    label: str
+    doc_type: str | None = None  # a catalogue key; derived from the label when left out
+    stage: str = "claim"  # preauth | claim: which claim step needs it
+    mandatory: bool = True
+    who: str = "Insurance desk"
+    ask_at: str = "Before discharge"
+    if_missing: str = "not_ready"  # not_ready | needs_fixes
+    trigger: str | None = None  # "only if" condition, e.g. "The bill has an implant line"
+    readable: str | None = None
+    why: str | None = None
+    also_pack_ids: list[uuid.UUID] = []  # other packages (any scheme) whose drafts get the same document
+    change_note: str | None = None
+
+
+def _doc_key(label: str) -> str:
+    for k, (lab, _, _) in DOCS.items():
+        if lab.lower() == label.strip().lower():
+            return k
+    return re.sub(r"[^a-z0-9]+", "_", label.strip().lower()).strip("_")[:48] or "document"
+
+
+@router.post("/rules/{pack_id}/documents")
+def add_rule_document(pack_id: uuid.UUID, body: NewDocument, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
+    """Add a required (or optional) document to the draft of this pack and, optionally, of other packs."""
+    label = body.label.strip()
+    if not label:
+        raise HTTPException(422, "Give the document a name")
+    if body.stage not in ("preauth", "claim"):
+        raise HTTPException(422, "Needed for must be pre-authorisation or the claim")
+    if body.if_missing not in ("not_ready", "needs_fixes"):
+        raise HTTPException(422, "If missing must be 'not ready' or 'needs fix'")
+    doc_type = (body.doc_type or "").strip() or _doc_key(label)
+    item = {"doc_type": doc_type, "label": label, "stage": body.stage, "mandatory": body.mandatory, "who": body.who.strip() or "Insurance desk",
+            "ask_at": body.ask_at.strip() or "Before discharge", "if_missing": body.if_missing,
+            "trigger": (body.trigger or "").strip() or None, "readable": (body.readable or "").strip() or None, "why": (body.why or "").strip() or None}
+    targets = [pack_id] + [p for p in dict.fromkeys(body.also_pack_ids) if p != pack_id]
+    added, skipped = [], []
+    for pid in targets:
+        rp = q1(db, "select * from core.rule_pack where id = :id and org_id = :o and module = 'claims'", id=str(pid), o=user.org_id)
+        if not rp:
+            raise HTTPException(404, "Rule pack not found")
+        vs = pack_versions(db, pid)
+        latest = vs[0] if vs else None
+        if rp["status"] == "in_review" and latest and not latest["approved_at"]:
+            if pid == pack_id:
+                raise HTTPException(409, "This version is waiting for approval. Approve or send it back before adding documents.")
+            skipped.append({"id": pid, "name": rp["name"], "reason": "waiting for approval"})
+            continue
+        items = list(((latest or {}).get("definition") or {}).get("items", []))
+        if any(i["doc_type"] == doc_type for i in items):
+            if pid == pack_id:
+                raise HTTPException(409, f"{label} is already on this checklist")
+            skipped.append({"id": pid, "name": rp["name"], "reason": "already listed"})
+            continue
+        # an open draft keeps its change note unless one is given; a new draft version is noted with what was added
+        starts_draft = not latest or bool(latest["approved_at"])
+        vid = _save_draft(db, user, pid, items + [item], body.change_note or (f"Added: {label}" if starts_draft else None))
+        added.append({"id": pid, "name": rp["name"], "version_id": vid})
+        audit(db, user, MODULE, "rules.document_added", "core.rule_pack", pid, after={**_norm_item(item), "version_id": str(vid)})
+    d = rule_detail(pack_id, user, db)
+    return {**d, "added_to": [{"id": a["id"], "name": a["name"]} for a in added], "skipped": skipped}
 
 
 @router.post("/rules/{pack_id}/submit")

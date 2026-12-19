@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BookCheck, Building2, CheckCircle2, ChevronRight, FilePen, Hourglass, Landmark, ListChecks, Pencil, Send, ShieldCheck, Trash2, Undo2 } from 'lucide-react'
+import { BookCheck, Building2, CheckCircle2, ChevronRight, FilePen, FilePlus2, Hourglass, Landmark, ListChecks, Pencil, Send, ShieldCheck, Trash2, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ApprovalBar, Async, Avatar, BackLink, Button, Card, Chip, Field, Input, Modal, ModuleHero, Select, Toggle, clsx } from '../../../components/ui'
@@ -12,6 +12,7 @@ type Pack = { id: string; name: string; scheme: string; payer_kind: string; docu
 type Item = { label: string; who: string; when: string; doc_type: string; stage?: string; mandatory?: boolean; if_missing?: string; ask_at?: string; trigger?: string; readable?: string; why?: string
   changed: Record<string, unknown>; new: boolean }
 type Detail = { id: string; name: string; key: string; state: Pack['state']; version: number; in_use_version: number | null; items: Item[]; change_note: string | null
+  catalogue: { doc_type: string; label: string; who: string; when: string }[]; other_packs: { id: string; name: string; scheme: string | null }[]
   changed_by: string | null; changed_at: string; versions: { version: number; approved_by: string | null; approved_at: string | null; changed_by: string | null; at: string; note: string | null }[] }
 
 const STATE = {
@@ -20,7 +21,10 @@ const STATE = {
   waiting: { label: 'Waiting for approval', color: '#8B5CF6', icon: Hourglass },
 }
 const WHO = ['Insurance desk', 'Ward nurse', 'Treating doctor', 'Surgeon', 'Anaesthetist', 'Radiology', 'Laboratory', 'Billing']
-const KEEP = ['doc_type', 'stage', 'mandatory', 'if_missing', 'who', 'when', 'ask_at', 'trigger', 'readable', 'why'] as const
+const KEEP = ['doc_type', 'label', 'stage', 'mandatory', 'if_missing', 'who', 'when', 'ask_at', 'trigger', 'readable', 'why'] as const
+type NewDoc = { label: string; doc_type?: string; stage: 'preauth' | 'claim'; mandatory: boolean; who: string; ask_at: string; if_missing: string
+  trigger: string; readable: string; why: string; also_pack_ids: string[] }
+const BLANK: NewDoc = { label: '', stage: 'claim', mandatory: true, who: 'Insurance desk', ask_at: 'Before discharge', if_missing: 'not_ready', trigger: '', readable: '', why: '', also_pack_ids: [] }
 const clean = (it: Item) => Object.fromEntries(KEEP.filter((k) => it[k] !== undefined && it[k] !== null).map((k) => [k, it[k]]))
 
 export function RulesList() {
@@ -73,11 +77,18 @@ export function RuleDetail() {
   const { me, hasRole } = useAuth()
   const [edit, setEdit] = useState<{ i: number; it: Item } | null>(null)
   const [msg, setMsg] = useState<{ m: string; bad?: boolean } | null>(null)
+  const [add, setAdd] = useState<NewDoc | null>(null)
   const q = useQuery({ queryKey: ['claims', 'rule', pid], queryFn: () => api<Detail>(`/claims/rules/${pid}`) })
   const ok = (m: string) => { setMsg({ m }); qc.invalidateQueries({ queryKey: ['claims'] }) }
   const fail = (e: Error) => setMsg({ m: e.message, bad: true })
   const save = useMutation({ mutationFn: (items: Item[]) => put<Detail>(`/claims/rules/${pid}/draft`, { items: items.map(clean) }),
     onSuccess: (d) => { qc.setQueryData(['claims', 'rule', pid], d); setEdit(null); ok('Draft saved') }, onError: fail })
+  const addDoc = useMutation({ mutationFn: (b: NewDoc) => post<Detail & { added_to: { name: string }[]; skipped: { name: string; reason: string }[] }>(`/claims/rules/${pid}/documents`, b),
+    onSuccess: (d, b) => {
+      qc.setQueryData(['claims', 'rule', pid], d); setAdd(null)
+      const more = d.added_to.length - 1
+      ok(`${b.label} added to the draft${more > 0 ? ` and ${more} other package${more === 1 ? '' : 's'}` : ''}${d.skipped.length ? ` · skipped ${d.skipped.map((x) => `${x.name} (${x.reason})`).join(', ')}` : ''}`)
+    }, onError: fail })
   const submit = useMutation({ mutationFn: () => post(`/claims/rules/${pid}/submit`), onSuccess: () => ok('Sent to the billing manager'), onError: fail })
   const approve = useMutation({ mutationFn: () => post(`/claims/rules/${pid}/approve`), onSuccess: () => ok('Approved. New claims use this version.'), onError: fail })
   const discard = useMutation({ mutationFn: () => del(`/claims/rules/${pid}/draft`), onSuccess: () => ok('Draft discarded'), onError: fail })
@@ -139,6 +150,11 @@ export function RuleDetail() {
                     )
                   })}
                 </div>
+                {d.state !== 'waiting' && (
+                  <div className="border-t border-line px-5 py-3">
+                    <Button variant="secondary" size="sm" icon={FilePlus2} onClick={() => setAdd({ ...BLANK })}>Add a document</Button>
+                  </div>
+                )}
               </Card>
               <Card className="h-fit p-5">
                 <div className="mb-3 font-heading text-[17px]">Versions</div>
@@ -182,10 +198,61 @@ export function RuleDetail() {
           </div>
         )}
       </Modal>
+      {q.data && <AddDocument d={q.data} doc={add} setDoc={setAdd} saving={addDoc.isPending} onSave={(b) => addDoc.mutate(b)} />}
     </div>
   )
 }
 
 function VerPill({ v, label, c }: { v: number; label: string; c: string }) {
   return <div className="rounded-xl px-3 py-1.5 text-center" style={{ background: `${c}1A` }}><div className="font-heading text-[18px] leading-5" style={{ color: c }}>v{v}</div><div className="text-[11px] text-text2">{label}</div></div>
+}
+
+function AddDocument({ d, doc, setDoc, saving, onSave }: { d: Detail; doc: NewDoc | null; setDoc: (x: NewDoc | null) => void; saving: boolean; onSave: (b: NewDoc) => void }) {
+  const set = (p: Partial<NewDoc>) => doc && setDoc({ ...doc, ...p })
+  const pick = (label: string) => {
+    const c = d.catalogue.find((x) => x.label === label)
+    set(c ? { label, doc_type: c.doc_type, who: c.who, ask_at: c.when } : { label, doc_type: undefined })
+  }
+  const toggle = (id: string) => doc && set({ also_pack_ids: doc.also_pack_ids.includes(id) ? doc.also_pack_ids.filter((x) => x !== id) : [...doc.also_pack_ids, id] })
+  const dup = !!doc && d.items.some((i) => i.label.toLowerCase() === doc.label.trim().toLowerCase())
+  return (
+    <Modal open={!!doc} onClose={() => setDoc(null)} title="Add a document" wide
+      footer={<><Button variant="secondary" onClick={() => setDoc(null)}>Cancel</Button>
+        <Button icon={FilePlus2} loading={saving} disabled={!doc?.label.trim() || dup} onClick={() => doc && onSave(doc)}>Add to draft</Button></>}>
+      {doc && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <Field label="Document" error={dup ? 'Already on this checklist' : undefined} help="Pick from the list or type a new name">
+              <Input list="claims-doc-catalogue" value={doc.label} autoFocus placeholder="e.g. Referral letter" onChange={(e) => pick(e.target.value)} />
+              <datalist id="claims-doc-catalogue">{d.catalogue.map((c) => <option key={c.doc_type} value={c.label} />)}</datalist>
+            </Field>
+          </div>
+          <Field label="Needed for"><Select value={doc.stage} onChange={(e) => set({ stage: e.target.value as NewDoc['stage'] })}>
+            <option value="preauth">Pre-authorisation</option><option value="claim">Final claim</option></Select></Field>
+          <Field label="Who provides it"><Select value={doc.who} onChange={(e) => set({ who: e.target.value })}>
+            {[...new Set([...WHO, doc.who])].map((w) => <option key={w}>{w}</option>)}</Select></Field>
+          <Field label="Ask for it"><Input value={doc.ask_at} onChange={(e) => set({ ask_at: e.target.value })} /></Field>
+          <Field label="If missing"><Select value={doc.if_missing} onChange={(e) => set({ if_missing: e.target.value })}>
+            <option value="not_ready">Not ready</option><option value="needs_fixes">Needs fix</option></Select></Field>
+          <Field label="Only if" help="Leave empty if always asked"><Input value={doc.trigger} placeholder="e.g. The bill has an implant line" onChange={(e) => set({ trigger: e.target.value })} /></Field>
+          <Field label="Must be readable"><Input value={doc.readable} placeholder="e.g. signature page" onChange={(e) => set({ readable: e.target.value })} /></Field>
+          <div className="sm:col-span-2"><Field label="Why"><Input value={doc.why} placeholder="Shown to staff as the reason" onChange={(e) => set({ why: e.target.value })} /></Field></div>
+          <div className="sm:col-span-2"><Toggle checked={doc.mandatory} onChange={(v) => set({ mandatory: v })} label={doc.mandatory ? 'Required' : 'Optional'} /></div>
+          <div className="sm:col-span-2">
+            <div className="mb-1.5 text-[14px] font-medium">Applies to</div>
+            <div className="flex flex-wrap gap-2">
+              <span className="rounded-full bg-[#FEF3C7] px-2.5 py-1 text-[12.5px] font-bold text-[#b45309]">{d.name} · this package</span>
+              {d.other_packs.map((p) => {
+                const on = doc.also_pack_ids.includes(p.id)
+                return <button key={p.id} type="button" aria-pressed={on} onClick={() => toggle(p.id)}
+                  className={clsx('rounded-full border px-2.5 py-1 text-[12.5px] font-semibold transition', on ? 'border-[#F59E0B] bg-[#FFFBEB] text-[#92400e]' : 'border-line text-text2 hover:bg-mist')}>
+                  {on && <CheckCircle2 className="-mt-0.5 mr-1 inline size-3.5" />}{p.name}{p.scheme && <span className="text-text3"> · {p.scheme}</span>}</button>
+              })}
+            </div>
+            <div className="mt-1 text-[12.5px] text-text3">Each package gets it in its own draft, approved separately.</div>
+          </div>
+        </div>
+      )}
+    </Modal>
+  )
 }
