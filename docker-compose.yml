@@ -1,0 +1,23 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_DB: euphoria
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 3s
+      retries: 20
+  api:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    environment:
+      EH_DATABASE_URL: postgresql+psycopg://postgres@db:5432/euphoria
+    depends_on:
+      db: { condition: service_healthy }
+    command: sh -c "python -m seeds.run && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    ports: ["8000:8000"]
+  web:
+    build: ./web
+    ports: ["5173:80"]
+    depends_on: [api]
