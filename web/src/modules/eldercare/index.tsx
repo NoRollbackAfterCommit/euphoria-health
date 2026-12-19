@@ -1,15 +1,15 @@
-import { House, Inbox } from 'lucide-react'
-import { EmptyState, ModuleHero } from '../../components/ui'
+import { History, House, Wrench } from 'lucide-react'
 import type { ModuleDef } from '../types'
-
-function Placeholder() {
-  return (
-    <div className="space-y-5">
-      <ModuleHero module="eldercare" icon={House} title="Elder Care" subtitle="Safe-at-home monitoring for older people" />
-      <EmptyState icon={Inbox} color="eldercare" title="Being built" hint="This module's screens are on the way." />
-    </div>
-  )
-}
+import { AlertInProgress } from './pages/AlertInProgress'
+import { Consent } from './pages/Consent'
+import { Contacts } from './pages/Contacts'
+import { HomeToday } from './pages/HomeToday'
+import { Homes } from './pages/Homes'
+import { Install, InstallPicker } from './pages/Install'
+import { Monthly } from './pages/Monthly'
+import { PastAlerts } from './pages/PastAlerts'
+import { Routine } from './pages/Routine'
+import { Sensors } from './pages/Sensors'
 
 export const module: ModuleDef = {
   key: 'eldercare',
@@ -17,6 +17,22 @@ export const module: ModuleDef = {
   tagline: 'Safe-at-home monitoring for older people',
   icon: House,
   base: '/eldercare',
-  tabs: [],
-  routes: [{ index: true, element: <Placeholder /> }],
+  tabs: [
+    { label: 'Homes', to: '/eldercare', icon: House, end: true },
+    { label: 'Review past alerts', to: '/eldercare/alerts', icon: History, end: true },
+    { label: 'Install a home', to: '/eldercare/install', icon: Wrench },
+  ],
+  routes: [
+    { index: true, element: <Homes /> },
+    { path: 'alerts', element: <PastAlerts /> },
+    { path: 'alerts/:aid', element: <AlertInProgress /> },
+    { path: 'install', element: <InstallPicker /> },
+    { path: 'homes/:hid', element: <HomeToday /> },
+    { path: 'homes/:hid/install', element: <Install /> },
+    { path: 'homes/:hid/sensors', element: <Sensors /> },
+    { path: 'homes/:hid/routine', element: <Routine /> },
+    { path: 'homes/:hid/contacts', element: <Contacts /> },
+    { path: 'homes/:hid/monthly', element: <Monthly /> },
+    { path: 'homes/:hid/consent', element: <Consent /> },
+  ],
 }

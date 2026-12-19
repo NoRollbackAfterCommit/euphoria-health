@@ -1,0 +1,75 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Camera, CheckCircle2, Languages, Ruler, Save, TriangleAlert, Undo2, Volume2, VolumeX } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { Async, BackLink, Button, Card, Field, Input, PageTitle, Panel, SampleDataChip, StatusChip, Textarea, clsx } from '../../../components/ui'
+import { api, put } from '../../../lib/api'
+import { fmtDateTime } from '../../../lib/format'
+import { ExerciseFigure } from '../lib'
+
+export function ExerciseSetup() {
+  const { id } = useParams()
+  const qc = useQueryClient()
+  const q = useQuery({ queryKey: ['physio', 'exercise', id], queryFn: () => api<any>(`/physio/exercises/${id}`) })
+  const [form, setForm] = useState<any>(null)
+  const [spoken, setSpoken] = useState<Record<string, boolean>>({})
+  const reset = () => q.data && setForm({ angle_min: q.data.angle_min ?? '', angle_max: q.data.angle_max ?? '', default_target_angle: q.data.default_target_angle ?? '', default_hold_seconds: q.data.default_hold_seconds ?? '', camera_position: q.data.camera_position ?? '', cues: q.data.cues.map((c: any) => ({ ...c })) })
+  useEffect(reset, [q.data])
+  const num = (v: any) => (v === '' || v == null ? null : Number(v))
+  const save = useMutation({
+    mutationFn: () => put(`/physio/exercises/${id}`, { angle_min: num(form.angle_min), angle_max: num(form.angle_max), default_target_angle: num(form.default_target_angle), default_hold_seconds: num(form.default_hold_seconds), camera_position: form.camera_position, cues: form.cues }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['physio'] }),
+  })
+  const dirty = form && q.data && JSON.stringify([form.angle_min, form.angle_max, form.default_target_angle, form.default_hold_seconds, form.camera_position, form.cues]) !==
+    JSON.stringify([q.data.angle_min ?? '', q.data.angle_max ?? '', q.data.default_target_angle ?? '', q.data.default_hold_seconds ?? '', q.data.camera_position ?? '', q.data.cues])
+  return (
+    <Async q={q}>{(e) => !form ? null : (
+      <div className="space-y-5">
+        <BackLink to="/physio/exercises" label="exercise library" />
+        <PageTitle title={e.name} subtitle={`${e.name_bn ?? ''} · ${e.body_region ?? ''}`}
+          actions={<><SampleDataChip />{e.state === 'ready' ? <StatusChip status="good" icon={CheckCircle2}>Ready</StatusChip> : <StatusChip status="watch" icon={TriangleAlert}>Limits not set</StatusChip>}{dirty && <StatusChip status="info">Unsaved changes</StatusChip>}</>} />
+        <div className="grid gap-5 lg:grid-cols-[300px_1fr]">
+          <Card className="p-5">
+            <ExerciseFigure drawing={e.drawing_key} size={260} />
+            <div className="mt-4 flex items-start gap-3 rounded-2xl bg-eldercare-100 p-3"><Camera className="mt-0.5 size-5 text-eldercare-700" /><div><div className="text-[13px] font-semibold text-eldercare-700">Camera position</div><Input className="mt-1" value={form.camera_position} onChange={(ev) => setForm({ ...form, camera_position: ev.target.value })} /></div></div>
+            {e.updated_by && <div className="mt-3 text-[12.5px] text-text3">Last set by {e.updated_by}, {fmtDateTime(e.settings_updated_at)}</div>}
+          </Card>
+          <div className="space-y-5">
+            <Panel title="Angle limits" icon={Ruler} color="physio">
+              <div className="grid gap-3 sm:grid-cols-4">
+                {[['angle_min', 'Lowest', '°'], ['angle_max', 'Highest', '°'], ['default_target_angle', 'Default target', '°'], ['default_hold_seconds', 'Hold', 's']].map(([k, l, u]) => (
+                  <Field key={k} label={l} error={k === 'angle_max' && form.angle_min !== '' && form.angle_max !== '' && Number(form.angle_min) >= Number(form.angle_max) ? 'Must be above the lowest' : undefined}>
+                    <div className="relative"><Input type="number" placeholder={u === '°' ? '[ANGLE]' : '[LIMIT]'} value={form[k]} onChange={(ev) => setForm({ ...form, [k]: ev.target.value })} className={clsx('pr-8 font-heading text-[18px]', form[k] === '' && 'border-dashed border-watch')} /><span className="absolute right-3 top-2 text-text3">{u}</span></div>
+                  </Field>
+                ))}
+              </div>
+              <p className="mt-2 text-[12.5px] text-text3">A repetition outside these limits is not counted. Clinical values are set by the physiotherapist.</p>
+            </Panel>
+            <Panel title="Cues" icon={Languages} color="physio">
+              <div className="grid grid-cols-[110px_1fr_1fr_1fr_44px] gap-2 text-[12.5px] font-semibold text-text3"><span /><span>বাংলা</span><span>हिंदी</span><span>English</span><span /></div>
+              <div className="mt-1 space-y-2">
+                {form.cues.map((c: any, i: number) => {
+                  const on = spoken[c.cue_key] ?? true
+                  const set = (k: string, v: string) => setForm({ ...form, cues: form.cues.map((x: any, j: number) => (j === i ? { ...x, [k]: v } : x)) })
+                  return (
+                    <div key={c.cue_key} className="grid grid-cols-[110px_1fr_1fr_1fr_44px] items-start gap-2">
+                      <span className="rounded-lg bg-physio-100 px-2 py-2 text-[12.5px] font-semibold text-physio-700">{c.cue_key.replace('_', ' ')}</span>
+                      {['text_bn', 'text_hi', 'text_en'].map((k) => <Textarea key={k} className={clsx('min-h-10 text-[13.5px]', !c[k] && 'border-dashed border-critical bg-critical-bg/40')} placeholder="Empty" value={c[k] ?? ''} onChange={(ev) => set(k, ev.target.value)} />)}
+                      <button onClick={() => setSpoken({ ...spoken, [c.cue_key]: !on })} title={on ? 'Spoken cue on' : 'Spoken cue off'} className={clsx('inline-flex size-10 items-center justify-center rounded-xl cursor-pointer', on ? 'bg-physio-500 text-white' : 'bg-mist text-text3')}>{on ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}</button>
+                    </div>
+                  )
+                })}
+              </div>
+              {form.cues.some((c: any) => !c.text_bn || !c.text_hi || !c.text_en) && <p className="mt-2 text-[13px] text-critical">A cue is empty in one language.</p>}
+            </Panel>
+            <div className="flex justify-end gap-2">
+              <Button variant="secondary" icon={Undo2} disabled={!dirty} onClick={reset}>Discard changes</Button>
+              <Button className="bg-physio-500 hover:bg-physio-700 shadow-none" icon={Save} loading={save.isPending} disabled={!dirty} onClick={() => save.mutate()}>Save set-up</Button>
+            </div>
+            {save.error && <p className="text-right text-critical text-[13px]">{(save.error as Error).message}</p>}
+          </div>
+        </div>
+      </div>
+    )}</Async>
+  )
+}
