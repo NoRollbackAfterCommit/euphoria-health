@@ -47,3 +47,14 @@ The client asked for the original "midnight and cobalt" design to be **more colo
 
 ## Mobile (Flutter)
 - See `mobile/README.md` (written by the mobile build). go_router, one shell per role, Bengali-first for patients/family.
+
+## Working in parallel (several builders share this checkout)
+- Use **your own database**: `createdb -h localhost -U postgres euphoria_<you>` then export
+  `EH_DATABASE_URL=postgresql+psycopg://postgres@localhost:5432/euphoria_<you>` for seeds, pytest and uvicorn.
+- Seed only what you need: `.venv/bin/python -m seeds.run --only <your seed modules>`.
+- Use your own ports: API `uvicorn app.main:app --port 80xx`, web `VITE_API_TARGET=http://localhost:80xx npx vite --port 51xx`.
+- Only edit files you own. Shared files (`ui.tsx`, `charts.tsx`, `app/db.py`, `seeds/core.py`, `registry.ts`) are read-only;
+  if you truly need a change there, note it in your final report instead.
+- When type-checking, fix errors in your files; errors in another builder's folder are theirs.
+- Do not run git commands that change history or the index (no commit, add, stash, checkout, reset). The lead commits.
+- Screenshots: Playwright is installed (`NODE_PATH=$(npm root -g) node script.cjs`); see `docs/shot.cjs` for a sign-in-and-capture helper.

@@ -1,4 +1,5 @@
 import importlib
+import logging
 import pkgutil
 
 from fastapi import FastAPI
@@ -23,7 +24,12 @@ def health() -> dict:
 
 
 # Auto-mount every app/modules/<name>.py that exposes `router`.
+# A module that fails to import is reported and skipped, so one broken module never takes the API down.
 for info in sorted(pkgutil.iter_modules(modules.__path__), key=lambda m: m.name):
-    mod = importlib.import_module(f"{modules.__name__}.{info.name}")
+    try:
+        mod = importlib.import_module(f"{modules.__name__}.{info.name}")
+    except Exception:  # noqa: BLE001
+        logging.getLogger("euphoria").exception("Module %s failed to load", info.name)
+        continue
     if hasattr(mod, "router"):
         app.include_router(mod.router, prefix="/api")

@@ -1,6 +1,7 @@
 """Reset the database and load sample data.
 
-    python -m seeds.run            # drop + recreate schemas from db/schema.sql, then seed
+    python -m seeds.run                       # drop + recreate schemas from db/schema.sql, then seed all
+    python -m seeds.run --only reports,claims # core + just these seed modules
 Seeds: seeds/core.py first, then every other seeds/<module>.py in name order.
 Each seed module defines `seed(db, ctx)`; ctx is a dict of shared ids (org, users, patients, wards...).
 All names are sample data (Meghna Hospital, Kolkata is invented).
@@ -33,9 +34,15 @@ def reset() -> None:
 
 
 def main() -> None:
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--only", help="comma-separated seed modules to load after core (default: all)")
+    args = ap.parse_args()
     reset()
     ctx: dict = {}
     names = [m.name for m in pkgutil.iter_modules(seeds.__path__) if m.name not in ("run", "core")]
+    if args.only:
+        names = [n for n in names if n in args.only.split(",")]
     with engine.begin() as db:
         importlib.import_module("seeds.core").seed(db, ctx)
         for name in sorted(names):
