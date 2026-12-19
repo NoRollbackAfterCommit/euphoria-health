@@ -21,3 +21,35 @@ services:
     build: ./web
     ports: ["5173:80"]
     depends_on: [api]
+
+  # ---- Optional local AI engines (docs/AI.md). Start with: docker compose --profile ai up
+  # Then point the api at them, e.g. EH_AI_BACKEND=ollama EH_OLLAMA_URL=http://ollama:11434
+  # EH_DOC_BACKEND=paddleocr EH_PADDLEOCR_URL=http://paddleocr:8080 EH_STT_BACKEND=whisper
+  # EH_WHISPER_URL=http://whisper:8000 EH_TTS_BACKEND=http EH_TTS_URL=http://tts:5002/tts
+  ollama:
+    profiles: ["ai"]
+    image: ollama/ollama
+    volumes: ["ollama:/root/.ollama"]
+    ports: ["11434:11434"]
+  whisper:
+    profiles: ["ai"]
+    image: ghcr.io/speaches-ai/speaches:latest-cpu
+    environment:
+      PRELOAD_MODELS: '["Systran/faster-whisper-small"]'
+    volumes: ["whisper:/home/ubuntu/.cache/huggingface"]
+    ports: ["8001:8000"]
+  paddleocr:
+    profiles: ["ai"]
+    image: ccr-2vdh3abv-pub.cnc.bj.baidubce.com/paddlex/paddlex:paddlex3.0.1-paddlepaddle3.0.0-cpu
+    command: sh -c "paddlex --install serving && paddlex --serve --pipeline OCR --port 8080"
+    ports: ["8080:8080"]
+  tts:
+    profiles: ["ai"]
+    build: ${INDIC_TTS_DIR:-./ai/indic-tts}  # a local checkout of AI4Bharat Indic-TTS with its inference server
+    volumes: ["tts:/models"]
+    ports: ["5002:5002"]
+
+volumes:
+  ollama:
+  whisper:
+  tts:

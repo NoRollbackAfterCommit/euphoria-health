@@ -8,13 +8,15 @@ import json
 import secrets
 import uuid
 from datetime import timedelta
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy.engine import Connection
 
 from ..audit import audit
-from ..auth import CurrentUser, current_user, module_access, require
+from ..auth import CurrentUser, current_user, module_access
 from ..config import settings
 from ..db import get_db, q, q1, run, scalar
 from .reports import FLAG_WORD, _f, case_for, falling, latest_template, now, range_text, trend_values
@@ -113,6 +115,17 @@ def report_explained(report_id: uuid.UUID, lang: str = "bn", user: CurrentUser =
             "voice_note": {"uri": e["audio_uri"], "seconds": 60 + len(e["body"] or "") // 12} if e else None,
             "flagged": flagged, "in_range": [x for x in items if x["flag"] in ("normal", "unknown")],
             "pdf": {"uri": r["file_uri"], "pages": r["page_count"] or 1}}
+
+
+@router.get("/voice/{explanation_id}")
+def voice(explanation_id: uuid.UUID, user: CurrentUser = Depends(current_user), db: Connection = Depends(get_db)):
+    """The explanation read aloud by the local text-to-speech engine (written when the explanation is approved)."""
+    e = q1(db, "select report_id from reports.explanation where id = :e", e=str(explanation_id))
+    path = Path(settings.media_dir, "voice", f"{explanation_id}.wav")
+    if not e or not path.is_file():
+        raise HTTPException(404, "No voice note")
+    visible_report(db, user, e["report_id"])
+    return FileResponse(path, media_type="audio/wav")
 
 
 @router.get("/reports/{report_id}/tests/{result_id}")

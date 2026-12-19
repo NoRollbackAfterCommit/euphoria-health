@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import modules
-from .ai import gateway
+from . import ai
 from .config import settings
 
 app = FastAPI(title="Euphoria Health API", version="0.1.0")
@@ -20,7 +20,8 @@ app.add_middleware(
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"ok": True, "ai": gateway.status()}
+    engines = ai.health()
+    return {"ok": True, "ai": engines["note_model"], "engines": engines}
 
 
 # Auto-mount every app/modules/<name>.py that exposes `router`.

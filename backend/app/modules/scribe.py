@@ -14,12 +14,14 @@ from typing import Literal
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import PlainTextResponse, StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy.engine import Connection
 
-from ..ai.gateway import generate
+from ..ai import Ctx
+from ..ai.gateway import draft, generate_json
+from ..ai.speech import transcribe
 from ..audit import audit
 from ..auth import CurrentUser, staff_only, module_access, require
 from ..db import get_db, q, q1, run, scalar
@@ -310,11 +312,45 @@ def add_segments(cid: UUID, body: SegmentsIn, user: CurrentUser = Depends(staff_
     return {"added": _add_segments(db, cid, body.segments)}
 
 
+@router.post("/consultations/{cid}/audio")
+async def add_audio(cid: UUID, file: UploadFile = File(...), speaker: Literal["doctor", "patient", "other"] = Form("doctor"),
+                    language: Literal["en", "bn", "hi"] | None = Form(None), user: CurrentUser = Depends(staff_only),
+                    db: Connection = Depends(get_db)) -> dict:
+    """Web P02 / App A03: send an audio chunk; the clinic's speech-to-text engine turns it into transcript segments.
+    With no engine installed (stub) nothing is added and the phone's own segments are used."""
+    c = _consult(db, user.org_id, cid)
+    if c["status"] != "recording":
+        raise HTTPException(409, "This consultation is no longer recording")
+    res = transcribe(await file.read(), language, file.filename or "audio.wav", ctx=Ctx(db, user.org_id, "scribe", "scribe.consultation", cid))
+    base = scalar(db, "select coalesce(max(end_ms),0) from scribe.transcript_segment where consultation_id=:c", c=cid)
+    segs = [SegmentIn(speaker=speaker, language=s.language if s.language in ("en", "bn", "hi") else language,
+                      start_ms=base + s.start_ms, end_ms=base + s.end_ms, text=s.text) for s in res.value.segments]
+    return {"added": _add_segments(db, cid, segs), "language": res.value.language, "engine": res.backend}
+
+
 SECTION_FOR = {"patient": ["complaints", "history"], "doctor": ["examination", "assessment", "plan"], "other": ["history"]}
+Section = Literal["complaints", "history", "examination", "assessment", "plan"]
+
+
+class DraftLine(BaseModel):
+    seq: int
+    section: Section
+    text: str
+
+
+class NoteDraft(BaseModel):
+    lines: list[DraftLine]
+
+
+def _section(s: dict) -> str:
+    low = clean(s["text"]).lower()
+    return ("plan" if any(w in low for w in ("days", "test", "tablet", "syrup", "review", "দিন", "আসবেন")) else
+            "assessment" if any(w in low for w in ("looks like", "likely", "diagnos")) else SECTION_FOR[s["speaker"]][0])
 
 
 def _draft_note(db, user, cid) -> UUID:
-    """Draft the note from the transcript through the local model gateway. Every line keeps its source segment."""
+    """Draft the SOAP-style note from the transcript in one call to the local model (JSON, validated).
+    The stub keeps each segment's own words under a rule-picked section. Every line keeps its source segment."""
     nid = scalar(db, "select id from scribe.note where consultation_id=:c", c=cid)
     tmpl = scalar(db, "select default_template_id from scribe.clinic_setting where org_id=:o", o=user.org_id)
     if not nid:
@@ -322,20 +358,21 @@ def _draft_note(db, user, cid) -> UUID:
     used = {r["transcript_segment_id"] for r in q(db, """select s.transcript_segment_id from scribe.note_line_source s join scribe.note_line l on l.id=s.note_line_id
                                                        where l.note_id=:n""", n=nid)}
     pos = scalar(db, "select coalesce(max(position),0) from scribe.note_line where note_id=:n", n=nid)
-    for s in q(db, "select * from scribe.transcript_segment where consultation_id=:c order by seq", c=cid):
-        if s["id"] in used:
-            continue
-        txt = clean(s["text"])
-        low = txt.lower()
-        sec = ("plan" if any(w in low for w in ("days", "test", "tablet", "syrup", "review", "দিন", "আসবেন")) else
-               "assessment" if any(w in low for w in ("looks like", "likely", "diagnos")) else SECTION_FOR[s["speaker"]][0])
-        out = generate(f"Write one short clinical note line in English for the {sec} section from: {txt}",
-                       system="You write concise clinical notes. Never add facts that were not said.", max_tokens=60)
-        line = txt if out.startswith("[Local AI draft]") else out.strip()
-        pos += 1
-        lid = scalar(db, "insert into scribe.note_line (note_id, section_key, position, text, origin) values (:n,:s,:p,:t,'model') returning id",
-                     n=nid, s=sec, p=pos, t=line)
-        run(db, "insert into scribe.note_line_source (note_line_id, transcript_segment_id) values (:l,:s)", l=lid, s=s["id"])
+    segs = {s["seq"]: s for s in q(db, "select * from scribe.transcript_segment where consultation_id=:c order by seq", c=cid) if s["id"] not in used}
+    if segs:
+        said = "\n".join(f"{k} [{s['speaker']}] {clean(s['text'])}" for k, s in segs.items())
+        out = generate_json(f"Transcript lines (seq [speaker] words):\n{said}\n\nWrite one short English clinical note line per useful "
+                            "transcript line, with its seq and section (complaints, history, examination, assessment, plan).",
+                            NoteDraft, lambda: NoteDraft(lines=[DraftLine(seq=k, section=_section(s), text=clean(s["text"])) for k, s in segs.items()]),
+                            system="You write concise clinical notes. Never add facts that were not said.",
+                            ctx=Ctx(db, user.org_id, "scribe", "scribe.note", nid))
+        for ln in out.value.lines:
+            if ln.seq not in segs or not ln.text.strip():
+                continue
+            pos += 1
+            lid = scalar(db, "insert into scribe.note_line (note_id, section_key, position, text, origin) values (:n,:s,:p,:t,'model') returning id",
+                         n=nid, s=ln.section, p=pos, t=ln.text.strip())
+            run(db, "insert into scribe.note_line_source (note_line_id, transcript_segment_id) values (:l,:s)", l=lid, s=segs[ln.seq]["id"])
     # prescription drafted only from medicine names that were said
     rx = scalar(db, "select id from scribe.prescription where consultation_id=:c", c=cid)
     if not rx:
@@ -684,10 +721,10 @@ def _summaries(db, note_id, c) -> dict:
     for lang in ("bn", "en"):
         if lang not in rows:
             plan = [l["text"] for l in q(db, "select text from scribe.note_line where note_id=:n and section_key in ('assessment','plan') order by position", n=note_id)]
-            body = generate(f"Write a short plain {'Bengali' if lang == 'bn' else 'English'} summary for the patient: " + "; ".join(plan),
-                            system="Plain words, no jargon, end with the emergency number [PHONE].")
-            if body.startswith("[Local AI draft]"):
-                body = ("আপনার নোটে যা আছে: " if lang == "bn" else "What we discussed: ") + "; ".join(plan) + ". [PHONE]"
+            body = draft(f"Write a short plain {'Bengali' if lang == 'bn' else 'English'} summary for the patient: " + "; ".join(plan),
+                         ("আপনার নোটে যা আছে: " if lang == "bn" else "What we discussed: ") + "; ".join(plan) + ". [PHONE]",
+                         system="Plain words, no jargon, end with the emergency number [PHONE].",
+                         ctx=Ctx(db, c["org_id"], "scribe", "scribe.note", note_id))
             run(db, "insert into scribe.patient_summary (note_id, language, body) values (:n,:l,:b)", n=note_id, l=lang, b=body)
             rows[lang] = {"language": lang, "body": body, "sent_at": None}
     return {k: {"body": v["body"], "sent_at": v["sent_at"]} for k, v in rows.items()}

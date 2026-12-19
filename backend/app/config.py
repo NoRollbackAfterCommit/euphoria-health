@@ -43,6 +43,20 @@ class Settings(BaseSettings):
     ai_backend: str = "stub"
     ollama_url: str = "http://localhost:11434"
     ollama_model: str = "gemma3:4b"
+    # Local engines (docs/AI.md). Each falls back to its stub when the real backend is off or unreachable.
+    ai_timeout_seconds: float = 120.0
+    ai_retries: int = 1  # extra attempts on a connection error or 5xx
+    doc_backend: str = "stub"  # stub | ollama_vision | paddleocr
+    doc_model: str = "gemma3:4b"  # Ollama multimodal model for ollama_vision
+    paddleocr_url: str = "http://localhost:8080"  # PaddleX OCR serving (POST /ocr)
+    doc_min_confidence: float = 0.85  # fields below this are flagged "check this"
+    stt_backend: str = "stub"  # stub | whisper
+    whisper_url: str = "http://localhost:8001"  # faster-whisper-server / speaches (OpenAI-compatible)
+    whisper_model: str = "Systran/faster-whisper-small"
+    tts_backend: str = "stub"  # stub | http
+    tts_url: str = "http://localhost:5002/tts"  # AI4Bharat Indic-TTS style server
+    tts_gender: str = "female"
+    media_dir: str = "var/media"  # synthesised audio is written here and served by the API
 
     @property
     def is_dev(self) -> bool:

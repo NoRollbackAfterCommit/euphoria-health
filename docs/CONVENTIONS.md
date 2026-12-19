@@ -28,7 +28,9 @@ The client asked for the original "midnight and cobalt" design to be **more colo
 - SQL helpers in `app/db.py`: `q`, `q1`, `scalar`, `run` (plain SQL, named params). Dependency `db: Connection = Depends(get_db)`.
 - Auth: `user: CurrentUser = Depends(current_user)` (or `staff_only`). Always filter by `org_id = user.org_id`.
 - Every approve / release / sign / send-back / settings change: write `core.approval` where relevant and call `app.audit.audit(...)`.
-- AI calls only through `app.ai.gateway.generate()` (stub by default, Ollama optional).
+- AI calls only through `app/ai/` (see `docs/AI.md`): `gateway.generate/draft/generate_json`, `documents.read_document`,
+  `speech.transcribe/synthesize`. Stub by default; real local engines by `EH_*` env vars, always falling back to the stub.
+  Pass `ctx=Ctx(db, org, module, table, id)` so the call is tracked in `core.ai_job`.
 - Seeds: `backend/seeds/<module>.py` with `seed(db, ctx)`; `ctx` from `seeds/core.py` holds org, facility, wards, roles, users, patients, encounters.
   Make sample data rich enough that every screen shows its "states shown" from the screen list.
 - Tests: `backend/tests/test_<module>.py` using fixtures in `tests/conftest.py` (`client`, `admin`, `login(client, phone)`).

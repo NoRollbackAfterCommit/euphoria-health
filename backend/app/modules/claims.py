@@ -14,7 +14,8 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel
 from sqlalchemy.engine import Connection
 
-from ..ai import gateway
+from ..ai import Ctx, gateway
+from ..ai.documents import read_document, save_reading
 from ..audit import audit
 from ..auth import CurrentUser, staff_only, module_access, require
 from ..db import get_db, q, q1, run, scalar
@@ -314,11 +315,16 @@ async def upload_document(claim_id: uuid.UUID, cd_id: uuid.UUID, file: UploadFil
     doc = scalar(db, """insert into core.document (org_id, patient_id, encounter_id, source, doc_type, file_uri, mime_type, page_count, quality, uploaded_by_user_id)
                         values (:o,:p,:e,'upload',:t,:u,:m,1,'ok',:by) returning id""", o=user.org_id, p=c["patient_id"], e=c["encounter_id"],
                  t=cd["doc_type"], u=f"sample://claims/{uuid.uuid4()}-{file.filename}", m=file.content_type, by=user.id)
-    run(db, "insert into core.document_page (document_id, page_no) values (:d, 1)", d=doc)
-    run(db, "update claims.claim_document set document_id = :d, state = 'present', provided_at = now(), updated_at = now() where id = :id", d=doc, id=str(cd_id))
+    ctx = Ctx(db, user.org_id, MODULE, "core.document", doc)
+    res = read_document(data, file.content_type, cd["doc_type"], ctx=ctx)
+    fields = save_reading(ctx, doc, res)
+    state = "unreadable" if res.value.quality == "unreadable" else "present"
+    run(db, "update claims.claim_document set document_id = :d, state = :s, provided_at = now(), updated_at = now() where id = :id",
+        d=doc, s=state, id=str(cd_id))
     run(db, "update claims.capture_request set status = 'cancelled' where claim_document_id = :id and status = 'open'", id=str(cd_id))
-    audit(db, user, MODULE, "document.added", "claims.claim_document", cd_id, after={"file": file.filename, "bytes": len(data)})
-    return {"id": cd_id, "state": "present", "document_id": doc}
+    audit(db, user, MODULE, "document.added", "claims.claim_document", cd_id, after={"file": file.filename, "bytes": len(data), "fields": len(fields)})
+    return {"id": cd_id, "state": state, "document_id": doc,
+            "fields": [{"key": f.key, "value": f.value, "page": f.page, "confidence": f.confidence, "needs_check": f.needs_check} for f, _ in fields]}
 
 
 class WardRequest(BaseModel):
@@ -790,8 +796,8 @@ def draft_reply(query_id: uuid.UUID, body: DraftBody, user: CurrentUser = Depend
         raise HTTPException(404, "Template not found")
     filled = tv["body"].replace("{patient}", c["patient_name"]).replace("{doctor}", c["doctor"] or "the treating doctor") \
         .replace("{package}", c["package_name"] or "the package")
-    ai = gateway.generate(f"Payer query: {pq['query_text']}\nTemplate:\n{filled}", system="Fill the approved template. Do not add facts.")
-    text = filled if ai.startswith("[Local AI draft]") else ai  # the stub echoes; a real local model returns the filled reply
+    text = gateway.draft(f"Payer query: {pq['query_text']}\nTemplate:\n{filled}", filled, system="Fill the approved template. Do not add facts.",
+                         ctx=Ctx(db, user.org_id, MODULE, "claims.payer_query", query_id))
     run(db, "delete from claims.query_reply where payer_query_id = :q and status = 'draft'", q=str(query_id))
     rid = scalar(db, """insert into claims.query_reply (payer_query_id, template_version_id, body, status) values (:q,:t,:b,'draft') returning id""",
                  q=str(query_id), t=tv["id"], b=text)

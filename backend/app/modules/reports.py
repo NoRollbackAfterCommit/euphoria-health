@@ -6,13 +6,17 @@ Every query is scoped by the signed-in user's organisation.
 import json
 import uuid
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel
 from sqlalchemy.engine import Connection
 
-from ..ai import gateway
+from ..ai import Ctx, gateway
+from ..ai.documents import read_document, save_reading
+from ..ai.speech import synthesize
 from ..audit import audit
+from ..config import settings
 from ..auth import CurrentUser, staff_only, module_access, require
 from ..db import get_db, q, q1, run, scalar
 
@@ -311,8 +315,36 @@ async def upload(patient_id: str = Form(...), panel: str = Form("Lab report"), f
     rid = scalar(db, """insert into reports.report (org_id, patient_id, document_id, status, lab_report_no)
                         values (:o, :p, :d, 'reading', :n) returning id""", o=user.org_id, p=patient_id, d=doc,
                  n=f"UP-{len(data) % 10000:04d}")
-    audit(db, user, MODULE, "report.uploaded", "reports.report", rid, after={"file": file.filename, "bytes": len(data)})
-    return {"id": rid, "status": "reading"}
+    ctx = Ctx(db, user.org_id, MODULE, "core.document", doc)
+    fields = save_reading(ctx, doc, read_document(data, file.content_type, panel, ctx=ctx))
+    status = add_read_results(db, user.org_id, rid, patient_id, fields) if fields else "reading"
+    audit(db, user, MODULE, "report.uploaded", "reports.report", rid, after={"file": file.filename, "bytes": len(data), "values": len(fields)})
+    return {"id": rid, "status": status, "values": len(fields)}
+
+
+def add_read_results(db: Connection, org, report_id, patient_id, fields) -> str:
+    """Turn numeric fields from the document reader into results, matched to the catalogue and flagged by the lab's ranges.
+    Every value waits for a person to check it (status needs_check)."""
+    sex = scalar(db, "select sex from core.patient where id = :p", p=patient_id)
+    pos = 0
+    for f, fid in fields:
+        num = f.num
+        if num is None:
+            continue
+        t = q1(db, """select t.id, rr.low, rr.high, rr.critical_low, rr.critical_high from reports.lab_test t
+                      left join reports.reference_range rr on rr.lab_test_id = t.id and (rr.sex is null or rr.sex = :sx)
+                      where t.org_id = :o and (lower(t.name) = lower(:k) or lower(t.code) = lower(:k)) limit 1""", o=org, k=f.key, sx=sex) or {}
+        pos += 1
+        run(db, """insert into reports.result (report_id, lab_test_id, test_name_as_printed, value_text, value_num, unit, range_low, range_high,
+                                               flag, needs_check, extracted_field_id, position)
+                   values (:r, :t, :k, :v, :n, :u, :lo, :hi, :fl, :nc, :ef, :p)""",
+            r=str(report_id), t=t.get("id"), k=f.key, v=f.value, n=num, u=f.unit, lo=t.get("low"), hi=t.get("high"),
+            fl=flag_for(num, t.get("low"), t.get("high"), t.get("critical_low"), t.get("critical_high")),
+            nc=f.needs_check or not t, ef=fid, p=pos)
+    if not pos:
+        return "reading"
+    run(db, "update reports.report set status = 'needs_check', updated_at = now() where id = :r", r=str(report_id))
+    return "needs_check"
 
 
 # ----------------------------------------------------------------------------- P02 check values
@@ -552,9 +584,16 @@ def approve_explanation(report_id: uuid.UUID, body: Lang | None = None, user: Cu
     r = get_report(db, user, report_id)
     if r["status"] != "ready":
         raise HTTPException(409, "Only a report that is ready can be sent")
-    exps = q(db, "select id, language from reports.explanation where report_id = :r", r=str(report_id))
+    exps = q(db, "select id, language, body from reports.explanation where report_id = :r", r=str(report_id))
     if not exps:
         raise HTTPException(409, "There is no explanation to approve")
+    for e in exps:  # voice only the approved wording; the stub keeps the sample voice note
+        voice = synthesize(e["body"] or "", e["language"], ctx=Ctx(db, user.org_id, MODULE, "reports.explanation", e["id"]))
+        if not voice.stub:
+            path = Path(settings.media_dir, "voice", f"{e['id']}.wav")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(voice.value)
+            run(db, "update reports.explanation set audio_uri = :a where id = :id", a=f"/api/reports/app/voice/{e['id']}", id=e["id"])
     run(db, """update reports.explanation set status = 'sent', approved_by_user_id = :u, approved_at = now(), updated_at = now()
                where report_id = :r""", u=user.id, r=str(report_id))
     main = next((e for e in exps if e["language"] == r["preferred_language"]), exps[0])
@@ -585,7 +624,7 @@ def ai_note(report_id: uuid.UUID, user: CurrentUser = Depends(staff_only), db: C
     r = get_report(db, user, report_id)
     res = results_for(db, report_id)
     text = gateway.generate("Summarise for lab staff: " + "; ".join(f"{x['test']} {x['value']} {x['unit'] or ''} ({x['flag_word']})" for x in res),
-                            system="Plain words. No diagnosis.")
+                            system="Plain words. No diagnosis.", ctx=Ctx(db, user.org_id, MODULE, "reports.report", report_id))
     return {"report_id": r["id"], "draft": text}
 
 

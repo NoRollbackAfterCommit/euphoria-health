@@ -1,7 +1,7 @@
 """Claims for the ward nurse's phone (app screens A01–A07): photograph missing claim documents.
 
-The phone runs its own edge/blur/light checks; the server repeats a simulated check on the upload and stores
-metadata only (no OCR here). A photo that fails is not filed.
+The phone runs its own edge/blur/light checks; the server repeats them (size, then the local document reader's
+quality verdict) and stores the reading. A photo that fails is not filed.
 """
 import uuid
 from datetime import date
@@ -10,8 +10,10 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
 from sqlalchemy.engine import Connection
 
+from ..ai import Ctx
+from ..ai.documents import read_document, save_reading
 from ..audit import audit
-from ..auth import CurrentUser, staff_only, module_access, require
+from ..auth import CurrentUser, staff_only, module_access
 from ..db import get_db, q, q1, run, scalar
 from .claims import READINESS_WORD, doc_meta
 
@@ -81,6 +83,10 @@ async def capture(file: UploadFile = File(...), request_id: uuid.UUID | None = F
     fail = {"blurred": "sharp", "corner_cut": "corners", "dark": "light"}.get(simulate or "")
     if not fail and len(data) < 1024:
         fail = "sharp"  # an image this small cannot be read
+    ctx = Ctx(db, user.org_id, "claims", "claims.claim_document", cd["id"])
+    reading = None if fail else read_document(data, file.content_type or "image/jpeg", doc_type or cd["doc_type"], ctx=ctx)
+    if reading and reading.value.quality == "unreadable":
+        fail = "sharp"
     checks = [{"key": k, "label": v, "passed": k != fail} for k, v in CHECK_LABELS.items()]
     detected = doc_type or cd["doc_type"]
     if fail:
@@ -92,7 +98,7 @@ async def capture(file: UploadFile = File(...), request_id: uuid.UUID | None = F
     doc = scalar(db, """insert into core.document (org_id, patient_id, encounter_id, source, doc_type, file_uri, sha256, mime_type, page_count, quality, uploaded_by_user_id)
                         values (:o,:p,:e,'camera',:t,:u,null,:m,1,'ok',:by) returning id""", o=user.org_id, p=cd["patient_id"], e=cd["encounter_id"],
                  t=detected, u=f"sample://camera/{uuid.uuid4()}.jpg", m=file.content_type or "image/jpeg", by=user.id)
-    run(db, "insert into core.document_page (document_id, page_no) values (:d, 1)", d=doc)
+    save_reading(ctx, doc, reading)
     run(db, "update claims.claim_document set document_id = :d, state = 'present', provided_at = now(), updated_at = now() where id = :id", d=doc, id=cd["id"])
     run(db, """update claims.capture_request set status = 'captured', captured_document_id = :d, done_at = now()
                where claim_document_id = :id and status = 'open'""", d=doc, id=cd["id"])
