@@ -10,3 +10,10 @@
 | Aftercare + Scribe (web + API) | Done | 20 pages, app endpoints, tests pass |
 | Infection Watch + Physio + Elder Care (web + API) | Done | 29 pages, app endpoints, tests pass |
 | Mobile app (Flutter, 60 screens) | In progress | |
+
+## Checkpoint — 19 Dec 2026
+- Web portal: 79 pages across platform + 7 modules, all on the real API with seeded sample data.
+- Backend: full reseed + 65 tests pass; `tsc` and production build clean.
+- Known gaps: role permissions are seeded but not enforced; AI uses the stub gateway; connection tests are simulated;
+  Claims rule editor cannot add a new document type; Elder Care past-alert timestamps repetitive.
+- Next: mobile app (in progress), permission enforcement, end-to-end browser tests, real local-model wiring (Ollama).
