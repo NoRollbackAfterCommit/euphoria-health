@@ -56,3 +56,11 @@ Official values (package codes, rates, doses, clinical limits) are placeholders 
 - `docs/STATUS.md` — development status
 - `docs/CONVENTIONS.md` — how the code is organised
 - `docs/api/*.md` — API endpoints per module
+
+## Local AI
+By default the API uses a stub that returns placeholder drafts. To use a real local model:
+```bash
+ollama pull gemma3:4b
+EH_AI_BACKEND=ollama EH_OLLAMA_MODEL=gemma3:4b .venv/bin/uvicorn app.main:app --port 8000
+```
+If the model server is down, drafts fall back to the stub and `/api/health` reports `degraded`.
