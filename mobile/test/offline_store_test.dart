@@ -8,6 +8,7 @@ import 'package:euphoria_health/data/services/api_client.dart';
 import 'package:euphoria_health/data/services/drift_local_store.dart';
 import 'package:euphoria_health/data/services/local_store.dart';
 import 'package:euphoria_health/data/services/outbox.dart';
+import 'package:euphoria_health/device/pose.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -44,7 +45,7 @@ void main() {
   });
   tearDown(() => store.close());
 
-  Outbox outboxFor(ApiClient api) => Outbox(api, store, clock: () => now);
+  Outbox outboxFor(ApiClient api) => Outbox(api, store, clock: () => now)..userId = 'u1';
 
   group('outbox flush', () {
     test('sends everything oldest first and empties the outbox', () async {
@@ -182,9 +183,9 @@ void main() {
     final repo = PhysioRepository(api, outbox);
     final ex = (PhysioRepository.demoToday()['exercises'] as List).cast<PhysioExercise>();
     await repo.startSession(ex);
-    expect(await repo.uploadSet([88, 91]), isFalse);
+    expect(await repo.uploadSet(const [Rep(88, 0), Rep(91, 0)]), isFalse);
     repo.advance();
-    expect(await repo.uploadSet([93]), isFalse);
+    expect(await repo.uploadSet(const [Rep(93, 0)]), isFalse);
     expect(await repo.finish(3, 'ok'), isFalse);
     expect(outbox.items.map((i) => i.label), ['Exercise session', 'Exercise set', 'Exercise set', 'Session done']);
     expect(server.requests, isEmpty);
@@ -200,6 +201,29 @@ void main() {
       'POST /physio/me/sessions/s-42/done',
     ]);
     expect(outbox.items, isEmpty);
+  });
+
+  test('on a shared phone, items are only sent while the person who queued them is signed in', () async {
+    final api = server.client();
+    final outbox = outboxFor(api);
+    server.reply = (_) => http.Response('', 503);
+    await outbox.send('POST', '/aftercare/a', {}, label: 'by u1');
+    expect(outbox.items.single.userId, 'u1');
+
+    // u1 signs out, u2 signs in on the same phone.
+    await outbox.setUser(null);
+    expect(await outbox.flush(force: true), 0);
+    await outbox.setUser('u2');
+    expect(outbox.items, isEmpty, reason: "u2 does not see u1's items");
+    server.reply = (_) => http.Response('{}', 200);
+    server.requests.clear();
+    expect(await outbox.flush(force: true), 0);
+    expect(server.requests, isEmpty);
+    expect(await store.outbox(), hasLength(1), reason: 'kept for u1');
+
+    await outbox.setUser('u1');
+    expect(await outbox.flush(force: true), 1);
+    expect(await store.outbox(), isEmpty);
   });
 
   group('response cache', () {

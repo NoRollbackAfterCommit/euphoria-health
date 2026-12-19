@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
@@ -7,5 +9,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await appState.load();
   syncService.start(); // send the outbox on reconnect, on resume and every minute
+  devices.push.opened.listen(router.go); // a tapped notification opens its screen
+  unawaited(devices.push.init());
+  unawaited(appLock.start()); // biometric lock on start and after time away
   runApp(const EuphoriaApp());
 }

@@ -24,6 +24,7 @@ class OutboxRecord {
     this.status = OutboxStatus.pending,
     this.nextAttemptAt,
     this.localRef,
+    this.userId,
   });
 
   final int id;
@@ -34,6 +35,9 @@ class OutboxRecord {
   final String? lastError;
   final DateTime? nextAttemptAt;
   final String? localRef;
+
+  /// Who queued it; null for items from before items were tagged.
+  final String? userId;
 
   bool get failed => status == OutboxStatus.failed;
 
@@ -50,6 +54,7 @@ class OutboxRecord {
         status: status ?? this.status,
         nextAttemptAt: clearNext ? null : (nextAttemptAt ?? this.nextAttemptAt),
         localRef: localRef,
+        userId: userId,
       );
 
   static Map<String, dynamic> decodeBody(String s) {

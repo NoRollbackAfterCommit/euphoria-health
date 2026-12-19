@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../data/repositories/repository.dart';
 import '../../../../data/repositories/scribe_repository.dart';
 import '../../../../data/services/locator.dart';
+import '../../../../device/speech.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/eh_widgets.dart';
 
@@ -178,6 +179,8 @@ class _ConsentScreenState extends State<ConsentScreen> {
 }
 
 // ============================================================================ A03 recording
+const _languages = {'bn': 'Bengali', 'en': 'English', 'hi': 'Hindi'};
+
 class RecordingScreen extends StatefulWidget {
   const RecordingScreen({super.key, required this.visitId, ScribeRepository? repo}) : _repo = repo;
   final String visitId;
@@ -189,33 +192,52 @@ class RecordingScreen extends StatefulWidget {
 }
 
 class _RecordingScreenState extends State<RecordingScreen> {
-  int seconds = 156;
+  int seconds = 0;
   bool paused = false, stopping = false;
-  int heard = 0;
+  String language = 'bn';
+  String caption = '';
+  String? error;
+  final heard = <HeardSegment>[];
+  late final speech = devices.speech([for (final h in ScribeRepository.demoHeard) (h.$1, h.$2, h.$3)]);
+  final subs = <StreamSubscription<Object>>[];
   late final Timer timer = Timer.periodic(const Duration(seconds: 1), (_) {
-    if (!paused && mounted) {
-      setState(() {
-        seconds++;
-        if (seconds % 6 == 0) heard = (heard + 1) % ScribeRepository.demoHeard.length;
-      });
-    }
+    if (!paused && mounted) setState(() => seconds++);
   });
 
   @override
   void initState() {
     super.initState();
     timer;
+    subs
+      ..add(speech.caption.listen((c) => setState(() => caption = c)))
+      ..add(speech.segments.listen((h) => setState(() => heard.add(h))));
+    _listen();
+  }
+
+  Future<void> _listen() async {
+    final e = await speech.start(language);
+    if (mounted) setState(() => error = e);
+  }
+
+  Future<void> _setLanguage(String l) async {
+    setState(() => language = l);
+    await speech.stop();
+    await _listen();
   }
 
   @override
   void dispose() {
     timer.cancel();
+    for (final s in subs) {
+      s.cancel();
+    }
+    speech.stop();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final h = ScribeRepository.demoHeard[heard];
+    final last = heard.isEmpty ? null : heard.last;
     final top = MediaQuery.paddingOf(context).top;
     return Scaffold(
       backgroundColor: EhColors.midnight,
@@ -254,21 +276,26 @@ class _RecordingScreenState extends State<RecordingScreen> {
             decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(18)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                const Text('Heard just now', style: TextStyle(color: Colors.white60, fontWeight: FontWeight.w700)),
-                const Spacer(),
-                ColorChip(h.$1 == 'patient' ? 'Patient' : 'Doctor', color: h.$1 == 'patient' ? EhColors.pink : EhColors.sky),
-                const SizedBox(width: 6),
-                ColorChip(h.$2 == 'bn' ? 'Bengali' : 'English', color: EhColors.amber),
+                const Expanded(child: Text('Heard just now', style: TextStyle(color: Colors.white60, fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis)),
+                if (last != null && last.speaker != 'other') ...[
+                  ColorChip(last.speaker == 'patient' ? 'Patient' : 'Doctor', color: last.speaker == 'patient' ? EhColors.pink : EhColors.sky),
+                  const SizedBox(width: 6),
+                ],
+                ColorChip(_languages[last?.language ?? language]!, color: EhColors.amber),
               ]),
               const SizedBox(height: 8),
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 300),
-                child: Text(h.$3, key: ValueKey(heard), style: const TextStyle(color: Colors.white, fontSize: 18, height: 1.4, fontWeight: FontWeight.w500)),
+                child: Text(error ?? (caption.isEmpty ? 'Listening…' : caption),
+                    key: ValueKey(error ?? caption), style: TextStyle(color: error == null ? Colors.white : const Color(0xFFFF6B81), fontSize: 18, height: 1.4, fontWeight: FontWeight.w500)),
               ),
             ]),
           ),
           const SizedBox(height: 8),
-          const Text('Bengali, Hindi and English are understood together.', style: TextStyle(color: Colors.white54, fontSize: 13)),
+          Wrap(spacing: 8, children: [
+            for (final MapEntry(:key, :value) in _languages.entries)
+              ChoiceChip(label: Text(value), selected: language == key, onSelected: stopping ? null : (_) => _setLanguage(key)),
+          ]),
           const SizedBox(height: 14),
           Row(children: [
             IconButton.filled(
@@ -277,6 +304,7 @@ class _RecordingScreenState extends State<RecordingScreen> {
               tooltip: paused ? 'Resume' : 'Pause recording',
               onPressed: () {
                 setState(() => paused = !paused);
+                paused ? speech.pause() : speech.resume();
                 widget.repo.pause(widget.visitId, paused);
               },
               icon: Icon(paused ? Icons.play_arrow_rounded : Icons.pause_rounded, color: Colors.white),
@@ -289,7 +317,8 @@ class _RecordingScreenState extends State<RecordingScreen> {
                     ? null
                     : () async {
                         setState(() => stopping = true);
-                        final r = await widget.repo.stop(widget.visitId, seconds);
+                        await speech.stop();
+                        final r = await widget.repo.stop(widget.visitId, seconds, heard);
                         if (!context.mounted) return;
                         if (r['offline'] == true) {
                           context.pushReplacement('/scribe/consult/${widget.visitId}/offline');

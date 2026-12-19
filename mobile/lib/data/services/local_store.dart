@@ -18,6 +18,7 @@ abstract class LocalStore {
     required String label,
     DateTime? createdAt,
     String? localRef,
+    String? userId,
   });
 
   /// Everything waiting, oldest first.

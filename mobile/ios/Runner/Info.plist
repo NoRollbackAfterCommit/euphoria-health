@@ -2,6 +2,18 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>The camera counts your exercises and photographs claim documents. Video stays on this phone.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>The microphone lets Scribe write the consultation note. Speech is turned into text on this phone.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Scribe turns the consultation into text on this phone.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Face ID unlocks Euphoria Health so only you can see patient information.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

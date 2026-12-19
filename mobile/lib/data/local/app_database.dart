@@ -20,6 +20,9 @@ class OutboxEntries extends Table {
   /// Set when later items refer to the id the server gives this one
   /// (for example a physio session created offline, then its sets).
   TextColumn get localRef => text().nullable()();
+
+  /// Who queued it. Only sent while that person is signed in (shared phones).
+  TextColumn get userId => text().nullable()();
 }
 
 /// The latest server answer per endpoint, shown when the server is out of reach.
@@ -48,5 +51,10 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(onUpgrade: (m, from, to) async {
+        if (from < 2) await m.addColumn(outboxEntries, outboxEntries.userId);
+      });
 }

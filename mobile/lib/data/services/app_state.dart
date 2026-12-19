@@ -39,6 +39,7 @@ class AppState extends ChangeNotifier {
     final u = p.getString('eh.user');
     if (u != null) user = AppUser.fromJson(jsonDecode(u) as Map<String, dynamic>);
     offlineSession = p.getBool('eh.offline') ?? false;
+    outbox.userId = user?.id;
     await outbox.load();
     notifyListeners();
   }
@@ -119,6 +120,7 @@ class AppState extends ChangeNotifier {
     user = u;
     offlineSession = offline;
     if (!languageChosen) locale = Locale(u.isStaff ? 'en' : 'bn');
+    await outbox.setUser(u.id);
     notifyListeners();
     final p = await SharedPreferences.getInstance();
     await p.setString('eh.user', jsonEncode(u.toJson()));
@@ -133,6 +135,8 @@ class AppState extends ChangeNotifier {
   Future<void> signOut() async {
     user = null;
     api.token = null;
+    // Their waiting items stay on the phone and go out when they sign in again.
+    await outbox.setUser(null);
     notifyListeners();
     final p = await SharedPreferences.getInstance();
     await p.remove('eh.user');

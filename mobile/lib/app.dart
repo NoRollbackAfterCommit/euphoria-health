@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'data/services/locator.dart';
 import 'l10n/app_localizations.dart';
 import 'ui/core/theme/app_theme.dart';
+import 'ui/core/widgets/lock_screen.dart';
 import 'ui/features/aftercare/views/aftercare_patient_views.dart';
 import 'ui/features/aftercare/views/aftercare_staff_views.dart';
 import 'ui/features/claims/views/claims_views.dart';
@@ -158,7 +159,10 @@ class EuphoriaApp extends StatelessWidget {
           routerConfig: router,
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(appState.textScale)),
-            child: child!,
+            child: ListenableBuilder(
+              listenable: appLock,
+              builder: (context, _) => Stack(children: [child!, if (appLock.locked) const LockScreen()]),
+            ),
           ),
         ),
       );

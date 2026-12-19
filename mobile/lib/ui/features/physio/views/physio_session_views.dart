@@ -1,14 +1,15 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../data/services/locator.dart';
+import '../../../../device/pose.dart';
 import '../../../core/i18n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/camera_stage.dart';
 import '../../../core/widgets/eh_widgets.dart';
+import '../../../core/widgets/pose_camera.dart';
 
 const _m = EhModule.physio;
 
@@ -77,8 +78,30 @@ class PhoneSetupScreen extends StatelessWidget {
 }
 
 // ============================================================================ A03 check you are in view
-class InViewScreen extends StatelessWidget {
+/// Words for where the person is in the frame.
+String _viewText(BuildContext c, ViewState v) => switch (v) {
+      ViewState.ok => c.tr('Whole body in view', 'পুরো শরীর দেখা যাচ্ছে', 'पूरा शरीर दिख रहा है'),
+      ViewState.feetOut => c.tr('Feet not in view', 'পা দেখা যাচ্ছে না', 'पैर नहीं दिख रहे'),
+      ViewState.partOut => c.tr('Part of you is out of view', 'শরীরের কিছুটা দেখা যাচ্ছে না', 'शरीर का कुछ हिस्सा नहीं दिख रहा'),
+      ViewState.nobody => c.tr('Looking for you…', 'আপনাকে খুঁজছে…', 'आपको ढूँढ रहा है…'),
+    };
+
+Widget _viewPill(BuildContext c, ViewState v) => StagePill(
+      text: _viewText(c, v),
+      icon: v == ViewState.ok ? Icons.check_circle_rounded : Icons.warning_rounded,
+      color: v == ViewState.ok ? const Color(0xFF4ADE80) : EhColors.amber,
+      big: true,
+    );
+
+class InViewScreen extends StatefulWidget {
   const InViewScreen({super.key});
+
+  @override
+  State<InViewScreen> createState() => _InViewScreenState();
+}
+
+class _InViewScreenState extends State<InViewScreen> {
+  ViewState view = ViewState.nobody;
 
   @override
   Widget build(BuildContext context) => _DarkFrame(
@@ -88,7 +111,7 @@ class InViewScreen extends StatelessWidget {
           const SizedBox(height: 10),
           FilledButton.icon(
             style: _bigGreen(),
-            onPressed: () => context.pushReplacement('/physio/session/exercise'),
+            onPressed: view == ViewState.ok ? () => context.pushReplacement('/physio/session/exercise') : null,
             icon: const Icon(Icons.play_arrow_rounded, size: 30),
             label: Text(context.tr('Start the exercise', 'ব্যায়াম শুরু করুন', 'व्यायाम शुरू करें')),
           ),
@@ -97,22 +120,21 @@ class InViewScreen extends StatelessWidget {
             child: Text(context.tr('The camera cannot see me', 'ক্যামেরা আমাকে দেখছে না', 'कैमरा मुझे नहीं देख रहा'), style: const TextStyle(color: Colors.white70)),
           ),
         ]),
-        child: CameraStage(
-          mode: StageMode.standingOutline,
-          height: double.infinity,
+        child: PoseCamera(
+          joint: Joint.knee,
+          onPose: (p) {
+            final v = viewState(p, wholeBody);
+            if (v != view) setState(() => view = v);
+          },
+          onUnavailable: () => context.pushReplacement('/physio/session/camera-problem'),
           children: [
-            Positioned(
-              top: 14,
-              left: 14,
-              right: 14,
-              child: Center(child: StagePill(text: context.tr('Whole body in view', 'পুরো শরীর দেখা যাচ্ছে', 'पूरा शरीर दिख रहा है'), icon: Icons.check_circle_rounded, big: true)),
-            ),
+            Positioned(top: 14, left: 14, right: 14, child: Center(child: _viewPill(context, view))),
             Positioned(
               bottom: 14,
               left: 14,
               right: 14,
               child: Text(
-                context.tr('Stay inside the outline. Do not move the phone during the exercise.', 'দাগের ভেতরে থাকুন। ব্যায়ামের সময় ফোন নাড়াবেন না।', 'रेखा के अंदर रहें। व्यायाम के समय फ़ोन न हिलाएँ।'),
+                context.tr('Stay in view. Do not move the phone during the exercise.', 'ক্যামেরার সামনে থাকুন। ব্যায়ামের সময় ফোন নাড়াবেন না।', 'कैमरे के सामने रहें। व्यायाम के समय फ़ोन न हिलाएँ।'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600),
               ),
@@ -123,6 +145,15 @@ class InViewScreen extends StatelessWidget {
 }
 
 // ============================================================================ A04 exercise in progress
+/// What the big number measures, per joint.
+String _jointLabel(BuildContext c, Joint j) => switch (j) {
+      Joint.knee => c.tr('knee bend', 'হাঁটুর ভাঁজ', 'घुटने का मोड़'),
+      Joint.hip => c.tr('leg lift', 'পা তোলা', 'पैर उठाना'),
+      Joint.shoulder => c.tr('arm lift', 'হাত তোলা', 'हाथ उठाना'),
+      Joint.elbow => c.tr('elbow bend', 'কনুইয়ের ভাঁজ', 'कोहनी का मोड़'),
+      Joint.ankle => c.tr('ankle move', 'গোড়ালির নড়া', 'टखने की हलचल'),
+    };
+
 class ExerciseScreen extends StatefulWidget {
   const ExerciseScreen({super.key});
 
@@ -132,51 +163,48 @@ class ExerciseScreen extends StatefulWidget {
 
 class _ExerciseScreenState extends State<ExerciseScreen> {
   final s = repos.physio.ensureSession();
-  final angles = <int>[];
-  int reps = 0;
-  double angle = 70;
+  late final e = s.current;
+  late final joint = Joint.forExercise(e.key);
+  late final counter = RepCounter(target: e.target.toDouble());
+  final clock = Stopwatch()..start();
   bool paused = false, finishing = false;
-  late final Timer timer;
-  final rnd = math.Random(7);
+  ViewState view = ViewState.ok;
+  Duration? outSince;
 
-  @override
-  void initState() {
-    super.initState();
-    // Demo: in a real build the on-device pose model feeds these numbers.
-    reps = s.current.reps > 6 && s.setNo == 1 && s.current.changed ? 6 : 0;
-    angles.addAll(List.filled(reps, 0).map((_) => 86 + rnd.nextInt(8)));
-    timer = Timer.periodic(const Duration(milliseconds: 1600), (_) => _tick());
-  }
+  /// Counting stops and A09 opens after this long out of view.
+  static const outOfView = Duration(seconds: 3);
 
-  void _tick() {
-    if (paused || finishing || !mounted) return;
-    final peak = s.current.target - 8 + rnd.nextInt(12);
-    setState(() {
-      angle = peak.toDouble();
-      reps++;
-      angles.add(peak);
-    });
-    if (reps >= s.current.reps) _finishSet();
+  void _onPose(BodyPose? p) {
+    if (paused || finishing) return;
+    final v = viewState(p, joint.points(p == null ? true : joint.leftSide(p, e.side)));
+    if (v != ViewState.ok) {
+      final since = outSince ??= clock.elapsed;
+      if (view != v) setState(() => view = v);
+      if (clock.elapsed - since >= outOfView) {
+        setState(() => paused = true);
+        context.push('/physio/session/camera-problem');
+      }
+      return;
+    }
+    outSince = null;
+    final rep = counter.add(joint.measure(p!, side: e.side)!, clock.elapsed);
+    setState(() => view = v);
+    if (rep != null && counter.reps.length >= e.reps) _finishSet();
   }
 
   Future<void> _finishSet() async {
     finishing = true;
-    await repos.physio.uploadSet(angles);
+    await repos.physio.uploadSet(counter.reps);
     if (!mounted) return;
     final more = repos.physio.advance();
     context.pushReplacement(more ? '/physio/session/rest' : '/physio/session/done');
   }
 
   @override
-  void dispose() {
-    timer.cancel();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final e = s.current;
-    final near = angle >= e.target - 5;
+    final angle = counter.value;
+    final reps = counter.reps.length;
+    final near = counter.progress(angle) >= counter.reach;
     return _DarkFrame(
       title: e.name.of(context),
       onClose: () => context.go('/physio/today'),
@@ -184,7 +212,10 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
         Expanded(
           child: OutlinedButton.icon(
             style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white38), minimumSize: const Size.fromHeight(56)),
-            onPressed: () => setState(() => paused = !paused),
+            onPressed: () => setState(() {
+              paused = !paused;
+              outSince = null;
+            }),
             icon: Icon(paused ? Icons.play_arrow_rounded : Icons.pause_rounded),
             label: Text(paused ? context.tr('Go on', 'আবার শুরু', 'फिर शुरू') : context.tr('Pause', 'একটু থামি', 'रुकें')),
           ),
@@ -207,17 +238,19 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
         ),
         const SizedBox(height: 8),
         Expanded(
-          child: CameraStage(
-            mode: StageMode.kneeBend,
-            height: double.infinity,
-            angle: angle,
+          child: PoseCamera(
+            joint: joint,
+            target: e.target.toDouble(),
+            side: e.side,
+            onPose: _onPose,
+            onUnavailable: () => context.pushReplacement('/physio/session/camera-problem'),
             children: [
               Positioned(
                 top: 12,
                 left: 12,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(context.n('${angle.round()}°'), style: ehHeading(46, color: EhColors.aqua, weight: FontWeight.w700)),
-                  Text(context.tr('knee bend', 'হাঁটুর ভাঁজ', 'घुटने का मोड़'), style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
+                  Text(_jointLabel(context, joint), style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
                 ]),
               ),
               Positioned(top: 14, right: 12, child: LocalAIBadge(dark: true, text: context.tr('On this phone', 'এই ফোনেই', 'इसी फ़ोन पर'))),
@@ -226,16 +259,16 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                 left: 14,
                 right: 14,
                 child: Center(
-                  child: StagePill(
-                    text: paused
-                        ? context.tr('Paused', 'থামানো আছে', 'रुका है')
-                        : near
-                            ? context.tr('Good, hold it', 'ভালো, ধরে রাখুন', 'अच्छा, रोककर रखें')
-                            : context.tr('Bend a little more', 'আর একটু ভাঁজ করুন', 'थोड़ा और मोड़ें'),
-                    icon: near ? Icons.thumb_up_alt_rounded : Icons.south_east_rounded,
-                    color: near ? const Color(0xFF4ADE80) : EhColors.amber,
-                    big: true,
-                  ),
+                  child: paused
+                      ? StagePill(text: context.tr('Paused', 'থামানো আছে', 'रुका है'), icon: Icons.pause_rounded, color: EhColors.amber, big: true)
+                      : view != ViewState.ok
+                          ? _viewPill(context, view)
+                          : StagePill(
+                              text: near ? context.tr('Good, hold it', 'ভালো, ধরে রাখুন', 'अच्छा, रोककर रखें') : context.tr('A little more', 'আর একটু', 'थोड़ा और'),
+                              icon: near ? Icons.thumb_up_alt_rounded : Icons.south_east_rounded,
+                              color: near ? const Color(0xFF4ADE80) : EhColors.amber,
+                              big: true,
+                            ),
                 ),
               ),
             ],
@@ -526,7 +559,7 @@ class CameraProblemScreen extends StatelessWidget {
                 bottom: 12,
                 left: 12,
                 right: 12,
-                child: Center(child: StagePill(text: context.tr('Feet not in view', 'পা দেখা যাচ্ছে না', 'पैर नहीं दिख रहे'), icon: Icons.warning_rounded, color: EhColors.amber, big: true)),
+                child: Center(child: _viewPill(context, ViewState.feetOut)),
               ),
             ],
           ),

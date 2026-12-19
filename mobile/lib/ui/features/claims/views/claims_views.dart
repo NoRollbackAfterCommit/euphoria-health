@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -176,9 +178,40 @@ class CaptureScreen extends StatefulWidget {
 }
 
 class _CaptureScreenState extends State<CaptureScreen> {
-  bool flash = false, auto = true, edges = true;
+  bool flash = false, auto = true, edges = true, live = false, taking = false;
+  final cam = devices.documentCamera;
 
   Json get req => widget.request ?? {'label': 'Implant sticker', 'patient': 'Sumit Haldar', 'bed': '14', 'request_id': 'req-1', 'doc_type': 'implant_invoice'};
+
+  @override
+  void initState() {
+    super.initState();
+    cam.open().then((ok) {
+      if (mounted) setState(() => live = ok);
+    });
+  }
+
+  @override
+  void dispose() {
+    cam.close();
+    super.dispose();
+  }
+
+  /// Real camera: take the photo and check it on the phone first (A03 or A07).
+  /// Web demo: tapping the picture toggles a good or bad photo.
+  Future<void> _shoot() async {
+    if (!live) {
+      context.pushReplacement(edges ? '/claims/capture/review' : '/claims/capture/unreadable', extra: req);
+      return;
+    }
+    setState(() => taking = true);
+    final photo = await cam.capture();
+    if (!mounted) return;
+    setState(() => taking = false);
+    if (photo == null) return;
+    context.pushReplacement(photo.quality.ok ? '/claims/capture/review' : '/claims/capture/unreadable',
+        extra: {...req, 'photo': photo.bytes, 'checks': photo.quality.checks});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -196,17 +229,18 @@ class _CaptureScreenState extends State<CaptureScreen> {
                 Text('${req['patient']}, bed ${req['bed']}', style: const TextStyle(color: Colors.white70)),
               ]),
             ),
-            IconButton(tooltip: 'Flash', onPressed: () => setState(() => flash = !flash), icon: Icon(flash ? Icons.flash_on_rounded : Icons.flash_off_rounded, color: flash ? const Color(0xFFFCD34D) : Colors.white)),
+            IconButton(tooltip: 'Flash', onPressed: () => setState(() => cam.setFlash(flash = !flash)), icon: Icon(flash ? Icons.flash_on_rounded : Icons.flash_off_rounded, color: flash ? const Color(0xFFFCD34D) : Colors.white)),
           ]),
         ),
         Expanded(
           child: GestureDetector(
-            onTap: () => setState(() => edges = !edges),
+            onTap: live ? null : () => setState(() => edges = !edges),
             child: CameraStage(
-              mode: edges ? StageMode.document : StageMode.documentBad,
+              mode: live ? StageMode.blank : (edges ? StageMode.document : StageMode.documentBad),
               height: double.infinity,
               radius: 0,
               children: [
+                if (live) Positioned.fill(child: cam.preview()),
                 Positioned(
                   top: 16,
                   left: 16,
@@ -214,7 +248,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
                   child: Center(
                     child: StagePill(
                       big: true,
-                      text: edges ? 'All four corners are in. Hold steady.' : 'Edges not found. Move back a little.',
+                      text: live ? 'Fit all four corners in. Hold steady.' : (edges ? 'All four corners are in. Hold steady.' : 'Edges not found. Move back a little.'),
                       icon: edges ? Icons.check_circle_rounded : Icons.crop_free_rounded,
                       color: edges ? const Color(0xFF4ADE80) : const Color(0xFFFF6B81),
                     ),
@@ -236,7 +270,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
                 label: 'Take the photo',
                 button: true,
                 child: GestureDetector(
-                  onTap: () => context.pushReplacement(edges ? '/claims/capture/review' : '/claims/capture/unreadable', extra: req),
+                  onTap: taking ? null : _shoot,
                   child: Container(
                     width: 84,
                     height: 84,
@@ -281,7 +315,7 @@ class _CaptureReviewScreenState extends State<CaptureReviewScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final checks = (ClaimsRepository.demoPassed['checks'] as List).cast<Json>();
+    final checks = ((req['checks'] as List?) ?? ClaimsRepository.demoPassed['checks'] as List).cast<Json>();
     return ModulePage(
       module: _m,
       title: 'Check the photo',
@@ -299,7 +333,8 @@ class _CaptureReviewScreenState extends State<CaptureReviewScreen> {
                 ? null
                 : () async {
                     setState(() => sending = true);
-                    final r = await widget.repo.capture(requestId: '${req['request_id'] ?? ''}'.isEmpty ? null : '${req['request_id']}', docType: req['doc_type'] as String?);
+                    final r = await widget.repo.capture(
+                        requestId: '${req['request_id'] ?? ''}'.isEmpty ? null : '${req['request_id']}', docType: req['doc_type'] as String?, photo: req['photo'] as Uint8List?);
                     if (!context.mounted) return;
                     if (r['result'] == 'failed') {
                       context.pushReplacement('/claims/capture/unreadable', extra: {...req, 'checks': r['checks'], 'tip': r['tip']});
@@ -314,7 +349,7 @@ class _CaptureReviewScreenState extends State<CaptureReviewScreen> {
         ),
       ]),
       children: [
-        const CameraStage(mode: StageMode.document, height: 260),
+        _Photo(req, height: 260),
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: EhColors.goodTint, borderRadius: BorderRadius.circular(20)),
@@ -418,7 +453,7 @@ class UnreadableScreen extends StatelessWidget {
         ),
       ]),
       children: [
-        const CameraStage(mode: StageMode.documentBad, height: 200),
+        _Photo(req, height: 200, bad: true),
         EhCard(
           child: Column(children: [
             for (final c in checks)
@@ -444,6 +479,20 @@ class UnreadableScreen extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The photo just taken, or the drawn stand-in in the web demo.
+class _Photo extends StatelessWidget {
+  const _Photo(this.req, {required this.height, this.bad = false});
+  final Json req;
+  final double height;
+  final bool bad;
+
+  @override
+  Widget build(BuildContext context) => switch (req['photo']) {
+        final Uint8List bytes => ClipRRect(borderRadius: BorderRadius.circular(24), child: Image.memory(bytes, height: height, fit: BoxFit.cover)),
+        _ => CameraStage(mode: bad ? StageMode.documentBad : StageMode.document, height: height),
+      };
 }
 
 // ============================================================================ A04 claim progress

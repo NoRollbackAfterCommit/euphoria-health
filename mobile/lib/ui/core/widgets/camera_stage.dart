@@ -4,16 +4,16 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
 
-/// What the stand-in camera view draws. No real camera is opened in this build:
-/// the midnight rectangle with aqua line drawing shows where the on-device model works.
-enum StageMode { document, documentBad, standing, standingOutline, kneeBend, legsOut, setup }
+/// The midnight camera frame. [StageMode.blank] is the backdrop for a live
+/// camera or pose drawing (see PoseCamera); the other modes are drawn
+/// illustrations (set-up help, document stand-in on web, "feet not in view").
+enum StageMode { blank, document, documentBad, legsOut, setup }
 
 class CameraStage extends StatefulWidget {
-  const CameraStage({super.key, required this.mode, this.height = 420, this.children = const [], this.angle = 88, this.radius = 24});
+  const CameraStage({super.key, required this.mode, this.height = 420, this.children = const [], this.radius = 24});
   final StageMode mode;
   final double height;
   final List<Widget> children;
-  final double angle;
   final double radius;
 
   @override
@@ -40,7 +40,7 @@ class _CameraStageState extends State<CameraStage> with SingleTickerProviderStat
           child: Stack(fit: StackFit.expand, children: [
             AnimatedBuilder(
               animation: _c,
-              builder: (_, _) => CustomPaint(painter: _StagePainter(widget.mode, _c.value, widget.angle)),
+              builder: (_, _) => CustomPaint(painter: _StagePainter(widget.mode, _c.value)),
             ),
             ...widget.children,
           ]),
@@ -49,10 +49,9 @@ class _CameraStageState extends State<CameraStage> with SingleTickerProviderStat
 }
 
 class _StagePainter extends CustomPainter {
-  _StagePainter(this.mode, this.t, this.angle);
+  _StagePainter(this.mode, this.t);
   final StageMode mode;
   final double t;
-  final double angle;
 
   static const aqua = EhColors.aqua;
 
@@ -76,17 +75,13 @@ class _StagePainter extends CustomPainter {
       canvas.drawLine(Offset(0, y), Offset(s.width, y), grid);
     }
     switch (mode) {
+      case StageMode.blank:
+        break;
       case StageMode.document:
       case StageMode.documentBad:
         _document(canvas, s, bad: mode == StageMode.documentBad);
-      case StageMode.standing:
-        _figure(canvas, s, outline: true, ok: true);
-      case StageMode.standingOutline:
-        _figure(canvas, s, outline: true, ok: false);
-      case StageMode.kneeBend:
-        _seated(canvas, s);
       case StageMode.legsOut:
-        _figure(canvas, s, outline: false, ok: false, cutLegs: true);
+        _legsOut(canvas, s);
       case StageMode.setup:
         _setup(canvas, s);
     }
@@ -133,15 +128,11 @@ class _StagePainter extends CustomPainter {
     }
   }
 
-  void _figure(Canvas canvas, Size s, {required bool outline, required bool ok, bool cutLegs = false}) {
+  /// A standing figure cut off at the shins, with the missing part shaded.
+  void _legsOut(Canvas canvas, Size s) {
     final cx = s.width / 2;
-    final top = s.height * (cutLegs ? 0.22 : 0.12);
-    final scale = s.height / 420 * (cutLegs ? 1.35 : 1.0);
-    if (outline) {
-      final dash = _line((ok ? const Color(0xFF4ADE80) : Colors.white).withValues(alpha: 0.5), 2.5);
-      final rr = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(cx, s.height * 0.5), width: s.width * 0.55, height: s.height * 0.86), const Radius.circular(80));
-      _dashedRRect(canvas, rr, dash);
-    }
+    final top = s.height * 0.22;
+    final scale = s.height / 420 * 1.35;
     final p = _line(aqua, 5);
     final head = Offset(cx, top + 26 * scale);
     canvas.drawCircle(head, 22 * scale, p);
@@ -160,48 +151,7 @@ class _StagePainter extends CustomPainter {
     for (final o in [head, neck, hip, kneeL, kneeR]) {
       canvas.drawCircle(o, 5, dot);
     }
-    if (cutLegs) {
-      final shade = Paint()..color = EhColors.critical.withValues(alpha: 0.28);
-      canvas.drawRect(Rect.fromLTWH(0, s.height * 0.78, s.width, s.height * 0.22), shade);
-    }
-  }
-
-  void _seated(Canvas canvas, Size s) {
-    final p = _line(aqua, 5);
-    final sc = s.height / 420;
-    final hip = Offset(s.width * 0.42, s.height * 0.52);
-    final shoulder = hip + Offset(-10 * sc, -120 * sc);
-    final head = shoulder + Offset(-4 * sc, -38 * sc);
-    canvas.drawCircle(head, 22 * sc, p);
-    canvas.drawLine(shoulder, hip, p);
-    canvas.drawLine(shoulder, shoulder + Offset(40 * sc, 70 * sc), p);
-    // chair
-    final chair = _line(Colors.white.withValues(alpha: 0.25), 4);
-    canvas.drawLine(hip + Offset(-40 * sc, 10 * sc), hip + Offset(60 * sc, 10 * sc), chair);
-    canvas.drawLine(hip + Offset(-40 * sc, 10 * sc), hip + Offset(-40 * sc, 130 * sc), chair);
-    canvas.drawLine(hip + Offset(-40 * sc, 10 * sc), hip + Offset(-40 * sc, -120 * sc), chair);
-    // thigh and bending shin
-    final knee = hip + Offset(110 * sc, 0);
-    canvas.drawLine(hip, knee, p);
-    final a = (angle + math.sin(t * math.pi) * 8) * math.pi / 180;
-    final theta = math.pi - a;
-    final ankle = knee + Offset(110 * sc * math.cos(theta), 110 * sc * math.sin(theta));
-    canvas.drawLine(knee, ankle, p);
-    final dot = Paint()..color = Colors.white;
-    for (final o in [head, shoulder, hip, knee, ankle]) {
-      canvas.drawCircle(o, 5, dot);
-    }
-    // angle arc
-    final arc = Paint()
-      ..color = const Color(0xFFFCD34D)
-      ..strokeWidth = 4
-      ..style = PaintingStyle.stroke;
-    final start = math.atan2((hip - knee).dy, (hip - knee).dx);
-    final end = math.atan2((ankle - knee).dy, (ankle - knee).dx);
-    var sweep = end - start;
-    if (sweep > math.pi) sweep -= 2 * math.pi;
-    if (sweep < -math.pi) sweep += 2 * math.pi;
-    canvas.drawArc(Rect.fromCircle(center: knee, radius: 38 * sc), start, sweep, false, arc);
+    canvas.drawRect(Rect.fromLTWH(0, s.height * 0.78, s.width, s.height * 0.22), Paint()..color = EhColors.critical.withValues(alpha: 0.28));
   }
 
   void _setup(Canvas canvas, Size s) {
@@ -237,19 +187,8 @@ class _StagePainter extends CustomPainter {
     canvas.drawLine(phone.center, Offset(cx - 40 * sc, top + 200 * sc), sight);
   }
 
-  void _dashedRRect(Canvas canvas, RRect rr, Paint p) {
-    final path = Path()..addRRect(rr);
-    for (final m in path.computeMetrics()) {
-      var d = 0.0;
-      while (d < m.length) {
-        canvas.drawPath(m.extractPath(d, d + 14), p);
-        d += 24;
-      }
-    }
-  }
-
   @override
-  bool shouldRepaint(covariant _StagePainter old) => old.t != t || old.mode != mode || old.angle != angle;
+  bool shouldRepaint(covariant _StagePainter old) => old.t != t || old.mode != mode;
 }
 
 /// Translucent pill used on top of the dark camera view.

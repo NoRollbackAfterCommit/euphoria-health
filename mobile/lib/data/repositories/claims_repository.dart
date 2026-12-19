@@ -96,8 +96,9 @@ class ClaimsRepository extends Repository {
 
   // ------------------------------------------------------------------ A02/A03/A07 capture
   /// Uploads the photo. The phone has already run its own edge, blur and light checks.
+  /// [photo] is the camera JPEG (a blank placeholder in the web demo).
   /// `simulate` (blurred | corner_cut | dark) forces a failed server check for demos.
-  Future<Json> capture({String? requestId, String? docType, String? simulate}) async {
+  Future<Json> capture({String? requestId, String? docType, Uint8List? photo, String? simulate}) async {
     final fallback = simulate == null ? demoPassed : demoFailed;
     if (!online) {
       if (simulate == null) {
@@ -107,7 +108,7 @@ class ClaimsRepository extends Repository {
     }
     try {
       final j = await api.upload('/claims/app/capture',
-          bytes: Uint8List(4096), filename: 'photo.jpg', fields: {'request_id': ?requestId, 'doc_type': ?docType, 'simulate': ?simulate});
+          bytes: photo ?? Uint8List(4096), filename: 'photo.jpg', fields: {'request_id': ?requestId, 'doc_type': ?docType, 'simulate': ?simulate});
       final m = Map<String, dynamic>.from(j as Map);
       return {
         'result': m.s('result'),

@@ -1,3 +1,4 @@
+import '../../device/speech.dart';
 import 'repository.dart';
 
 /// Scribe for the doctor's phone (A01–A07). Speech to text runs on the phone;
@@ -84,11 +85,10 @@ class ScribeRepository extends Repository {
     ('doctor', 'en', 'Blood pressure is 150 over 96. Let us check sugar and get an eye test.', 'BP 150/96. Check sugar and an eye test.'),
   ];
 
-  /// Push what the phone heard, then stop. Returns {status, note_id} or {offline: true}.
-  Future<Json> stop(String consultationId, int seconds) async {
-    final segs = [
-      for (final (i, s) in demoHeard.indexed) {'seq': i + 1, 'speaker': s.$1, 'language': s.$2, 'start_ms': i * 30000, 'text': s.$3}
-    ];
+  /// Push what the phone heard (text only, never audio), then stop.
+  /// Returns {status, note_id} or {offline: true}.
+  Future<Json> stop(String consultationId, int seconds, List<HeardSegment> heard) async {
+    final segs = [for (final h in heard) h.toJson()];
     if (!online || consultationId.startsWith('local-')) {
       await outbox.queue('POST', '/scribe/consultations/$consultationId/upload', {'segments': segs, 'duration_s': seconds, 'stop': true}, 'Recording upload');
       return {'offline': true};

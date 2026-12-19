@@ -136,6 +136,15 @@ class $OutboxEntriesTable extends OutboxEntries
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -150,6 +159,7 @@ class $OutboxEntriesTable extends OutboxEntries
     status,
     nextAttemptAt,
     localRef,
+    userId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -243,6 +253,12 @@ class $OutboxEntriesTable extends OutboxEntries
         localRef.isAcceptableOrUnknown(data['local_ref']!, _localRefMeta),
       );
     }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    }
     return context;
   }
 
@@ -300,6 +316,10 @@ class $OutboxEntriesTable extends OutboxEntries
         DriftSqlType.string,
         data['${effectivePrefix}local_ref'],
       ),
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      ),
     );
   }
 
@@ -325,6 +345,9 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
   /// Set when later items refer to the id the server gives this one
   /// (for example a physio session created offline, then its sets).
   final String? localRef;
+
+  /// Who queued it. Only sent while that person is signed in (shared phones).
+  final String? userId;
   const OutboxRow({
     required this.id,
     required this.module,
@@ -338,6 +361,7 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
     required this.status,
     this.nextAttemptAt,
     this.localRef,
+    this.userId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -359,6 +383,9 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
     }
     if (!nullToAbsent || localRef != null) {
       map['local_ref'] = Variable<String>(localRef);
+    }
+    if (!nullToAbsent || userId != null) {
+      map['user_id'] = Variable<String>(userId);
     }
     return map;
   }
@@ -383,6 +410,9 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
       localRef: localRef == null && nullToAbsent
           ? const Value.absent()
           : Value(localRef),
+      userId: userId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(userId),
     );
   }
 
@@ -404,6 +434,7 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
       status: serializer.fromJson<String>(json['status']),
       nextAttemptAt: serializer.fromJson<DateTime?>(json['nextAttemptAt']),
       localRef: serializer.fromJson<String?>(json['localRef']),
+      userId: serializer.fromJson<String?>(json['userId']),
     );
   }
   @override
@@ -422,6 +453,7 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
       'status': serializer.toJson<String>(status),
       'nextAttemptAt': serializer.toJson<DateTime?>(nextAttemptAt),
       'localRef': serializer.toJson<String?>(localRef),
+      'userId': serializer.toJson<String?>(userId),
     };
   }
 
@@ -438,6 +470,7 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
     String? status,
     Value<DateTime?> nextAttemptAt = const Value.absent(),
     Value<String?> localRef = const Value.absent(),
+    Value<String?> userId = const Value.absent(),
   }) => OutboxRow(
     id: id ?? this.id,
     module: module ?? this.module,
@@ -453,6 +486,7 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
         ? nextAttemptAt.value
         : this.nextAttemptAt,
     localRef: localRef.present ? localRef.value : this.localRef,
+    userId: userId.present ? userId.value : this.userId,
   );
   OutboxRow copyWithCompanion(OutboxEntriesCompanion data) {
     return OutboxRow(
@@ -470,6 +504,7 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
           ? data.nextAttemptAt.value
           : this.nextAttemptAt,
       localRef: data.localRef.present ? data.localRef.value : this.localRef,
+      userId: data.userId.present ? data.userId.value : this.userId,
     );
   }
 
@@ -487,7 +522,8 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
           ..write('lastError: $lastError, ')
           ..write('status: $status, ')
           ..write('nextAttemptAt: $nextAttemptAt, ')
-          ..write('localRef: $localRef')
+          ..write('localRef: $localRef, ')
+          ..write('userId: $userId')
           ..write(')'))
         .toString();
   }
@@ -506,6 +542,7 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
     status,
     nextAttemptAt,
     localRef,
+    userId,
   );
   @override
   bool operator ==(Object other) =>
@@ -522,7 +559,8 @@ class OutboxRow extends DataClass implements Insertable<OutboxRow> {
           other.lastError == this.lastError &&
           other.status == this.status &&
           other.nextAttemptAt == this.nextAttemptAt &&
-          other.localRef == this.localRef);
+          other.localRef == this.localRef &&
+          other.userId == this.userId);
 }
 
 class OutboxEntriesCompanion extends UpdateCompanion<OutboxRow> {
@@ -538,6 +576,7 @@ class OutboxEntriesCompanion extends UpdateCompanion<OutboxRow> {
   final Value<String> status;
   final Value<DateTime?> nextAttemptAt;
   final Value<String?> localRef;
+  final Value<String?> userId;
   const OutboxEntriesCompanion({
     this.id = const Value.absent(),
     this.module = const Value.absent(),
@@ -551,6 +590,7 @@ class OutboxEntriesCompanion extends UpdateCompanion<OutboxRow> {
     this.status = const Value.absent(),
     this.nextAttemptAt = const Value.absent(),
     this.localRef = const Value.absent(),
+    this.userId = const Value.absent(),
   });
   OutboxEntriesCompanion.insert({
     this.id = const Value.absent(),
@@ -565,6 +605,7 @@ class OutboxEntriesCompanion extends UpdateCompanion<OutboxRow> {
     this.status = const Value.absent(),
     this.nextAttemptAt = const Value.absent(),
     this.localRef = const Value.absent(),
+    this.userId = const Value.absent(),
   }) : module = Value(module),
        method = Value(method),
        path = Value(path),
@@ -582,6 +623,7 @@ class OutboxEntriesCompanion extends UpdateCompanion<OutboxRow> {
     Expression<String>? status,
     Expression<DateTime>? nextAttemptAt,
     Expression<String>? localRef,
+    Expression<String>? userId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -596,6 +638,7 @@ class OutboxEntriesCompanion extends UpdateCompanion<OutboxRow> {
       if (status != null) 'status': status,
       if (nextAttemptAt != null) 'next_attempt_at': nextAttemptAt,
       if (localRef != null) 'local_ref': localRef,
+      if (userId != null) 'user_id': userId,
     });
   }
 
@@ -612,6 +655,7 @@ class OutboxEntriesCompanion extends UpdateCompanion<OutboxRow> {
     Value<String>? status,
     Value<DateTime?>? nextAttemptAt,
     Value<String?>? localRef,
+    Value<String?>? userId,
   }) {
     return OutboxEntriesCompanion(
       id: id ?? this.id,
@@ -626,6 +670,7 @@ class OutboxEntriesCompanion extends UpdateCompanion<OutboxRow> {
       status: status ?? this.status,
       nextAttemptAt: nextAttemptAt ?? this.nextAttemptAt,
       localRef: localRef ?? this.localRef,
+      userId: userId ?? this.userId,
     );
   }
 
@@ -668,6 +713,9 @@ class OutboxEntriesCompanion extends UpdateCompanion<OutboxRow> {
     if (localRef.present) {
       map['local_ref'] = Variable<String>(localRef.value);
     }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
     return map;
   }
 
@@ -685,7 +733,8 @@ class OutboxEntriesCompanion extends UpdateCompanion<OutboxRow> {
           ..write('lastError: $lastError, ')
           ..write('status: $status, ')
           ..write('nextAttemptAt: $nextAttemptAt, ')
-          ..write('localRef: $localRef')
+          ..write('localRef: $localRef, ')
+          ..write('userId: $userId')
           ..write(')'))
         .toString();
   }
@@ -1207,6 +1256,7 @@ typedef $$OutboxEntriesTableCreateCompanionBuilder =
       Value<String> status,
       Value<DateTime?> nextAttemptAt,
       Value<String?> localRef,
+      Value<String?> userId,
     });
 typedef $$OutboxEntriesTableUpdateCompanionBuilder =
     OutboxEntriesCompanion Function({
@@ -1222,6 +1272,7 @@ typedef $$OutboxEntriesTableUpdateCompanionBuilder =
       Value<String> status,
       Value<DateTime?> nextAttemptAt,
       Value<String?> localRef,
+      Value<String?> userId,
     });
 
 class $$OutboxEntriesTableFilterComposer
@@ -1290,6 +1341,11 @@ class $$OutboxEntriesTableFilterComposer
 
   ColumnFilters<String> get localRef => $composableBuilder(
     column: $table.localRef,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -1362,6 +1418,11 @@ class $$OutboxEntriesTableOrderingComposer
     column: $table.localRef,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$OutboxEntriesTableAnnotationComposer
@@ -1410,6 +1471,9 @@ class $$OutboxEntriesTableAnnotationComposer
 
   GeneratedColumn<String> get localRef =>
       $composableBuilder(column: $table.localRef, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
 }
 
 class $$OutboxEntriesTableTableManager
@@ -1455,6 +1519,7 @@ class $$OutboxEntriesTableTableManager
                 Value<String> status = const Value.absent(),
                 Value<DateTime?> nextAttemptAt = const Value.absent(),
                 Value<String?> localRef = const Value.absent(),
+                Value<String?> userId = const Value.absent(),
               }) => OutboxEntriesCompanion(
                 id: id,
                 module: module,
@@ -1468,6 +1533,7 @@ class $$OutboxEntriesTableTableManager
                 status: status,
                 nextAttemptAt: nextAttemptAt,
                 localRef: localRef,
+                userId: userId,
               ),
           createCompanionCallback:
               ({
@@ -1483,6 +1549,7 @@ class $$OutboxEntriesTableTableManager
                 Value<String> status = const Value.absent(),
                 Value<DateTime?> nextAttemptAt = const Value.absent(),
                 Value<String?> localRef = const Value.absent(),
+                Value<String?> userId = const Value.absent(),
               }) => OutboxEntriesCompanion.insert(
                 id: id,
                 module: module,
@@ -1496,6 +1563,7 @@ class $$OutboxEntriesTableTableManager
                 status: status,
                 nextAttemptAt: nextAttemptAt,
                 localRef: localRef,
+                userId: userId,
               ),
           withReferenceMapper: (p0) => p0
               .map(

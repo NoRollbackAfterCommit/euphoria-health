@@ -78,7 +78,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SwitchListTile.adaptive(
             secondary: const IconTile(Icons.fingerprint_rounded, color: EhColors.teal, size: 40),
             title: Text(t.appLock, style: const TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: Text(context.tr('Fingerprint or PIN', 'আঙুলের ছাপ বা পিন', 'फ़िंगरप्रिंट या पिन')),
+            subtitle: Text(context.tr('Fingerprint or PIN, after ${appLock.after.inMinutes} min away', '${context.n(appLock.after.inMinutes)} মিনিট বাইরে থাকলে আঙুলের ছাপ বা পিন',
+                'फ़िंगरप्रिंट या पिन, ${appLock.after.inMinutes} मिनट बाद')),
             value: appState.appLock,
             onChanged: (v) {
               appState.setAppLock(v);
@@ -145,8 +146,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             CupertinoListSection.insetGrouped(
               header: Text(context.tr('Security and privacy', 'নিরাপত্তা ও গোপনীয়তা', 'सुरक्षा और गोपनीयता').toUpperCase()),
-              footer: Text(context.tr('App lock asks for Face ID or your passcode when the app opens.', 'অ্যাপ খুললে Face ID বা পাসকোড চাইবে।',
-                  'ऐप खुलने पर Face ID या पासकोड माँगेगा।')),
+              footer: Text(context.tr('App lock asks for Face ID or your passcode when the app opens, or after ${appLock.after.inMinutes} min away.',
+                  'অ্যাপ খুললে বা ${context.n(appLock.after.inMinutes)} মিনিট বাইরে থাকলে Face ID বা পাসকোড চাইবে।', 'ऐप खुलने पर या ${appLock.after.inMinutes} मिनट बाद Face ID या पासकोड माँगेगा।')),
               children: [
                 CupertinoListTile(
                   leading: _iosIcon(CupertinoIcons.lock_shield_fill, EhColors.teal),

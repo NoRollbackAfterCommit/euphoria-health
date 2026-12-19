@@ -1,10 +1,14 @@
+import '../../device/pose.dart';
 import '../../ui/core/i18n.dart';
 import 'repository.dart';
 
 /// One exercise in today's programme.
 class PhysioExercise {
-  PhysioExercise({required this.id, required this.name, required this.sets, required this.reps, this.hold = 0, this.target = 90, this.changed = false, this.done = false});
+  PhysioExercise({required this.id, required this.name, required this.sets, required this.reps, this.key = '', this.side = 'both', this.hold = 0, this.target = 90, this.changed = false, this.done = false});
   final String id;
+
+  /// physio.exercise.key (decides the joint measured) and the side to watch.
+  final String key, side;
   final L name;
   final int sets, reps, hold, target;
   final bool changed;
@@ -52,6 +56,8 @@ class PhysioRepository extends Repository {
             for (final e in m.l('exercises'))
               PhysioExercise(
                 id: e.s('programme_exercise_id'),
+                key: e.s('key'),
+                side: e.s('side', 'both'),
                 name: L(e.s('name'), e.s('name_bn', e.s('name'))),
                 sets: e.i('sets', 2),
                 reps: e.i('repetitions', 10),
@@ -69,10 +75,10 @@ class PhysioRepository extends Repository {
         'state': 'due',
         'physio': 'Debjani Mitra',
         'exercises': [
-          PhysioExercise(id: 'pe-1', name: const L('Ankle pumps', 'গোড়ালি ওঠানো-নামানো', 'टखना ऊपर-नीचे'), sets: 2, reps: 15, target: 30),
-          PhysioExercise(id: 'pe-2', name: const L('Seated knee straightening', 'বসে হাঁটু সোজা করা', 'बैठकर घुटना सीधा करना'), sets: 3, reps: 10, target: 170),
-          PhysioExercise(id: 'pe-3', name: const L('Heel slides', 'গোড়ালি টেনে হাঁটু ভাঁজ', 'एड़ी खींचकर घुटना मोड़ना'), sets: 2, reps: 10, target: 95, changed: true),
-          PhysioExercise(id: 'pe-4', name: const L('Straight leg raise', 'পা সোজা রেখে তোলা', 'पैर सीधा रखकर उठाना'), sets: 2, reps: 10, target: 45),
+          PhysioExercise(id: 'pe-1', key: 'ankle_pump', name: const L('Ankle pumps', 'গোড়ালি ওঠানো-নামানো', 'टखना ऊपर-नीचे'), sets: 2, reps: 15, target: 30),
+          PhysioExercise(id: 'pe-2', key: 'knee_bend_seated', name: const L('Seated knee bend', 'বসে হাঁটু ভাঁজ', 'बैठकर घुटना मोड़ना'), sets: 3, reps: 10, target: 110),
+          PhysioExercise(id: 'pe-3', key: 'heel_slide', name: const L('Heel slides', 'গোড়ালি টেনে হাঁটু ভাঁজ', 'एड़ी खींचकर घुटना मोड़ना'), sets: 2, reps: 10, target: 95, changed: true),
+          PhysioExercise(id: 'pe-4', key: 'straight_leg_raise', name: const L('Straight leg raise', 'পা সোজা রেখে তোলা', 'पैर सीधा रखकर उठाना'), sets: 2, reps: 10, target: 45),
         ],
         'message': {'id': 'm-1', 'body': const L('Fewer exercises from today', 'আজ থেকে ব্যায়াম একটু কম', 'आज से व्यायाम थोड़ा कम')},
       };
@@ -96,18 +102,19 @@ class PhysioRepository extends Repository {
 
   PhysioSession ensureSession() => session ??= (PhysioSession((demoToday()['exercises'] as List).cast<PhysioExercise>())..index = 2);
 
-  Future<bool> uploadSet(List<int> angles, {int holdMs = 0}) async {
+  /// Uploads one set: numbers only (peak angle and hold per rep), never video.
+  Future<bool> uploadSet(List<Rep> reps) async {
     final s = ensureSession();
-    s.repsCounted += angles.length;
+    s.repsCounted += reps.length;
     s.repsPlanned += s.current.reps;
-    for (final a in angles) {
-      if (a > s.bestAngle) s.bestAngle = a;
+    for (final r in reps) {
+      if (r.peak > s.bestAngle) s.bestAngle = r.peak;
     }
     final body = {
       'programme_exercise_id': s.current.id,
       'set_no': s.setNo,
       'repetitions': [
-        for (final (i, a) in angles.indexed) {'rep_no': i + 1, 'peak_angle': a, 'hold_ms': holdMs, 'within_limits': a <= s.current.target + 15},
+        for (final (i, r) in reps.indexed) {'rep_no': i + 1, 'peak_angle': r.peak, 'hold_ms': r.holdMs, 'within_limits': r.peak <= s.current.target + 15},
       ],
     };
     if (s.id == null) {

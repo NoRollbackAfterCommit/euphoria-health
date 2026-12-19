@@ -19,6 +19,7 @@ class DriftLocalStore implements LocalStore {
     required String label,
     DateTime? createdAt,
     String? localRef,
+    String? userId,
   }) =>
       db.into(db.outboxEntries).insert(OutboxEntriesCompanion.insert(
             module: module,
@@ -28,6 +29,7 @@ class DriftLocalStore implements LocalStore {
             label: Value(label),
             createdAt: createdAt ?? DateTime.now(),
             localRef: Value(localRef),
+            userId: Value(userId),
           ));
 
   @override
@@ -49,6 +51,7 @@ class DriftLocalStore implements LocalStore {
         status: r.status,
         nextAttemptAt: r.nextAttemptAt,
         localRef: r.localRef,
+        userId: r.userId,
       );
 
   @override

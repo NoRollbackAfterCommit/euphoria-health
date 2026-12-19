@@ -18,6 +18,7 @@ class MemoryLocalStore implements LocalStore {
     required String label,
     DateTime? createdAt,
     String? localRef,
+    String? userId,
   }) async {
     final id = _nextId++;
     _outbox[id] = OutboxRecord(
@@ -30,6 +31,7 @@ class MemoryLocalStore implements LocalStore {
       label: label,
       createdAt: createdAt ?? DateTime.now(),
       localRef: localRef,
+      userId: userId,
     );
     return id;
   }

@@ -22,7 +22,7 @@ export PATH=/opt/flutter/bin:$PATH
 cd mobile
 flutter pub get            # also generates lib/l10n/app_localizations*.dart (generate: true)
 flutter analyze            # no issues
-flutter test               # 24 tests
+flutter test               # 43 tests
 # Web (used for screenshots):
 flutter build web --no-web-resources-cdn --dart-define=API_BASE=http://localhost:8005/api
 python3 -m http.server 8095 -d build/web
@@ -66,6 +66,9 @@ lib/
                                  one for patient+family (Home/Reports/Plan/Exercise/Home news)
   l10n/                          app_en/bn/hi.arb + generated AppLocalizations
   domain/models/user.dart        AppUser, demo personas
+  device/                        one interface per phone feature + its web/test simulation:
+                                 pose.dart (PoseTracker, angle + rep maths), speech.dart, document_camera.dart
+                                 (photo checks), push.dart, app_lock.dart; devices.dart picks native/ or simulated
   data/local/                    drift database: tables + generated app_database.g.dart
   data/models/                   local-store models (OutboxRecord, CachedResponse)
   data/services/                 ApiClient (http, bearer token), LocalStore (SQLite via drift; memory on web),
@@ -99,7 +102,7 @@ The phone keeps its own SQLite database (`euphoria_health.sqlite` in the app sup
 
 | Table | What it holds |
 |---|---|
-| `outbox_entries` | Actions waiting to be sent: id, module, method, path, JSON body, label, created_at, attempts, last_error, status (`pending`/`failed`), next_attempt_at, local_ref |
+| `outbox_entries` | Actions waiting to be sent: id, module, method, path, JSON body, label, created_at, attempts, last_error, status (`pending`/`failed`), next_attempt_at, local_ref, user_id |
 | `cached_responses` | The latest server answer per endpoint key (path + sorted query), with fetched_at |
 | `local_refs` | Server ids for things created offline (local ref → server id) |
 
@@ -110,6 +113,7 @@ The phone keeps its own SQLite database (`euphoria_health.sqlite` in the app sup
   - other 4xx → marked **failed** (shown in red with the error; "Send now" retries it, the bin removes it);
   - 8 tries → marked failed.
 - **When it syncs** (`SyncService`, started in `main.dart`): when connectivity comes back (`connectivity_plus`), when the app returns to the foreground, every minute while open (only items whose back-off has passed), and on pull-to-refresh or "Send now" (these skip the back-off).
+- **Shared phones**: each item is tagged with the id of the person who queued it (`user_id`, schema v2). It is only shown and sent while that person is signed in; on sign-out it stays on the phone (never sent under someone else) and goes out when they sign in again. Items from before v2 (no user id) go with whoever is signed in.
 - **Indicator**: the Outbox card (Work and Me) shows "N waiting to send" and "N not sent", and every screen shows a small "N waiting to send" pill while anything waits.
 - **Physio offline**: a session started offline queues "create session" first; its sets and "done" are queued with the path `/physio/me/sessions/@ref:<local ref>`. When the session is created, the server's id replaces the token and the sets follow, in order.
 - **Migration**: on first start, any outbox entries from the old shared_preferences version (`eh.outbox`) are moved into SQLite and the old key is removed.
@@ -117,8 +121,35 @@ The phone keeps its own SQLite database (`euphoria_health.sqlite` in the app sup
 - `sqlite3_flutter_libs` is not needed: it is end-of-life, and `sqlite3` 3.x (used by drift 2.36) bundles SQLite for Android/iOS through build hooks.
 - After changing tables: `dart run build_runner build` (regenerates `app_database.g.dart`; `build.yaml` limits drift to `lib/data/local`), bump `schemaVersion` and add a migration.
 
-## Demo stand-ins and next steps
+## Phone features: real vs simulated
 
-- **Camera, pose and speech** are stand-ins: an animated midnight "camera stage" with aqua line drawings, simulated rep counting and knee angles, and sample "heard" speech segments. The next step is the camera, `google_mlkit_pose_detection` or MediaPipe, and on-device speech-to-text.
-- **Offline storage**: the outbox and saved answers are in SQLite (above); settings and the session token stay in shared_preferences. Next steps: typed tables for the 51 "Synced to app" tables, a background sync worker (WorkManager/BGTaskScheduler) for when the app is closed, and keeping each person's outbox separate when several people share a phone (today, waiting items are sent with whoever is signed in).
-- **Not added yet**: push notifications (FCM/APNs), biometric app lock (the switch is there but not enforced), real phone dialling on web (uses `tel:`), native Android/iOS builds (this machine has no Android SDK or Xcode).
+Each feature is one interface in `lib/device/`. `createDevices()` (`devices.dart`, conditional import) uses the real plugins on Android/iOS (`lib/device/native/`) and the simulations on web and in `flutter test`, so the same screens and maths run everywhere.
+
+| Feature | Android / iOS | Web build and tests |
+|---|---|---|
+| Physio pose (A03, A04, A09) | Front camera (`camera`) → `google_mlkit_pose_detection` on the phone. Landmarks → joint angle per exercise (`Joint.forExercise(key)`: knee, hip, shoulder, elbow, ankle; side from the programme or the better-seen side) → `RepCounter` (smoothing + hysteresis: a rep starts at 85 % of the target angle, counts on return below 35 %; peak and hold per rep). "In view" = needed landmarks seen with ≥ 0.5 confidence inside the frame; 3 s out of view stops counting and opens A09. Aqua lines are drawn from the landmarks. Only numbers are uploaded. | `SimulatedPoseTracker` moves the measured joint of a drawn seated figure through the same maths |
+| Scribe speech (A03) | `speech_to_text` with `onDevice: true` (never falls back to a cloud recogniser, so "Runs on this phone" stays true); live caption, one segment per final result (speaker `other`), Bengali / English / Hindi chosen on screen. Segments (text only) go to `/scribe/consultations/{id}/segments` on stop, or the `upload` outbox item offline. If the phone has no offline model for the language the screen says so. | `SimulatedSpeech` plays the sample lines |
+| Claims photo (A02, A03, A07) | Back camera photo, then a phone check on a 320 px grey copy: Laplacian variance (blur), mean brightness (light), bright page with a dark margin on all sides (edges). Failing → A07 with the failed checks; passing → A03, then the real JPEG is uploaded (the server checks again). | Drawn stand-in; tap the picture to switch good/bad |
+| Push (Elder Care fall alerts) | `firebase_messaging` when Firebase config is present; fall alerts (`data: {module: eldercare, kind: fall, alert_id}`) show as urgent local notifications (`flutter_local_notifications`, channel `fall_alerts`), also from a closed app; a tap opens `/eldercare/alert/{id}` (or `data.route`). No device endpoint exists in `docs/api/platform.md`, so the FCM token is kept on the phone (`eh.fcmToken`) until one is added. | Off |
+| App lock (A06/A07 switch) | `local_auth` (fingerprint, face, or the phone PIN) on start and after 2 min in the background, while the setting is on and someone is signed in. | Never locks |
+
+`record` was not added: on-device recognition already holds the microphone, and audio is never stored or uploaded.
+
+## Native setup
+
+Needs the Android SDK / Xcode (not on the build machine used so far, so native builds have not been run here).
+
+- **Android**: minSdk 24 (ML Kit, local_auth), core library desugaring (local notifications), `MainActivity` is a `FlutterFragmentActivity` (local_auth). Permissions in `AndroidManifest.xml`: `CAMERA`, `RECORD_AUDIO`, `POST_NOTIFICATIONS`, `USE_BIOMETRIC`.
+- **iOS**: deployment target 15.5 (ML Kit). `Info.plist` has camera, microphone, speech recognition and Face ID usage strings, and the `remote-notification` background mode. Run `pod install` in `ios/` after `flutter pub get`.
+- **Firebase (push)** — optional; without it the app runs with push off:
+  1. Create a Firebase project, add the Android app `health.euphoria.euphoria_health` and the iOS bundle id.
+  2. Put `google-services.json` in `android/app/` (the Gradle file applies the Google services plugin only when this file exists).
+  3. Put `GoogleService-Info.plist` in `ios/Runner/` (add it to the Runner target in Xcode), enable Push Notifications and Background Modes → Remote notifications, and upload the APNs key in Firebase.
+  4. Send fall alerts as high-priority data messages: `{module: "eldercare", kind: "fall", alert_id, title, body}`.
+- **On-device speech**: Android needs the offline speech pack for the language (Settings → Google → Speech); iOS 13+ downloads on-device models per language (Bengali may not be available on all iOS versions).
+
+## Next steps
+
+- Offline storage: typed tables for the 51 "Synced to app" tables, a background sync worker (WorkManager/BGTaskScheduler) for when the app is closed. Claims photos taken offline are queued without the image (the outbox holds JSON only).
+- A device-registration endpoint for the FCM token.
+- Real phone dialling on web uses `tel:`.

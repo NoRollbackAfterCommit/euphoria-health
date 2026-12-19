@@ -5,6 +5,7 @@ import 'package:euphoria_health/data/repositories/scribe_repository.dart';
 import 'package:euphoria_health/data/services/api_client.dart';
 import 'package:euphoria_health/data/services/memory_local_store.dart';
 import 'package:euphoria_health/data/services/outbox.dart';
+import 'package:euphoria_health/device/pose.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -44,7 +45,7 @@ void main() {
     final ex = (PhysioRepository.demoToday()['exercises'] as List).cast<PhysioExercise>();
     final s = await repo.startSession(ex);
     expect(s.current.changed, isTrue); // demo starts on the changed exercise
-    await repo.uploadSet([90, 92, 95]);
+    await repo.uploadSet(const [Rep(90, 0), Rep(92, 0), Rep(95, 0)]);
     expect(s.bestAngle, 95);
     expect(repo.advance(), isTrue);
     expect(s.setNo, 2);

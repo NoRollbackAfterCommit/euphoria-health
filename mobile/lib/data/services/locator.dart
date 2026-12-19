@@ -1,3 +1,5 @@
+import '../../device/app_lock.dart';
+import '../../device/devices.dart';
 import '../repositories/aftercare_repository.dart';
 import '../repositories/claims_repository.dart';
 import '../repositories/eldercare_repository.dart';
@@ -17,6 +19,10 @@ final api = ApiClient();
 final LocalStore localStore = openLocalStore();
 final appState = AppState(api, localStore);
 final syncService = SyncService(appState.outbox);
+
+/// Camera, pose, speech, push and app lock: real on Android/iOS, simulated on web and in tests.
+final Devices devices = createDevices();
+final appLock = AppLockController(devices.lock, enabled: () => appState.appLock && appState.signedIn);
 
 final repos = Repos._();
 

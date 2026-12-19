@@ -32,8 +32,16 @@ class Outbox extends ChangeNotifier {
 
   static final _refToken = RegExp(r'@ref:([A-Za-z0-9_.\-]+)');
 
-  /// Everything waiting, oldest first (kept in step with the store).
+  /// The signed-in person. Items are tagged with it when queued and only sent
+  /// (and shown) while that person is signed in, so on a shared phone nothing
+  /// goes out under someone else's name. Set by [AppState].
+  String? userId;
+
+  /// What the signed-in person has waiting, oldest first (kept in step with the store).
   List<OutboxRecord> items = const [];
+
+  /// Untagged items (queued before tagging existed) belong to whoever is signed in.
+  bool _mine(OutboxRecord r) => r.userId == null || r.userId == userId;
 
   int get waiting => items.where((i) => !i.failed).length;
   int get failedCount => items.where((i) => i.failed).length;
@@ -77,8 +85,14 @@ class Outbox extends ChangeNotifier {
   }
 
   Future<void> _refresh() async {
-    items = await store.outbox();
+    items = (await store.outbox()).where(_mine).toList();
     notifyListeners();
+  }
+
+  /// Show the new person's items (call after sign-in / sign-out).
+  Future<void> setUser(String? id) async {
+    userId = id;
+    await _refresh();
   }
 
   /// Try to send now; when the server is out of reach keep it for later.
@@ -111,6 +125,7 @@ class Outbox extends ChangeNotifier {
       label: label,
       createdAt: _now(),
       localRef: localRef,
+      userId: userId,
     );
     await _refresh();
   }
@@ -131,10 +146,11 @@ class Outbox extends ChangeNotifier {
   }
 
   Future<int> _flush(bool force) async {
-    if (api.token == null) return 0; // offline demo session: nothing can be sent
+    // Offline demo session or signed out: nothing can be sent.
+    if (api.token == null || userId == null) return 0;
     var sent = 0;
     final held = <String>{};
-    final all = await store.outbox();
+    final all = (await store.outbox()).where(_mine).toList();
     final waitingRefs = {for (final i in all) if (i.localRef != null) i.localRef!};
     for (final item in all) {
       if (held.contains(item.module)) continue;

@@ -1,5 +1,6 @@
 import 'package:euphoria_health/ui/features/eldercare/views/eldercare_views.dart';
 import 'package:euphoria_health/ui/features/infection/views/infection_views.dart';
+import 'package:euphoria_health/ui/features/physio/views/physio_session_views.dart';
 import 'package:euphoria_health/ui/features/physio/views/physio_views.dart';
 import 'package:euphoria_health/ui/features/reports/views/reports_views.dart';
 import 'package:euphoria_health/ui/features/scribe/views/scribe_views.dart';
@@ -33,7 +34,7 @@ void main() {
   testWidgets('Physio today is Bengali first', (tester) async {
     await pumpScreen(tester, const PhysioTodayScreen(), lang: 'bn');
     expect(find.text('আজকের ব্যায়াম'), findsWidgets);
-    expect(find.text('বসে হাঁটু সোজা করা'), findsOneWidget);
+    expect(find.text('বসে হাঁটু ভাঁজ'), findsOneWidget);
   });
 
   testWidgets('Elder care paused state (A07)', (tester) async {
@@ -49,6 +50,24 @@ void main() {
   testWidgets('Lab reports list renders', (tester) async {
     await pumpScreen(tester, const MyReportsScreen());
     expect(find.byType(Scaffold), findsWidgets);
+  });
+
+  testWidgets('Physio in view (A03) and exercise (A04) run on simulated landmarks', (tester) async {
+    await pumpScreen(tester, const InViewScreen());
+    expect(find.text('Whole body in view'), findsOneWidget);
+    await pumpScreen(tester, const ExerciseScreen());
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(const Duration(milliseconds: 100)); // 6 s ≈ 2.5 simulated reps
+    }
+    expect(find.text('2'), findsOneWidget, reason: 'two reps counted from the moving joint');
+    await tester.pumpWidget(const SizedBox()); // stop the camera stand-in
+  });
+
+  testWidgets('Scribe recording shows what the phone heard', (tester) async {
+    await pumpScreen(tester, const RecordingScreen(visitId: 'v-1'));
+    expect(find.textContaining('মাথা ধরছে'), findsOneWidget);
+    expect(find.text('Bengali'), findsWidgets);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('Gallery indexes all 60 mobile screens', (tester) async {
