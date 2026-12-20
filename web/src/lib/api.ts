@@ -32,10 +32,11 @@ export async function api<T = unknown>(path: string, init: RequestInit & { json?
     if (!location.pathname.startsWith('/sign-in')) location.href = '/sign-in'
   }
   if (!res.ok) {
-    let msg = res.statusText
+    // HTTP/2 has no status text, so an empty message would show nothing at all.
+    let msg = res.status >= 502 && res.status <= 504 ? 'The server is not answering. Try again in a minute.' : res.statusText || `Request failed (${res.status})`
     try {
       const j = await res.json()
-      msg = typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail ?? j)
+      if (j && j.detail !== undefined) msg = typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail)
     } catch { /* not json */ }
     throw new ApiError(res.status, msg)
   }
