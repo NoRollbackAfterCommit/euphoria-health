@@ -66,6 +66,8 @@ export type LibraryExercise = {
   id: string; key: string; name: string; name_bn: string | null; body_region: string | null; joints_measured: string[]; drawing_key: string | null; is_active: boolean
   angle_min: number | null; angle_max: number | null; default_target_angle: number | null; default_hold_seconds: number | null; camera_position: string | null
   patients: number; state: ExerciseState
+  /** Recorded with the phone camera (drawing_key "rec:<id>"); a draft until approved (is_active). */
+  recorded: boolean; gif_url: string
 }
 export type Library = { items: LibraryExercise[]; joints: string[] }
 export type Cue = { id: string; cue_key: string; text_en: string; text_bn: string | null; text_hi: string | null; has_audio: boolean }

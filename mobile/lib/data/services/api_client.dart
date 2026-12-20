@@ -1,12 +1,32 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:http/http.dart' as http;
 
-/// Thin JSON client for the Euphoria Health API.
-/// Base URL: `--dart-define=API_BASE=http://host:port/api` (default http://localhost:8000/api).
+/// Staging API (deploy/staging Caddyfile, API_ADDRESS) used by release builds unless overridden.
+const stagingApiUrl = 'https://stageapi.health.demosites.co.in';
+
+/// The API base the app talks to, ending in `/api`:
+/// 1. `--dart-define=EH_API_URL=https://host` (the server address; `/api` is added if missing);
+/// 2. `--dart-define=API_BASE=http://host:port/api` (older name, used as given);
+/// 3. release builds: [stagingApiUrl]`/api`; debug and profile builds: `http://localhost:8000/api`.
+String resolveApiBase({String apiUrl = const String.fromEnvironment('EH_API_URL'),
+    String apiBase = const String.fromEnvironment('API_BASE'), bool release = kReleaseMode}) {
+  if (apiUrl.trim().isNotEmpty) return withApiPath(apiUrl);
+  if (apiBase.trim().isNotEmpty) return apiBase.trim().replaceFirst(RegExp(r'/+$'), '');
+  return release ? withApiPath(stagingApiUrl) : 'http://localhost:8000/api';
+}
+
+/// `https://host` or `https://host/` → `https://host/api`; a URL already ending in `/api` is kept.
+String withApiPath(String url) {
+  final u = url.trim().replaceFirst(RegExp(r'/+$'), '');
+  return u.endsWith('/api') ? u : '$u/api';
+}
+
+/// Thin JSON client for the Euphoria Health API. Base URL: see [resolveApiBase].
 class ApiClient {
   ApiClient({String? baseUrl, http.Client? client})
-      : baseUrl = baseUrl ?? const String.fromEnvironment('API_BASE', defaultValue: 'http://localhost:8000/api'),
+      : baseUrl = baseUrl ?? resolveApiBase(),
         _http = client ?? http.Client();
 
   final String baseUrl;

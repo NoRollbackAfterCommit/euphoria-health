@@ -47,7 +47,7 @@ export function Catalogue() {
               columns={[
                 { key: 'name', header: 'Test', render: (t) => (
                   <div className="flex items-center gap-3">
-                    <span className="inline-flex size-9 items-center justify-center rounded-xl text-[12px] font-bold text-white" style={{ background: chartPalette[groups.indexOf(t.group) % chartPalette.length] }}>{t.code.slice(0, 3)}</span>
+                    <span className="inline-flex size-9 items-center justify-center rounded-lg text-[12px] font-semibold text-white" style={{ background: chartPalette[groups.indexOf(t.group) % chartPalette.length] }}>{t.code.slice(0, 3)}</span>
                     <div className="leading-tight"><div className="font-semibold">{t.name}</div><div className="text-[12.5px] text-text3">{t.group}</div></div>
                   </div>) },
                 { key: 'unit', header: 'Unit', render: (t) => <span className="rounded-md bg-mist px-2 py-0.5 text-[13px] font-medium">{t.unit}</span> },
@@ -77,8 +77,8 @@ function Wording({ t }: { t: Test }) {
       <StatusChip status={st[t.wording.state]}>{t.wording.state === 'approved' ? 'Approved' : t.wording.state === 'waiting' ? 'Waiting' : t.wording.state === 'missing' ? 'Language missing' : 'No wording'}</StatusChip>
       <span className="flex gap-0.5">
         {['en', 'bn', 'hi'].map((l) => (
-          <span key={l} className={clsx('inline-flex h-5 w-6 items-center justify-center rounded text-[10.5px] font-bold uppercase',
-            t.wording.languages.includes(l) ? 'bg-[#8B5CF6] text-white' : 'bg-line text-text3 line-through')}>{l}</span>
+          <span key={l} className={clsx('inline-flex h-5 w-6 items-center justify-center rounded text-[10.5px] font-semibold uppercase',
+            t.wording.languages.includes(l) ? 'border-[#b8c3fb] bg-cobalt-tint text-cobalt-text' : 'bg-line text-text3 line-through')}>{l}</span>
         ))}
       </span>
     </div>

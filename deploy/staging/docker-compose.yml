@@ -16,14 +16,17 @@ services:
     environment:
       EH_DATABASE_URL: postgresql+psycopg://postgres:${DB_PASSWORD}@db:5432/euphoria
     depends_on: { db: { condition: service_healthy } }
-    # Load schema + sample data on first start only; later restarts keep the data.
+    # Load schema + sample data on first start only; later restarts keep the data. Every start re-applies db/indexes.sql
+    # and db/library.sql (idempotent) and loads the clinical library packs if the library is still empty.
     command: >
       sh -c "set -e; python -c 'from sqlalchemy import text; from app.db import engine;
       import sys; c=engine.connect(); sys.exit(0 if c.execute(text(\"select to_regclass(\x27core.organisation\x27)\")).scalar() else 1)'
       || python -m seeds.run; python -m seeds.run --indexes-only;
+      python -m app.library load-packs --if-empty || echo 'library packs not loaded (see above)';
       exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2 --proxy-headers"
     volumes: [media:/srv/backend/var/media]
-  # Scheduled and queued work (app/worker.py): outbox, aftercare calls when EH_CALL_SCHEDULER=on in .env.
+  # Scheduled and queued work (app/worker.py): outbox, aftercare calls when EH_CALL_SCHEDULER=on in .env,
+  # clinical library source checks (EH_LIBRARY_SYNC=on).
   # The api never runs these loops; more replicas are safe (jobs are claimed with FOR UPDATE SKIP LOCKED).
   worker:
     build: { context: ../.., dockerfile: backend/Dockerfile }

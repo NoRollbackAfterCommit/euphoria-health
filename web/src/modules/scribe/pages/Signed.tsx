@@ -67,7 +67,7 @@ function NoteRow({ n }: { n: Item }) {
           <div className="font-semibold">{n.patient.name}<span className="ml-1.5 font-normal text-text3">{n.patient.age}</span></div>
           <div className="truncate text-[13px] text-text2">{n.summary ?? '—'}</div>
         </div>
-        <span className="inline-flex h-7 items-center gap-1 rounded-full bg-[#F1EAFF] px-2.5 text-[12.5px] font-semibold text-[#6d28d9]"><Pill className="size-3.5" />{n.medicines}</span>
+        <span className="inline-flex h-7 items-center gap-1 rounded-md bg-[#F3F0FA] px-2 text-[12.5px] font-semibold text-[#5E43A3]"><Pill className="size-3.5" />{n.medicines}</span>
         <div className="w-[150px] text-[12.5px]"><div className="font-semibold">{n.signed_by}</div><div className="text-text3">{fmtDateTime(n.signed_at)}</div></div>
         {failed ? <StatusChip status="critical" icon={CloudOff}>Not in clinic software</StatusChip> : <StatusChip status="good" icon={Send}>Sent</StatusChip>}
         <div className="flex gap-1.5">
@@ -76,11 +76,11 @@ function NoteRow({ n }: { n: Item }) {
         </div>
       </div>
       {failed && (
-        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-critical-bg/60 px-3 py-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-critical-bg/60 px-3 py-2">
           <span className="text-[12.5px] font-semibold text-critical">{n.export_error ?? 'Did not arrive'}</span>
           <span className="flex-1" />
           {n.attempts.map((a, i) => (
-            <span key={i} className="inline-flex h-6 items-center gap-1 rounded-full bg-white px-2 text-[12px] font-semibold">
+            <span key={i} className="inline-flex h-6 items-center gap-1 rounded-md bg-white px-2 text-[12px] font-semibold">
               {a.result === 'sent' ? <CheckCircle2 className="size-3.5 text-good" /> : <XCircle className="size-3.5 text-critical" />}
               Try {a.attempt ?? i + 1} · {fmtDate(a.at) === fmtDate(new Date().toISOString()) ? fmtTime(a.at) : fmtDateTime(a.at)}
             </span>

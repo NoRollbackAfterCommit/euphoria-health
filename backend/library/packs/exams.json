@@ -1,0 +1,2366 @@
+{
+ "pack": "exams",
+ "kind": "exam",
+ "version": "2026.12.1",
+ "title": "Clinical examination library",
+ "publisher": "Euphoria Health clinical content",
+ "sources": [
+  {
+   "key": "macleod",
+   "citation": "Innes JA, Dover AR, Fairhurst K (eds). Macleod's Clinical Examination, 15th ed. Elsevier, 2023."
+  },
+  {
+   "key": "hutchison",
+   "citation": "Glynn M, Drake WM (eds). Hutchison's Clinical Methods, 25th ed. Elsevier, 2022."
+  },
+  {
+   "key": "talley",
+   "citation": "Talley NJ, O'Connor S. Clinical Examination: A Systematic Guide to Physical Diagnosis, 9th ed. Elsevier, 2021."
+  },
+  {
+   "key": "gcs",
+   "citation": "Teasdale G, Jennett B. Assessment of coma and impaired consciousness. Lancet 1974; and the Glasgow Coma Scale structured approach (glasgowcomascale.org)",
+   "url": "https://www.glasgowcomascale.org"
+  },
+  {
+   "key": "nihss",
+   "citation": "NIH Stroke Scale, National Institute of Neurological Disorders and Stroke",
+   "url": "https://www.ninds.nih.gov/health-information/stroke/assess-and-treat/nih-stroke-scale"
+  },
+  {
+   "key": "who_growth",
+   "citation": "WHO Child Growth Standards (0-5 years) and IAP 2015 growth charts for 5-18 years",
+   "url": "https://www.who.int/tools/child-growth-standards"
+  },
+  {
+   "key": "imnci",
+   "citation": "WHO / MoHFW Integrated Management of Neonatal and Childhood Illness (IMNCI) chart booklet: dehydration assessment"
+  },
+  {
+   "key": "who_lcg",
+   "citation": "WHO Labour Care Guide (2020)",
+   "url": "https://www.who.int/publications/i/item/9789240017566"
+  },
+  {
+   "key": "iwgdf",
+   "citation": "IWGDF Guidelines on the prevention and management of diabetes-related foot disease (2023)",
+   "url": "https://iwgdfguidelines.org"
+  },
+  {
+   "key": "who_asian_bmi",
+   "citation": "WHO Expert Consultation. Appropriate body-mass index for Asian populations. Lancet 2004; Misra A et al., consensus guidelines for India, JAPI 2009"
+  },
+  {
+   "key": "steadi",
+   "citation": "CDC STEADI: Timed Up and Go, 30-second chair stand and 4-stage balance tests; World Falls Guidelines 2022",
+   "url": "https://www.cdc.gov/steadi/"
+  }
+ ],
+ "review": {
+  "status": "draft",
+  "note": "Draft for clinician review (physician, surgeon, orthopaedician, obstetrician, paediatrician, psychiatrist). Steps are concise summaries of standard texts, not a substitute for training. Normal sentences are default wording for the note; doctors must edit to what they actually found. Bengali and Hindi labels need a native-speaker review."
+ },
+ "items": [
+  {
+   "code": "GEN_VITALS",
+   "display": "Vital signs",
+   "labels": {
+    "bn": "ভাইটাল সাইন",
+    "hi": "वाइटल साइन"
+   },
+   "properties": {
+    "system": "general",
+    "steps": [
+     "Record temperature (site noted)",
+     "Pulse: rate, rhythm, volume, character; compare both radials",
+     "Blood pressure, seated, correct cuff size; repeat if raised",
+     "Respiratory rate counted for a full minute",
+     "SpO2 on room air (or note oxygen given)",
+     "Pain score; capillary blood glucose if indicated"
+    ],
+    "normal": "Afebrile; pulse regular, rate within normal limits; BP within normal limits; respiratory rate normal; SpO2 normal on room air.",
+    "findings": [
+     "Fever",
+     "Hypothermia",
+     "Tachycardia",
+     "Bradycardia",
+     "Irregularly irregular pulse",
+     "Hypertension",
+     "Hypotension",
+     "Postural drop in BP",
+     "Tachypnoea",
+     "SpO2 below 94% on room air",
+     "Pulse deficit"
+    ]
+   }
+  },
+  {
+   "code": "GEN_ANTHRO",
+   "display": "Anthropometry (height, weight, BMI, waist)",
+   "labels": {
+    "bn": "শরীরের মাপ (উচ্চতা, ওজন, বিএমআই, কোমর)",
+    "hi": "शरीर की नाप (लंबाई, वज़न, बीएमआई, कमर)"
+   },
+   "properties": {
+    "system": "general",
+    "steps": [
+     "Measure height without footwear",
+     "Weigh on a calibrated scale in light clothing",
+     "Calculate BMI; use Asian cut-offs (overweight 23, obesity 25 kg/m2)",
+     "Measure waist circumference midway between the lowest rib and the iliac crest"
+    ],
+    "normal": "BMI within the normal range for Asian adults; waist circumference within limits.",
+    "findings": [
+     "Underweight (BMI < 18.5)",
+     "Overweight (BMI 23-24.9, Asian cut-off)",
+     "Obesity (BMI ≥ 25, Asian cut-off)",
+     "Central obesity (waist ≥ 90 cm men / ≥ 80 cm women)",
+     "Unintentional weight loss"
+    ]
+   }
+  },
+  {
+   "code": "GEN_APPEARANCE",
+   "display": "General appearance and build",
+   "labels": {
+    "bn": "সাধারণ চেহারা ও গঠন",
+    "hi": "सामान्य रूप और बनावट"
+   },
+   "properties": {
+    "system": "general",
+    "steps": [
+     "Observe consciousness, orientation and distress",
+     "Note build, nutrition and hydration at a glance",
+     "Note posture, gait on entry, facies, odour, and any devices (oxygen, catheter, cannula)"
+    ],
+    "normal": "Conscious, alert, oriented; comfortable at rest; average build and nourishment.",
+    "findings": [
+     "Acutely ill-looking",
+     "Drowsy",
+     "In respiratory distress",
+     "Cachexia",
+     "Cushingoid facies",
+     "Myxoedematous facies",
+     "Toxic look",
+     "Diaphoresis"
+    ]
+   }
+  },
+  {
+   "code": "GEN_PALLOR",
+   "display": "Pallor",
+   "labels": {
+    "bn": "রক্তাল্পতার চিহ্ন (পান্ডুরতা)",
+    "hi": "पीलापन (एनीमिया के लक्षण)"
+   },
+   "properties": {
+    "system": "general",
+    "steps": [
+     "Inspect lower palpebral conjunctiva in good daylight",
+     "Inspect tongue, palms (palmar creases) and nail beds",
+     "Grade as absent / mild / moderate / severe"
+    ],
+    "normal": "No pallor.",
+    "findings": [
+     "Mild pallor",
+     "Moderate pallor",
+     "Severe pallor",
+     "Pallor with koilonychia",
+     "Pallor with glossitis / angular stomatitis"
+    ]
+   }
+  },
+  {
+   "code": "GEN_ICTERUS",
+   "display": "Icterus (jaundice)",
+   "labels": {
+    "bn": "জন্ডিস (চোখ-ত্বক হলুদ)",
+    "hi": "पीलिया (आँख-त्वचा पीली)"
+   },
+   "properties": {
+    "system": "general",
+    "steps": [
+     "Ask the patient to look down; inspect the upper sclera in natural light",
+     "Inspect under-surface of the tongue and palate, and skin",
+     "Look for scratch marks"
+    ],
+    "normal": "No icterus.",
+    "findings": [
+     "Mild icterus",
+     "Deep icterus",
+     "Icterus with scratch marks",
+     "Greenish tinge (long-standing cholestasis)"
+    ]
+   }
+  },
+  {
+   "code": "GEN_CYANOSIS",
+   "display": "Cyanosis",
+   "labels": {
+    "bn": "সায়ানোসিস (নীলচে ভাব)",
+    "hi": "सायनोसिस (नीलापन)"
+   },
+   "properties": {
+    "system": "general",
+    "steps": [
+     "Inspect tongue and lips for central cyanosis",
+     "Inspect nail beds, fingertips and earlobes for peripheral cyanosis",
+     "Warm the hands if peripheral cyanosis is found"
+    ],
+    "normal": "No central or peripheral cyanosis.",
+    "findings": [
+     "Central cyanosis",
+     "Peripheral cyanosis",
+     "Differential cyanosis"
+    ]
+   }
+  },
+  {
+   "code": "GEN_CLUBBING",
+   "display": "Clubbing",
+   "labels": {
+    "bn": "ক্লাবিং (আঙুলের ডগা মোটা)",
+    "hi": "क्लबिंग (उँगलियों के सिरे मोटे)"
+   },
+   "properties": {
+    "system": "general",
+    "steps": [
+     "Inspect fingers and toes from the side for loss of the nail-fold angle",
+     "Schamroth window test",
+     "Check nail-bed fluctuation",
+     "Grade I-IV"
+    ],
+    "normal": "No clubbing.",
+    "findings": [
+     "Clubbing grade I (nail-bed fluctuation)",
+     "Clubbing grade II (loss of angle)",
+     "Clubbing grade III (drumstick)",
+     "Clubbing grade IV (hypertrophic osteoarthropathy)"
+    ]
+   }
+  },
+  {
+   "code": "GEN_LYMPH",
+   "display": "Lymph node examination",
+   "labels": {
+    "bn": "লসিকাগ্রন্থি পরীক্ষা",
+    "hi": "लसीका ग्रंथि जाँच"
+   },
+   "properties": {
+    "system": "general",
+    "steps": [
+     "From behind, palpate submental, submandibular, pre- and post-auricular, occipital, cervical chains and supraclavicular nodes",
+     "Palpate axillary (5 groups), epitrochlear and inguinal nodes",
+     "For each enlarged node record site, size, number, consistency, tenderness, matting, fixity and overlying skin"
+    ],
+    "normal": "No significant lymphadenopathy.",
+    "findings": [
+     "Cervical lymphadenopathy",
+     "Left supraclavicular node (Virchow)",
+     "Axillary lymphadenopathy",
+     "Inguinal lymphadenopathy",
+     "Generalised lymphadenopathy",
+     "Matted nodes",
+     "Hard fixed nodes",
+     "Tender nodes",
+     "Discharging sinus"
+    ]
+   }
+  },
+  {
+   "code": "GEN_OEDEMA",
+   "display": "Oedema",
+   "labels": {
+    "bn": "শোথ (ফোলা)",
+    "hi": "सूजन (एडिमा)"
+   },
+   "properties": {
+    "system": "general",
+    "steps": [
+     "Press firmly for 10-15 seconds over the medial malleolus and shin",
+     "Check the sacrum in bed-bound patients",
+     "Note pitting, level reached, symmetry, and facial / periorbital puffiness"
+    ],
+    "normal": "No pedal or sacral oedema.",
+    "findings": [
+     "Bilateral pitting pedal oedema",
+     "Unilateral leg swelling",
+     "Non-pitting oedema",
+     "Sacral oedema",
+     "Periorbital puffiness",
+     "Anasarca"
+    ]
+   }
+  },
+  {
+   "code": "GEN_DEHYDRATION",
+   "display": "Hydration status",
+   "labels": {
+    "bn": "শরীরে জলের অবস্থা (ডিহাইড্রেশন)",
+    "hi": "शरीर में पानी की स्थिति (डिहाइड्रेशन)"
+   },
+   "properties": {
+    "system": "general",
+    "steps": [
+     "Check mucous membranes, thirst, eyes (sunken), tears in children",
+     "Skin pinch on the abdomen: goes back quickly / slowly / very slowly (>2 s)",
+     "Capillary refill time, pulse, BP (postural), urine output",
+     "Classify (WHO / IMNCI): no / some / severe dehydration"
+    ],
+    "normal": "Well hydrated; mucosa moist; skin pinch goes back quickly.",
+    "findings": [
+     "Some dehydration",
+     "Severe dehydration",
+     "Dry mucosa",
+     "Sunken eyes",
+     "Skin pinch goes back slowly",
+     "Prolonged capillary refill",
+     "Postural hypotension"
+    ]
+   }
+  },
+  {
+   "code": "CVS_PULSES",
+   "display": "Peripheral pulses",
+   "labels": {
+    "bn": "হাত-পায়ের নাড়ি",
+    "hi": "हाथ-पैर की नाड़ी"
+   },
+   "properties": {
+    "system": "cvs",
+    "steps": [
+     "Palpate radial, brachial, carotid, femoral, popliteal, posterior tibial and dorsalis pedis on both sides",
+     "Check radio-radial and radio-femoral delay",
+     "Auscultate for carotid and femoral bruits"
+    ],
+    "normal": "All peripheral pulses palpable and equal; no radio-femoral delay; no bruits.",
+    "findings": [
+     "Absent foot pulses",
+     "Weak femoral pulses",
+     "Radio-femoral delay",
+     "Carotid bruit",
+     "Collapsing pulse",
+     "Pulsus paradoxus",
+     "Unequal radial pulses"
+    ]
+   }
+  },
+  {
+   "code": "CVS_JVP",
+   "display": "Jugular venous pressure",
+   "labels": {
+    "bn": "জুগুলার শিরার চাপ (JVP)",
+    "hi": "गर्दन की नस का दबाव (JVP)"
+   },
+   "properties": {
+    "system": "cvs",
+    "steps": [
+     "Patient at 45 degrees, head turned slightly left",
+     "Identify the internal jugular pulsation; measure vertical height above the sternal angle",
+     "Hepatojugular reflux if needed"
+    ],
+    "normal": "JVP not raised.",
+    "findings": [
+     "Raised JVP",
+     "Prominent v waves",
+     "Positive hepatojugular reflux",
+     "Kussmaul sign"
+    ]
+   }
+  },
+  {
+   "code": "CVS_PRECORDIUM",
+   "display": "Precordium: inspection and palpation",
+   "labels": {
+    "bn": "হৃদপিণ্ডের ওপরের অংশ: দেখা ও ছোঁয়া",
+    "hi": "दिल वाले हिस्से की जाँच: देखना और छूना"
+   },
+   "properties": {
+    "system": "cvs",
+    "steps": [
+     "Inspect for scars, deformity, visible pulsations",
+     "Locate apex beat: position and character",
+     "Feel for parasternal heave and thrills"
+    ],
+    "normal": "Apex beat in the left 5th intercostal space, mid-clavicular line, normal in character; no heave or thrill.",
+    "findings": [
+     "Displaced apex beat",
+     "Heaving apex",
+     "Tapping apex",
+     "Parasternal heave",
+     "Palpable thrill",
+     "Sternotomy scar"
+    ]
+   }
+  },
+  {
+   "code": "CVS_AUSCULTATION",
+   "display": "Heart auscultation",
+   "labels": {
+    "bn": "হৃৎপিণ্ডের শব্দ শোনা",
+    "hi": "दिल की आवाज़ सुनना"
+   },
+   "properties": {
+    "system": "cvs",
+    "steps": [
+     "Auscultate mitral, tricuspid, pulmonary and aortic areas with diaphragm and bell",
+     "Time murmurs against the carotid pulse",
+     "Left lateral position for mitral; sitting forward in expiration for aortic",
+     "Grade murmurs (1-6), note radiation"
+    ],
+    "normal": "S1 and S2 heard normally; no murmurs, added sounds or rub.",
+    "findings": [
+     "Pansystolic murmur at apex",
+     "Ejection systolic murmur in aortic area",
+     "Early diastolic murmur",
+     "Mid-diastolic murmur at apex",
+     "S3",
+     "S4",
+     "Pericardial rub",
+     "Muffled heart sounds",
+     "Loud P2"
+    ]
+   }
+  },
+  {
+   "code": "CVS_BP_POSTURAL",
+   "display": "Postural (orthostatic) blood pressure",
+   "labels": {
+    "bn": "শুয়ে ও দাঁড়িয়ে রক্তচাপ",
+    "hi": "लेटकर और खड़े होकर बीपी"
+   },
+   "properties": {
+    "system": "cvs",
+    "steps": [
+     "Measure BP and pulse after 5 minutes lying",
+     "Repeat at 1 and 3 minutes after standing",
+     "Note symptoms"
+    ],
+    "normal": "No postural fall in blood pressure.",
+    "findings": [
+     "Systolic drop ≥ 20 mmHg on standing",
+     "Diastolic drop ≥ 10 mmHg",
+     "Postural symptoms without BP drop",
+     "Postural tachycardia"
+    ]
+   }
+  },
+  {
+   "code": "RS_INSPECTION",
+   "display": "Chest inspection",
+   "labels": {
+    "bn": "বুক দেখা",
+    "hi": "छाती का निरीक्षण"
+   },
+   "properties": {
+    "system": "rs",
+    "steps": [
+     "Count respiratory rate and note pattern",
+     "Look at chest shape, symmetry, movement, use of accessory muscles",
+     "Look for scars, intercostal recession, drains"
+    ],
+    "normal": "Chest bilaterally symmetrical, moving equally; no use of accessory muscles.",
+    "findings": [
+     "Barrel chest",
+     "Reduced movement on one side",
+     "Use of accessory muscles",
+     "Intercostal / subcostal recession",
+     "Kyphoscoliosis",
+     "Pectus excavatum"
+    ]
+   }
+  },
+  {
+   "code": "RS_PALPATION",
+   "display": "Chest palpation (trachea, expansion, vocal fremitus)",
+   "labels": {
+    "bn": "বুক ছুঁয়ে পরীক্ষা (শ্বাসনালি, প্রসারণ)",
+    "hi": "छाती को छूकर जाँच (श्वासनली, फैलाव)"
+   },
+   "properties": {
+    "system": "rs",
+    "steps": [
+     "Check tracheal position",
+     "Measure chest expansion front and back",
+     "Tactile vocal fremitus comparing both sides"
+    ],
+    "normal": "Trachea central; chest expansion equal; vocal fremitus normal and equal.",
+    "findings": [
+     "Trachea deviated",
+     "Reduced expansion on one side",
+     "Increased vocal fremitus",
+     "Decreased vocal fremitus",
+     "Subcutaneous emphysema"
+    ]
+   }
+  },
+  {
+   "code": "RS_PERCUSSION",
+   "display": "Chest percussion",
+   "labels": {
+    "bn": "বুকের পারকাশন",
+    "hi": "छाती की परकशन"
+   },
+   "properties": {
+    "system": "rs",
+    "steps": [
+     "Percuss supraclavicular, clavicular and each intercostal space front, side and back, comparing sides",
+     "Mark liver dullness and any dull area"
+    ],
+    "normal": "Resonant percussion note throughout.",
+    "findings": [
+     "Stony dullness (effusion)",
+     "Dull note (consolidation)",
+     "Hyper-resonance",
+     "Loss of cardiac / liver dullness"
+    ]
+   }
+  },
+  {
+   "code": "RS_AUSCULTATION",
+   "display": "Chest auscultation",
+   "labels": {
+    "bn": "বুকের শব্দ শোনা",
+    "hi": "छाती की आवाज़ सुनना"
+   },
+   "properties": {
+    "system": "rs",
+    "steps": [
+     "Auscultate symmetric areas front, side and back while the patient breathes through the mouth",
+     "Note breath sounds, added sounds, vocal resonance"
+    ],
+    "normal": "Normal vesicular breath sounds bilaterally; no added sounds.",
+    "findings": [
+     "Bronchial breathing",
+     "Reduced air entry",
+     "Bilateral wheeze",
+     "Fine basal crackles",
+     "Coarse crackles",
+     "Pleural rub",
+     "Stridor",
+     "Increased vocal resonance"
+    ]
+   }
+  },
+  {
+   "code": "ABD_INSPECTION",
+   "display": "Abdomen: inspection",
+   "labels": {
+    "bn": "পেট দেখা",
+    "hi": "पेट का निरीक्षण"
+   },
+   "properties": {
+    "system": "abdomen",
+    "steps": [
+     "Patient supine, abdomen exposed from xiphisternum to symphysis",
+     "Note shape, umbilicus, movement with respiration, scars, veins, visible peristalsis, hernial orifices on coughing"
+    ],
+    "normal": "Abdomen flat, moves with respiration; umbilicus central and inverted; no scars, distension or visible veins.",
+    "findings": [
+     "Distension",
+     "Everted umbilicus",
+     "Dilated veins",
+     "Visible peristalsis",
+     "Surgical scar",
+     "Striae",
+     "Cough impulse at hernial site"
+    ]
+   }
+  },
+  {
+   "code": "ABD_PALPATION",
+   "display": "Abdomen: palpation",
+   "labels": {
+    "bn": "পেট ছুঁয়ে পরীক্ষা",
+    "hi": "पेट को छूकर जाँच"
+   },
+   "properties": {
+    "system": "abdomen",
+    "steps": [
+     "Ask about pain; start away from it",
+     "Light then deep palpation in all nine regions, watching the face",
+     "Note tenderness, guarding, rigidity, rebound, masses (site, size, consistency, mobility)",
+     "Murphy sign if right upper quadrant pain"
+    ],
+    "normal": "Abdomen soft, non-tender; no guarding or palpable mass.",
+    "findings": [
+     "Epigastric tenderness",
+     "Right iliac fossa tenderness",
+     "Right hypochondrial tenderness",
+     "Murphy sign positive",
+     "Guarding",
+     "Board-like rigidity",
+     "Rebound tenderness",
+     "Palpable mass",
+     "Renal angle tenderness",
+     "Suprapubic tenderness",
+     "Palpable bladder"
+    ]
+   }
+  },
+  {
+   "code": "ABD_ORGANS",
+   "display": "Liver, spleen and kidneys",
+   "labels": {
+    "bn": "লিভার, প্লীহা ও কিডনি",
+    "hi": "लिवर, तिल्ली और किडनी"
+   },
+   "properties": {
+    "system": "abdomen",
+    "steps": [
+     "Palpate liver from the right iliac fossa upward with respiration; percuss upper and lower borders, measure span",
+     "Palpate spleen from the right iliac fossa toward the left costal margin; roll to the right if needed",
+     "Ballot both kidneys bimanually"
+    ],
+    "normal": "Liver, spleen and kidneys not palpable; liver span normal.",
+    "findings": [
+     "Hepatomegaly (cm below costal margin)",
+     "Tender liver",
+     "Nodular liver",
+     "Splenomegaly (cm, along its axis)",
+     "Ballotable kidney",
+     "Hepatosplenomegaly"
+    ]
+   }
+  },
+  {
+   "code": "ABD_ASCITES",
+   "display": "Ascites (shifting dullness, fluid thrill)",
+   "labels": {
+    "bn": "পেটে জল (অ্যাসাইটিস)",
+    "hi": "पेट में पानी (एसाइटिस)"
+   },
+   "properties": {
+    "system": "abdomen",
+    "steps": [
+     "Percuss from umbilicus to flanks",
+     "If flanks dull, turn patient and wait 30 s; check shifting dullness",
+     "Fluid thrill for tense ascites"
+    ],
+    "normal": "No shifting dullness; no free fluid.",
+    "findings": [
+     "Shifting dullness present",
+     "Fluid thrill present",
+     "Tense ascites"
+    ]
+   }
+  },
+  {
+   "code": "ABD_AUSCULTATION",
+   "display": "Abdomen: auscultation",
+   "labels": {
+    "bn": "পেটের শব্দ শোনা",
+    "hi": "पेट की आवाज़ सुनना"
+   },
+   "properties": {
+    "system": "abdomen",
+    "steps": [
+     "Listen near the umbilicus for at least 30 s (up to 2 min) for bowel sounds",
+     "Listen for renal and aortic bruits, hepatic rub"
+    ],
+    "normal": "Bowel sounds present and normal; no bruit.",
+    "findings": [
+     "Absent bowel sounds",
+     "Exaggerated / tinkling bowel sounds",
+     "Renal bruit",
+     "Aortic bruit",
+     "Succussion splash"
+    ]
+   }
+  },
+  {
+   "code": "ABD_HERNIA_GENITAL",
+   "display": "Hernial orifices and external genitalia",
+   "labels": {
+    "bn": "হার্নিয়ার জায়গা ও বাইরের যৌনাঙ্গ",
+    "hi": "हर्निया की जगह और बाहरी जननांग"
+   },
+   "properties": {
+    "system": "abdomen",
+    "steps": [
+     "With a chaperone, examine standing and lying",
+     "Check inguinal and femoral regions for cough impulse; try reducibility",
+     "Examine scrotum and testes (or vulva) for swelling, tenderness, transillumination"
+    ],
+    "normal": "Hernial orifices intact; external genitalia normal.",
+    "findings": [
+     "Reducible inguinal hernia",
+     "Irreducible hernia",
+     "Femoral hernia",
+     "Umbilical / paraumbilical hernia",
+     "Incisional hernia",
+     "Hydrocele",
+     "Varicocele",
+     "Undescended testis",
+     "Testicular swelling"
+    ]
+   }
+  },
+  {
+   "code": "ABD_DRE",
+   "display": "Digital rectal examination",
+   "labels": {
+    "bn": "মলদ্বারে আঙুল দিয়ে পরীক্ষা",
+    "hi": "मलाशय की उंगली से जाँच"
+   },
+   "properties": {
+    "system": "abdomen",
+    "steps": [
+     "Explain, take consent, chaperone present",
+     "Left lateral position; inspect the perianal area",
+     "Lubricated finger: anal tone, rectal wall, prostate (size, consistency, median sulcus) or cervix",
+     "Check glove for blood, mucus, stool colour"
+    ],
+    "normal": "Perianal area normal; normal anal tone; no mass; prostate normal in size and consistency (male); glove stained with normal-coloured stool.",
+    "findings": [
+     "External haemorrhoids",
+     "Fissure",
+     "Perianal abscess / fistula opening",
+     "Reduced anal tone",
+     "Rectal mass",
+     "Enlarged smooth prostate",
+     "Hard nodular prostate",
+     "Malaena on glove",
+     "Fresh blood on glove"
+    ]
+   }
+  },
+  {
+   "code": "CNS_HIGHER",
+   "display": "Higher mental functions",
+   "labels": {
+    "bn": "উচ্চতর মানসিক কার্যকারিতা",
+    "hi": "उच्च मानसिक कार्य"
+   },
+   "properties": {
+    "system": "cns",
+    "steps": [
+     "Consciousness level",
+     "Orientation to time, place, person",
+     "Attention (months backwards), memory (registration, 5-minute recall)",
+     "Speech: fluency, comprehension, repetition, naming; dysarthria",
+     "Handedness"
+    ],
+    "normal": "Conscious, alert and oriented; attention and memory intact; speech normal.",
+    "findings": [
+     "Disoriented",
+     "Impaired recall",
+     "Expressive aphasia",
+     "Receptive aphasia",
+     "Dysarthria",
+     "Neglect",
+     "Apraxia"
+    ]
+   }
+  },
+  {
+   "code": "CNS_GCS",
+   "display": "Glasgow Coma Scale",
+   "labels": {
+    "bn": "গ্লাসগো কোমা স্কেল",
+    "hi": "ग्लासगो कोमा स्केल"
+   },
+   "properties": {
+    "system": "cns",
+    "steps": [
+     "Eye opening (E1-4)",
+     "Best verbal response (V1-5; T if intubated)",
+     "Best motor response (M1-6) using a central stimulus",
+     "Record as E_V_M = total and pupil size / reaction"
+    ],
+    "normal": "GCS 15/15 (E4 V5 M6); pupils equal and reacting.",
+    "findings": [
+     "GCS 13-14 (mild)",
+     "GCS 9-12 (moderate)",
+     "GCS ≤ 8 (severe)",
+     "Abnormal flexion",
+     "Extension posturing",
+     "Unequal pupils"
+    ]
+   }
+  },
+  {
+   "code": "CNS_NIHSS",
+   "display": "NIH Stroke Scale (outline)",
+   "labels": {
+    "bn": "এনআইএইচ স্ট্রোক স্কেল",
+    "hi": "एनआईएच स्ट्रोक स्केल"
+   },
+   "properties": {
+    "system": "cns",
+    "steps": [
+     "1a-c consciousness, questions, commands",
+     "2 gaze; 3 visual fields; 4 facial palsy",
+     "5-6 motor arm and leg (each side)",
+     "7 limb ataxia; 8 sensory",
+     "9 language; 10 dysarthria; 11 extinction / inattention",
+     "Sum the score (0-42) with time of assessment"
+    ],
+    "normal": "NIHSS 0.",
+    "findings": [
+     "NIHSS 1-4 (minor)",
+     "NIHSS 5-15 (moderate)",
+     "NIHSS 16-20 (moderate to severe)",
+     "NIHSS 21-42 (severe)"
+    ]
+   }
+  },
+  {
+   "code": "CN_I",
+   "display": "Cranial nerve I (olfactory)",
+   "labels": {
+    "bn": "প্রথম করোটি স্নায়ু (ঘ্রাণ)",
+    "hi": "पहली कपाल तंत्रिका (गंध)"
+   },
+   "properties": {
+    "system": "cns",
+    "steps": [
+     "Check each nostril is patent",
+     "Test each nostril separately with a familiar non-irritant smell (coffee, soap) with eyes closed"
+    ],
+    "normal": "Smell normal in both nostrils.",
+    "findings": [
+     "Anosmia",
+     "Hyposmia",
+     "Unilateral anosmia"
+    ]
+   }
+  },
+  {
+   "code": "CN_II",
+   "display": "Cranial nerve II (optic)",
+   "labels": {
+    "bn": "দ্বিতীয় করোটি স্নায়ু (দৃষ্টি)",
+    "hi": "दूसरी कपाल तंत्रिका (दृष्टि)"
+   },
+   "properties": {
+    "system": "cns",
+    "steps": [
+     "Visual acuity each eye",
+     "Colour vision (Ishihara)",
+     "Visual fields by confrontation",
+     "Pupillary light reflexes, swinging-light test",
+     "Fundoscopy"
+    ],
+    "normal": "Visual acuity, fields and colour vision normal; pupils equal and reactive; fundi normal.",
+    "findings": [
+     "Reduced acuity",
+     "Homonymous hemianopia",
+     "Bitemporal hemianopia",
+     "Relative afferent pupillary defect",
+     "Papilloedema",
+     "Optic atrophy"
+    ]
+   }
+  },
+  {
+   "code": "CN_III_IV_VI",
+   "display": "Cranial nerves III, IV and VI (eye movements)",
+   "labels": {
+    "bn": "তৃতীয়, চতুর্থ ও ষষ্ঠ করোটি স্নায়ু (চোখের নড়াচড়া)",
+    "hi": "तीसरी, चौथी और छठी कपाल तंत्रिका (आँख की गति)"
+   },
+   "properties": {
+    "system": "cns",
+    "steps": [
+     "Look for ptosis and eye position",
+     "Pursuit in an H pattern; ask about double vision",
+     "Saccades; look for nystagmus"
+    ],
+    "normal": "No ptosis; full eye movements without diplopia or nystagmus.",
+    "findings": [
+     "Ptosis",
+     "III nerve palsy (down and out)",
+     "Lateral rectus palsy (VI)",
+     "IV nerve palsy",
+     "Internuclear ophthalmoplegia",
+     "Nystagmus",
+     "Diplopia"
+    ]
+   }
+  },
+  {
+   "code": "CN_III",
+   "display": "Cranial nerve III (oculomotor)",
+   "labels": {
+    "bn": "তৃতীয় করোটি স্নায়ু (অকুলোমোটর)",
+    "hi": "तीसरी कपाल तंत्रिका (ऑकुलोमोटर)"
+   },
+   "properties": {
+    "system": "cns",
+    "steps": [
+     "Look for ptosis and pupil size",
+     "Test elevation, depression and adduction",
+     "Test direct and consensual light and accommodation reflexes"
+    ],
+    "normal": "No ptosis; pupils equal and reactive; elevation, depression and adduction full.",
+    "findings": [
+     "Complete III palsy",
+     "Pupil-involving III palsy",
+     "Pupil-sparing III palsy",
+     "Partial ptosis"
+    ]
+   }
+  },
+  {
+   "code": "CN_IV",
+   "display": "Cranial nerve IV (trochlear)",
+   "labels": {
+    "bn": "চতুর্থ করোটি স্নায়ু (ট্রক্লিয়ার)",
+    "hi": "चौथी कपाल तंत्रिका (ट्रॉक्लियर)"
+   },
+   "properties": {
+    "system": "cns",
+    "steps": [
+     "Ask about vertical double vision on reading or walking downstairs",
+     "Test depression in adduction",
+     "Look for head tilt away from the affected side"
+    ],
+    "normal": "Depression in adduction full; no vertical diplopia.",
+    "findings": [
+     "Superior oblique weakness",
+     "Compensatory head tilt",
+     "Vertical diplopia on downgaze"
+    ]
+   }
+  },
+  {
+   "code": "CN_V",
+   "display": "Cranial nerve V (trigeminal)",
+   "labels": {
+    "bn": "পঞ্চম করোটি স্নায়ু (ট্রাইজেমিনাল)",
+    "hi": "पाँचवीं कपाल तंत्रिका (ट्राइजेमिनल)"
+   },
+   "properties": {
+    "system": "cns",
+    "steps": [
+     "Light touch and pinprick in V1, V2, V3",
+     "Corneal reflex",
+     "Masseter and temporalis bulk and power; jaw opening against resistance",
+     "Jaw jerk"
+    ],
+    "normal": "Facial sensation intact in all three divisions; corneal reflex present; muscles of mastication normal.",
+    "findings": [
+     "Sensory loss in V1 / V2 / V3",
+     "Absent corneal reflex",
+     "Jaw deviates on opening",
+     "Brisk jaw jerk"
+    ]
+   }
+  },
+  {
+   "code": "CN_VI",
+   "display": "Cranial nerve VI (abducens)",
+   "labels": {
+    "bn": "ষষ্ঠ করোটি স্নায়ু (অ্যাবডুসেন্স)",
+    "hi": "छठी कपाल तंत्रिका (एब्ड्यूसेंस)"
+   },
+   "properties": {
+    "system": "cns",
+    "steps": [
+     "Look for convergent squint in primary gaze",
+     "Test abduction of each eye",
+     "Ask about horizontal diplopia worse on looking to the affected side"
+    ],
+    "normal": "Abduction full in both eyes; no diplopia.",
+    "findings": [
+     "Failure of abduction",
+     "Convergent squint",
+     "Horizontal diplopia"
+    ]
+   }
+  },
+  {
+   "code": "CN_VII",
+   "display": "Cranial nerve VII (facial)",
+   "labels": {
+    "bn": "সপ্তম করোটি স্নায়ু (ফেসিয়াল)",
+    "hi": "सातवीं कपाल तंत्रिका (फ़ेशियल)"
+   },
+   "properties": {
+    "system": "cns",
+    "steps": [
+     "Inspect facial symmetry and blinking",
+     "Raise eyebrows, close eyes tightly, puff cheeks, show teeth",
+     "Distinguish upper vs lower motor neuron pattern (forehead sparing)",
+     "Taste anterior two-thirds, hyperacusis, ear vesicles if indicated"
+    ],
+    "normal": "Face symmetrical; facial movements normal.",
+    "findings": [
+     "Lower motor neuron facial palsy",
+     "Upper motor neuron facial palsy (forehead spared)",
+     "Bell phenomenon",
+     "Vesicles in ear canal",
+     "Bilateral facial weakness"
+    ]
+   }
+  },
+  {
+   "code": "CN_VIII",
+   "display": "Cranial nerve VIII (vestibulocochlear)",
+   "labels": {
+    "bn": "অষ্টম করোটি স্নায়ু (শ্রবণ ও ভারসাম্য)",
+    "hi": "आठवीं कपाल तंत्रिका (सुनना और संतुलन)"
+   },
+   "properties": {
+    "system": "cns",
+    "steps": [
+     "Whispered voice test each ear",
+     "Rinne and Weber with 512 Hz fork",
+     "Nystagmus; head impulse test; Dix-Hallpike if positional vertigo"
+    ],
+    "normal": "Hearing normal; Rinne positive bilaterally; Weber central; no nystagmus.",
+    "findings": [
+     "Conductive hearing loss",
+     "Sensorineural hearing loss",
+     "Weber lateralised",
+     "Positive Dix-Hallpike",
+     "Abnormal head impulse test"
+    ]
+   }
+  },
+  {
+   "code": "CN_IX_X",
+   "display": "Cranial nerves IX and X (glossopharyngeal, vagus)",
+   "labels": {
+    "bn": "নবম ও দশম করোটি স্নায়ু",
+    "hi": "नौवीं और दसवीं कपाल तंत्रिका"
+   },
+   "properties": {
+    "system": "cns",
+    "steps": [
+     "Voice quality, cough, swallow (water test if safe)",
+     "Palatal movement on saying 'aah'; uvula position",
+     "Gag reflex only if needed"
+    ],
+    "normal": "Palate moves symmetrically; uvula central; voice and swallow normal.",
+    "findings": [
+     "Uvula deviated",
+     "Nasal voice",
+     "Bovine cough",
+     "Absent gag",
+     "Dysphagia / cough on swallow"
+    ]
+   }
+  },
+  {
+   "code": "CN_IX",
+   "display": "Cranial nerve IX (glossopharyngeal)",
+   "labels": {
+    "bn": "নবম করোটি স্নায়ু (গ্লসোফ্যারিঞ্জিয়াল)",
+    "hi": "नौवीं कपाल तंत्रिका (ग्लोसोफ़ैरिंजियल)"
+   },
+   "properties": {
+    "system": "cns",
+    "steps": [
+     "Sensation of the posterior pharynx (sensory limb of gag)",
+     "Taste posterior third of tongue if relevant"
+    ],
+    "normal": "Pharyngeal sensation intact.",
+    "findings": [
+     "Reduced pharyngeal sensation",
+     "Absent gag (afferent)"
+    ]
+   }
+  },
+  {
+   "code": "CN_X",
+   "display": "Cranial nerve X (vagus)",
+   "labels": {
+    "bn": "দশম করোটি স্নায়ু (ভেগাস)",
+    "hi": "दसवीं कपाल तंत्रिका (वेगस)"
+   },
+   "properties": {
+    "system": "cns",
+    "steps": [
+     "Palatal elevation, uvula position",
+     "Voice, cough, swallow",
+     "Motor limb of gag"
+    ],
+    "normal": "Palate elevates symmetrically; voice and cough normal.",
+    "findings": [
+     "Uvula deviates to one side",
+     "Hoarse voice",
+     "Nasal regurgitation"
+    ]
+   }
+  },
+  {
+   "code": "CN_XI",
+   "display": "Cranial nerve XI (accessory)",
+   "labels": {
+    "bn": "একাদশ করোটি স্নায়ু (অ্যাক্সেসরি)",
+    "hi": "ग्यारहवीं कपाल तंत्रिका (एक्सेसरी)"
+   },
+   "properties": {
+    "system": "cns",
+    "steps": [
+     "Inspect sternocleidomastoid and trapezius bulk",
+     "Shrug shoulders against resistance",
+     "Turn head against resistance"
+    ],
+    "normal": "Shoulder shrug and head turning normal and equal.",
+    "findings": [
+     "Weak shoulder shrug",
+     "Weak head turning",
+     "Trapezius wasting"
+    ]
+   }
+  },
+  {
+   "code": "CN_XII",
+   "display": "Cranial nerve XII (hypoglossal)",
+   "labels": {
+    "bn": "দ্বাদশ করোটি স্নায়ু (হাইপোগ্লসাল)",
+    "hi": "बारहवीं कपाल तंत्रिका (हाइपोग्लोसल)"
+   },
+   "properties": {
+    "system": "cns",
+    "steps": [
+     "Inspect tongue at rest for wasting and fasciculation",
+     "Protrude tongue; look for deviation",
+     "Push tongue into each cheek against resistance"
+    ],
+    "normal": "Tongue normal in bulk; protrudes in the midline; normal power.",
+    "findings": [
+     "Tongue deviates on protrusion",
+     "Tongue wasting",
+     "Tongue fasciculations",
+     "Spastic tongue"
+    ]
+   }
+  },
+  {
+   "code": "CNS_MOTOR",
+   "display": "Motor system",
+   "labels": {
+    "bn": "মোটর সিস্টেম (পেশি ও শক্তি)",
+    "hi": "मोटर सिस्टम (मांसपेशी और ताकत)"
+   },
+   "properties": {
+    "system": "cns",
+    "steps": [
+     "Inspect bulk, wasting, fasciculation, involuntary movements",
+     "Pronator drift",
+     "Tone at each limb (including clonus)",
+     "Power by MRC grade (0-5) for each muscle group",
+     "Coordination screen"
+    ],
+    "normal": "Normal bulk and tone; power 5/5 in all four limbs; no pronator drift.",
+    "findings": [
+     "Hemiparesis",
+     "Paraparesis",
+     "Quadriparesis",
+     "Monoparesis",
+     "Spasticity",
+     "Rigidity (lead-pipe / cogwheel)",
+     "Hypotonia",
+     "Wasting",
+     "Fasciculations",
+     "Proximal weakness",
+     "Pronator drift",
+     "Tremor"
+    ]
+   }
+  },
+  {
+   "code": "CNS_SENSORY",
+   "display": "Sensory system",
+   "labels": {
+    "bn": "সংবেদন পরীক্ষা",
+    "hi": "संवेदना जाँच"
+   },
+   "properties": {
+    "system": "cns",
+    "steps": [
+     "Light touch and pinprick by dermatome, distal to proximal",
+     "Vibration (128 Hz) and joint position sense",
+     "Temperature if indicated",
+     "Romberg test",
+     "10 g monofilament on the feet in diabetes"
+    ],
+    "normal": "All sensory modalities intact; Romberg negative.",
+    "findings": [
+     "Glove-and-stocking sensory loss",
+     "Sensory level",
+     "Dermatomal loss",
+     "Loss of vibration and position sense",
+     "Hemisensory loss",
+     "Romberg positive",
+     "Loss of protective sensation (monofilament)"
+    ]
+   }
+  },
+  {
+   "code": "CNS_REFLEXES",
+   "display": "Reflexes",
+   "labels": {
+    "bn": "রিফ্লেক্স",
+    "hi": "रिफ़्लेक्स"
+   },
+   "properties": {
+    "system": "cns",
+    "steps": [
+     "Biceps, triceps, supinator, knee and ankle jerks, compare sides; reinforce if absent",
+     "Plantar response",
+     "Abdominal reflexes; Hoffmann sign; ankle clonus"
+    ],
+    "normal": "Deep tendon reflexes normal and symmetrical; plantars flexor.",
+    "findings": [
+     "Brisk reflexes",
+     "Absent ankle jerks",
+     "Areflexia",
+     "Extensor plantar (Babinski)",
+     "Ankle clonus",
+     "Hoffmann sign positive",
+     "Inverted supinator"
+    ]
+   }
+  },
+  {
+   "code": "CNS_CEREBELLAR",
+   "display": "Cerebellar signs",
+   "labels": {
+    "bn": "সেরিবেলামের পরীক্ষা",
+    "hi": "सेरिबेलम की जाँच"
+   },
+   "properties": {
+    "system": "cns",
+    "steps": [
+     "Finger-nose test",
+     "Dysdiadochokinesia",
+     "Heel-shin test",
+     "Nystagmus, scanning speech",
+     "Tandem gait"
+    ],
+    "normal": "No cerebellar signs.",
+    "findings": [
+     "Intention tremor",
+     "Past pointing",
+     "Dysdiadochokinesia",
+     "Heel-shin ataxia",
+     "Truncal ataxia",
+     "Scanning speech",
+     "Unable to tandem walk"
+    ]
+   }
+  },
+  {
+   "code": "CNS_GAIT",
+   "display": "Gait",
+   "labels": {
+    "bn": "হাঁটার ধরন",
+    "hi": "चलने का ढंग"
+   },
+   "properties": {
+    "system": "cns",
+    "steps": [
+     "Walk normally, turn, walk back",
+     "Heel walking, toe walking, tandem gait",
+     "Romberg"
+    ],
+    "normal": "Normal gait; heel, toe and tandem walking normal.",
+    "findings": [
+     "Hemiplegic gait",
+     "Parkinsonian (shuffling) gait",
+     "Ataxic gait",
+     "High-stepping gait (foot drop)",
+     "Waddling gait",
+     "Antalgic gait",
+     "Spastic (scissoring) gait"
+    ]
+   }
+  },
+  {
+   "code": "CNS_MENINGEAL",
+   "display": "Meningeal signs",
+   "labels": {
+    "bn": "মেনিনজিয়াল চিহ্ন",
+    "hi": "मेनिन्जियल लक्षण"
+   },
+   "properties": {
+    "system": "cns",
+    "steps": [
+     "Neck stiffness on passive flexion",
+     "Kernig sign",
+     "Brudzinski sign"
+    ],
+    "normal": "No neck stiffness; Kernig and Brudzinski signs negative.",
+    "findings": [
+     "Neck stiffness",
+     "Kernig sign positive",
+     "Brudzinski sign positive"
+    ]
+   }
+  },
+  {
+   "code": "MSK_GALS",
+   "display": "GALS screen (gait, arms, legs, spine)",
+   "labels": {
+    "bn": "গ্যালস স্ক্রিন (হাঁটা, হাত, পা, মেরুদণ্ড)",
+    "hi": "गैल्स स्क्रीन (चाल, हाथ, पैर, रीढ़)"
+   },
+   "properties": {
+    "system": "msk",
+    "steps": [
+     "Ask the three screening questions (pain/stiffness, dressing, stairs)",
+     "Gait",
+     "Arms: hands behind head, squeeze, pincer, MCP squeeze",
+     "Legs: knee flexion, crepitus, patellar tap, MTP squeeze",
+     "Spine: inspect, lateral flexion of neck, Schober"
+    ],
+    "normal": "GALS screen normal.",
+    "findings": [
+     "Painful MCP squeeze",
+     "Painful MTP squeeze",
+     "Knee effusion",
+     "Restricted spinal flexion",
+     "Joint swelling"
+    ]
+   }
+  },
+  {
+   "code": "MSK_CSPINE",
+   "display": "Cervical spine examination",
+   "labels": {
+    "bn": "ঘাড়ের মেরুদণ্ড পরীক্ষা",
+    "hi": "गर्दन की रीढ़ की जाँच"
+   },
+   "properties": {
+    "system": "msk",
+    "steps": [
+     "Inspect posture",
+     "Palpate spinous processes and paraspinal muscles",
+     "Active flexion, extension, lateral flexion, rotation",
+     "Spurling test; upper limb neurology"
+    ],
+    "normal": "Cervical spine non-tender with full painless range of movement.",
+    "findings": [
+     "Restricted neck movements",
+     "Paraspinal spasm",
+     "Spurling test positive",
+     "Midline tenderness"
+    ]
+   }
+  },
+  {
+   "code": "MSK_LSPINE",
+   "display": "Lumbar spine examination",
+   "labels": {
+    "bn": "কোমরের মেরুদণ্ড পরীক্ষা",
+    "hi": "कमर की रीढ़ की जाँच"
+   },
+   "properties": {
+    "system": "msk",
+    "steps": [
+     "Inspect posture, lordosis, scoliosis",
+     "Palpate for tenderness and step",
+     "Flexion (modified Schober), extension, lateral flexion",
+     "SLR and femoral stretch; lower limb neurology"
+    ],
+    "normal": "Lumbar spine non-tender; full range of movement; SLR negative bilaterally.",
+    "findings": [
+     "Loss of lumbar lordosis",
+     "Paraspinal spasm",
+     "Restricted forward flexion",
+     "Step deformity",
+     "Sciatic list",
+     "SLR positive"
+    ]
+   }
+  },
+  {
+   "code": "MSK_SHOULDER",
+   "display": "Shoulder examination",
+   "labels": {
+    "bn": "কাঁধ পরীক্ষা",
+    "hi": "कंधे की जाँच"
+   },
+   "properties": {
+    "system": "msk",
+    "steps": [
+     "Inspect front, side, back for wasting and asymmetry",
+     "Palpate SC joint, clavicle, AC joint, greater tuberosity",
+     "Active and passive range: flexion, abduction, external and internal rotation (painful arc)",
+     "Rotator cuff power; impingement tests (Neer, Hawkins); instability tests if indicated"
+    ],
+    "normal": "Shoulder normal in appearance; non-tender; full painless active and passive range of movement.",
+    "findings": [
+     "Painful arc 60-120°",
+     "Restricted external rotation (frozen shoulder)",
+     "Supraspinatus weakness",
+     "AC joint tenderness",
+     "Wasting of supraspinatus / infraspinatus",
+     "Positive apprehension test"
+    ]
+   }
+  },
+  {
+   "code": "MSK_ELBOW",
+   "display": "Elbow examination",
+   "labels": {
+    "bn": "কনুই পরীক্ষা",
+    "hi": "कोहनी की जाँच"
+   },
+   "properties": {
+    "system": "msk",
+    "steps": [
+     "Inspect carrying angle, swelling, nodules",
+     "Palpate epicondyles, olecranon, radial head",
+     "Flexion, extension, pronation, supination",
+     "Resisted wrist extension (Cozen) and flexion"
+    ],
+    "normal": "Elbow non-tender with full range of movement.",
+    "findings": [
+     "Lateral epicondyle tenderness (tennis elbow)",
+     "Medial epicondyle tenderness",
+     "Olecranon bursitis",
+     "Fixed flexion deformity",
+     "Cubitus valgus / varus"
+    ]
+   }
+  },
+  {
+   "code": "MSK_WRIST_HAND",
+   "display": "Wrist and hand examination",
+   "labels": {
+    "bn": "কব্জি ও হাত পরীক্ষা",
+    "hi": "कलाई और हाथ की जाँच"
+   },
+   "properties": {
+    "system": "msk",
+    "steps": [
+     "Inspect dorsum and palm: swelling, deformity, wasting, nails, skin",
+     "Palpate joints, anatomical snuffbox, tendons",
+     "Movements of wrist and fingers; grip and pinch",
+     "Phalen, Tinel, Finkelstein; median, ulnar and radial nerve function"
+    ],
+    "normal": "Wrist and hand normal; full range of movement; normal grip; no neurological deficit.",
+    "findings": [
+     "Synovitis of MCP / PIP joints",
+     "Ulnar deviation",
+     "Swan-neck deformity",
+     "Heberden / Bouchard nodes",
+     "Thenar wasting",
+     "Snuffbox tenderness",
+     "Trigger finger",
+     "Dupuytren contracture",
+     "Finkelstein test positive"
+    ]
+   }
+  },
+  {
+   "code": "MSK_HIP",
+   "display": "Hip examination",
+   "labels": {
+    "bn": "হিপ পরীক্ষা",
+    "hi": "कूल्हे की जाँच"
+   },
+   "properties": {
+    "system": "msk",
+    "steps": [
+     "Gait; Trendelenburg test",
+     "Measure true and apparent limb length",
+     "Thomas test for fixed flexion",
+     "Flexion, abduction, adduction, internal and external rotation",
+     "FABER and FADIR tests"
+    ],
+    "normal": "Hip non-tender; full range of movement; no limb length discrepancy; Trendelenburg negative.",
+    "findings": [
+     "Restricted internal rotation",
+     "Fixed flexion deformity (Thomas positive)",
+     "Trendelenburg positive",
+     "True shortening",
+     "Antalgic gait",
+     "Greater trochanter tenderness"
+    ]
+   }
+  },
+  {
+   "code": "MSK_KNEE",
+   "display": "Knee examination",
+   "labels": {
+    "bn": "হাঁটু পরীক্ষা",
+    "hi": "घुटने की जाँच"
+   },
+   "properties": {
+    "system": "msk",
+    "steps": [
+     "Inspect standing (varus/valgus) and lying: swelling, wasting, scars",
+     "Feel temperature, joint line tenderness; patellar tap / sweep test for effusion",
+     "Active and passive flexion and extension; crepitus",
+     "Ligaments: Lachman, anterior and posterior drawer, valgus/varus stress; menisci: McMurray"
+    ],
+    "normal": "Knee normal; no effusion; non-tender; full range of movement; ligaments stable.",
+    "findings": [
+     "Effusion",
+     "Medial joint line tenderness",
+     "Crepitus",
+     "Varus deformity",
+     "Quadriceps wasting",
+     "Fixed flexion deformity",
+     "Lachman positive",
+     "McMurray positive",
+     "Valgus laxity"
+    ]
+   }
+  },
+  {
+   "code": "MSK_ANKLE_FOOT",
+   "display": "Ankle and foot examination",
+   "labels": {
+    "bn": "গোড়ালি ও পায়ের পাতা পরীক্ষা",
+    "hi": "टखने और पैर की जाँच"
+   },
+   "properties": {
+    "system": "msk",
+    "steps": [
+     "Inspect standing and walking: arches, hallux valgus, calluses, swelling",
+     "Palpate malleoli, Achilles tendon, plantar fascia insertion, metatarsal heads",
+     "Dorsiflexion, plantarflexion, inversion, eversion",
+     "Anterior drawer and talar tilt; Thompson squeeze test"
+    ],
+    "normal": "Ankle and foot normal; non-tender; full range of movement; stable.",
+    "findings": [
+     "Flat foot",
+     "Hallux valgus",
+     "Plantar heel tenderness",
+     "Achilles tendon tenderness",
+     "Anterior drawer positive",
+     "Thompson test positive",
+     "Lateral malleolus tenderness (Ottawa)"
+    ]
+   }
+  },
+  {
+   "code": "MSK_TEST_SLR",
+   "display": "Straight leg raise test (SLR, Lasègue)",
+   "labels": {
+    "bn": "সোজা পা তোলার পরীক্ষা (SLR)",
+    "hi": "सीधा पैर उठाने की जाँच (SLR)"
+   },
+   "properties": {
+    "system": "msk",
+    "steps": [
+     "Patient supine; raise the straight leg passively",
+     "Note angle at which radiating leg pain below the knee appears",
+     "Confirm with ankle dorsiflexion (Bragard); do crossed SLR"
+    ],
+    "normal": "SLR negative bilaterally (beyond 70° without radicular pain).",
+    "findings": [
+     "SLR positive at < 40°",
+     "SLR positive at 40-70°",
+     "Crossed SLR positive",
+     "Bragard sign positive"
+    ]
+   }
+  },
+  {
+   "code": "MSK_TEST_LACHMAN",
+   "display": "Lachman test",
+   "labels": {
+    "bn": "ল্যাকম্যান পরীক্ষা",
+    "hi": "लैकमैन टेस्ट"
+   },
+   "properties": {
+    "system": "msk",
+    "steps": [
+     "Knee flexed to 20-30°",
+     "Stabilise femur, pull tibia forward",
+     "Compare displacement and end-point with the other knee"
+    ],
+    "normal": "Lachman negative; firm end-point.",
+    "findings": [
+     "Lachman positive, soft end-point",
+     "Increased anterior translation"
+    ]
+   }
+  },
+  {
+   "code": "MSK_TEST_MCMURRAY",
+   "display": "McMurray test",
+   "labels": {
+    "bn": "ম্যাকমারে পরীক্ষা",
+    "hi": "मैकमरे टेस्ट"
+   },
+   "properties": {
+    "system": "msk",
+    "steps": [
+     "Fully flex the knee",
+     "Rotate tibia externally (medial meniscus) or internally (lateral meniscus) while extending",
+     "Note painful click"
+    ],
+    "normal": "McMurray negative.",
+    "findings": [
+     "McMurray positive, medial",
+     "McMurray positive, lateral"
+    ]
+   }
+  },
+  {
+   "code": "MSK_TEST_NEER",
+   "display": "Neer impingement sign",
+   "labels": {
+    "bn": "নিয়ার পরীক্ষা",
+    "hi": "नीयर टेस्ट"
+   },
+   "properties": {
+    "system": "msk",
+    "steps": [
+     "Stabilise the scapula",
+     "Passively forward-flex the internally rotated arm fully",
+     "Note pain"
+    ],
+    "normal": "Neer sign negative.",
+    "findings": [
+     "Neer sign positive"
+    ]
+   }
+  },
+  {
+   "code": "MSK_TEST_HAWKINS",
+   "display": "Hawkins-Kennedy test",
+   "labels": {
+    "bn": "হকিন্স-কেনেডি পরীক্ষা",
+    "hi": "हॉकिन्स-केनेडी टेस्ट"
+   },
+   "properties": {
+    "system": "msk",
+    "steps": [
+     "Flex shoulder and elbow to 90°",
+     "Internally rotate the shoulder",
+     "Note pain"
+    ],
+    "normal": "Hawkins-Kennedy test negative.",
+    "findings": [
+     "Hawkins-Kennedy test positive"
+    ]
+   }
+  },
+  {
+   "code": "MSK_TEST_FABER",
+   "display": "FABER (Patrick) test",
+   "labels": {
+    "bn": "ফেবার (প্যাট্রিক) পরীক্ষা",
+    "hi": "फ़ेबर (पैट्रिक) टेस्ट"
+   },
+   "properties": {
+    "system": "msk",
+    "steps": [
+     "Place the ankle on the opposite knee (flexion, abduction, external rotation)",
+     "Press the knee down gently while stabilising the opposite pelvis",
+     "Note groin vs sacroiliac pain"
+    ],
+    "normal": "FABER test negative.",
+    "findings": [
+     "FABER positive, groin pain (hip)",
+     "FABER positive, posterior pain (sacroiliac)"
+    ]
+   }
+  },
+  {
+   "code": "MSK_TEST_PHALEN",
+   "display": "Phalen test",
+   "labels": {
+    "bn": "ফেলেন পরীক্ষা",
+    "hi": "फ़ेलन टेस्ट"
+   },
+   "properties": {
+    "system": "msk",
+    "steps": [
+     "Hold wrists in full flexion, dorsums together, for 60 seconds",
+     "Ask about tingling in median nerve fingers"
+    ],
+    "normal": "Phalen test negative.",
+    "findings": [
+     "Phalen test positive"
+    ]
+   }
+  },
+  {
+   "code": "MSK_TEST_TINEL",
+   "display": "Tinel sign",
+   "labels": {
+    "bn": "টিনেল চিহ্ন",
+    "hi": "टिनेल साइन"
+   },
+   "properties": {
+    "system": "msk",
+    "steps": [
+     "Tap over the nerve (median at carpal tunnel, ulnar at cubital tunnel)",
+     "Ask about tingling in the nerve distribution"
+    ],
+    "normal": "Tinel sign negative.",
+    "findings": [
+     "Tinel positive at carpal tunnel",
+     "Tinel positive at cubital tunnel"
+    ]
+   }
+  },
+  {
+   "code": "MSK_TEST_EMPTY_CAN",
+   "display": "Empty can (Jobe) test",
+   "labels": {
+    "bn": "এম্পটি ক্যান (জোব) পরীক্ষা",
+    "hi": "एम्प्टी कैन (जॉब) टेस्ट"
+   },
+   "properties": {
+    "system": "msk",
+    "steps": [
+     "Arms abducted 90° in the scapular plane, thumbs down",
+     "Resist downward pressure",
+     "Note pain or weakness"
+    ],
+    "normal": "Empty can test negative.",
+    "findings": [
+     "Weakness on empty can test",
+     "Pain on empty can test"
+    ]
+   }
+  },
+  {
+   "code": "MSK_TEST_ANTERIOR_DRAWER_KNEE",
+   "display": "Anterior drawer test, knee",
+   "labels": {
+    "bn": "হাঁটুর অ্যান্টেরিয়র ড্রয়ার পরীক্ষা",
+    "hi": "घुटने का एंटीरियर ड्रॉअर टेस्ट"
+   },
+   "properties": {
+    "system": "msk",
+    "steps": [
+     "Knee flexed to 90°, foot stabilised",
+     "Pull the proximal tibia forward",
+     "Compare with the other side"
+    ],
+    "normal": "Anterior drawer negative.",
+    "findings": [
+     "Anterior drawer positive"
+    ]
+   }
+  },
+  {
+   "code": "ENT_EAR",
+   "display": "Ear examination (otoscopy, tuning fork)",
+   "labels": {
+    "bn": "কান পরীক্ষা (অটোস্কোপি, টিউনিং ফর্ক)",
+    "hi": "कान की जाँच (ओटोस्कोपी, ट्यूनिंग फ़ोर्क)"
+   },
+   "properties": {
+    "system": "ent",
+    "steps": [
+     "Inspect pinna, pre- and post-auricular areas",
+     "Otoscopy: canal, tympanic membrane (colour, light reflex, perforation)",
+     "Rinne and Weber with 512 Hz fork"
+    ],
+    "normal": "External ears normal; canals clear; tympanic membranes intact with normal light reflex; Rinne positive bilaterally, Weber central.",
+    "findings": [
+     "Wax",
+     "Otitis externa",
+     "Bulging red tympanic membrane",
+     "Retracted tympanic membrane",
+     "Central perforation",
+     "Attic perforation / retraction",
+     "Discharge in canal",
+     "Rinne negative",
+     "Weber lateralised"
+    ]
+   }
+  },
+  {
+   "code": "ENT_NOSE",
+   "display": "Nose examination (anterior rhinoscopy)",
+   "labels": {
+    "bn": "নাক পরীক্ষা",
+    "hi": "नाक की जाँच"
+   },
+   "properties": {
+    "system": "ent",
+    "steps": [
+     "Inspect external nose",
+     "Anterior rhinoscopy: septum, turbinates, mucosa, discharge, polyps",
+     "Check airflow each side (cold spatula)",
+     "Sinus tenderness"
+    ],
+    "normal": "External nose normal; septum central; mucosa healthy; both nostrils patent.",
+    "findings": [
+     "Deviated nasal septum",
+     "Hypertrophied inferior turbinates",
+     "Nasal polyps",
+     "Pale boggy mucosa",
+     "Mucopurulent discharge",
+     "Crusting",
+     "Epistaxis site (Little's area)",
+     "Maxillary sinus tenderness"
+    ]
+   }
+  },
+  {
+   "code": "ENT_THROAT",
+   "display": "Oral cavity and throat",
+   "labels": {
+    "bn": "মুখগহ্বর ও গলা পরীক্ষা",
+    "hi": "मुँह और गले की जाँच"
+   },
+   "properties": {
+    "system": "ent",
+    "steps": [
+     "Inspect lips, teeth, gums, tongue, floor of mouth, buccal mucosa with light and spatula",
+     "Inspect tonsils, pillars, posterior pharyngeal wall",
+     "Palpate any lesion with a gloved finger"
+    ],
+    "normal": "Oral cavity and oropharynx normal; tonsils not enlarged.",
+    "findings": [
+     "Enlarged tonsils (grade)",
+     "Exudate on tonsils",
+     "Congested pharynx",
+     "Oral ulcer",
+     "Leukoplakia",
+     "Submucous fibrosis (restricted mouth opening)",
+     "Dental caries",
+     "Bleeding gums",
+     "Peritonsillar bulge"
+    ]
+   }
+  },
+  {
+   "code": "THYROID_EXAM",
+   "display": "Thyroid and neck examination",
+   "labels": {
+    "bn": "থাইরয়েড ও ঘাড় পরীক্ষা",
+    "hi": "थायरॉइड और गर्दन की जाँच"
+   },
+   "properties": {
+    "system": "ent",
+    "steps": [
+     "Inspect; ask to swallow water and protrude the tongue",
+     "Palpate from behind: size, surface, consistency, nodules, movement with swallowing",
+     "Check tracheal position, lymph nodes, bruit",
+     "Look for thyroid status signs: tremor, pulse, eye signs, reflexes"
+    ],
+    "normal": "Thyroid not enlarged; no nodules; clinically euthyroid.",
+    "findings": [
+     "Diffuse goitre",
+     "Solitary nodule",
+     "Multinodular goitre",
+     "Retrosternal extension",
+     "Thyroid bruit",
+     "Exophthalmos",
+     "Lid lag",
+     "Fine tremor",
+     "Delayed ankle reflex relaxation"
+    ]
+   }
+  },
+  {
+   "code": "EYE_VA",
+   "display": "Visual acuity",
+   "labels": {
+    "bn": "দৃষ্টিশক্তি পরীক্ষা",
+    "hi": "दृष्टि की जाँच"
+   },
+   "properties": {
+    "system": "eye",
+    "steps": [
+     "Snellen chart at 6 m (or near vision chart), each eye separately, with glasses",
+     "Pinhole if below 6/6",
+     "Children / non-literate: E chart, Lea symbols"
+    ],
+    "normal": "Visual acuity 6/6 in each eye.",
+    "findings": [
+     "Reduced acuity improving with pinhole (refractive)",
+     "Reduced acuity not improving with pinhole",
+     "Counting fingers only",
+     "Hand movements only",
+     "Perception of light only",
+     "No perception of light"
+    ]
+   }
+  },
+  {
+   "code": "EYE_ANTERIOR",
+   "display": "Anterior segment (torch / slit lamp)",
+   "labels": {
+    "bn": "চোখের সামনের অংশ পরীক্ষা",
+    "hi": "आँख के आगे के हिस्से की जाँच"
+   },
+   "properties": {
+    "system": "eye",
+    "steps": [
+     "Inspect lids, lashes, conjunctiva, cornea, anterior chamber, iris, lens",
+     "Fluorescein for corneal defects",
+     "Intraocular pressure if available"
+    ],
+    "normal": "Lids, conjunctiva and cornea normal; anterior chamber quiet; lens clear.",
+    "findings": [
+     "Conjunctival congestion",
+     "Circumcorneal congestion",
+     "Corneal ulcer",
+     "Cataract",
+     "Hypopyon",
+     "Subconjunctival haemorrhage",
+     "Pterygium",
+     "Raised intraocular pressure"
+    ]
+   }
+  },
+  {
+   "code": "EYE_FUNDUS",
+   "display": "Fundoscopy",
+   "labels": {
+    "bn": "ফান্ডোস্কোপি (চোখের ভেতর দেখা)",
+    "hi": "फ़ंडोस्कोपी (आँख के अंदर देखना)"
+   },
+   "properties": {
+    "system": "eye",
+    "steps": [
+     "Dim room; dilate if needed and safe",
+     "Red reflex",
+     "Optic disc: colour, margin, cup-disc ratio",
+     "Vessels, each quadrant, macula"
+    ],
+    "normal": "Red reflex present; optic disc normal with clear margins; cup-disc ratio normal; vessels and macula normal.",
+    "findings": [
+     "Absent red reflex",
+     "Papilloedema",
+     "Optic atrophy",
+     "Increased cup-disc ratio",
+     "Dot-blot haemorrhages",
+     "Hard exudates",
+     "Cotton-wool spots",
+     "Neovascularisation",
+     "AV nipping",
+     "Flame haemorrhages"
+    ]
+   }
+  },
+  {
+   "code": "SKIN_EXAM",
+   "display": "Skin examination",
+   "labels": {
+    "bn": "ত্বক পরীক্ষা",
+    "hi": "त्वचा की जाँच"
+   },
+   "properties": {
+    "system": "skin",
+    "steps": [
+     "Inspect the whole skin, hair, nails and mucosa in good light",
+     "Describe lesions: type, size, shape, colour, distribution, arrangement, surface",
+     "Palpate; check sensation over hypopigmented patches; diascopy / Wood's lamp if relevant"
+    ],
+    "normal": "Skin, hair and nails normal; no rash or lesion.",
+    "findings": [
+     "Macular rash",
+     "Maculopapular rash",
+     "Vesicles",
+     "Plaques with silvery scale",
+     "Annular lesion with active edge",
+     "Hypopigmented anaesthetic patch",
+     "Petechiae / purpura",
+     "Urticarial wheals",
+     "Pressure injury",
+     "Scabies burrows"
+    ]
+   }
+  },
+  {
+   "code": "SKIN_DIABETIC_FOOT",
+   "display": "Diabetic foot examination",
+   "labels": {
+    "bn": "ডায়াবেটিসের পায়ের পরীক্ষা",
+    "hi": "डायबिटीज़ में पैर की जाँच"
+   },
+   "properties": {
+    "system": "skin",
+    "steps": [
+     "Inspect skin, nails, between toes, deformity, footwear",
+     "10 g monofilament at standard sites; vibration",
+     "Foot pulses; capillary refill",
+     "Classify risk (IWGDF)"
+    ],
+    "normal": "Feet intact; protective sensation present; foot pulses palpable; low risk.",
+    "findings": [
+     "Loss of protective sensation",
+     "Absent foot pulses",
+     "Callus",
+     "Ulcer",
+     "Claw toes",
+     "Charcot foot",
+     "Fungal infection between toes",
+     "Gangrene"
+    ]
+   }
+  },
+  {
+   "code": "BREAST_EXAM",
+   "display": "Breast examination",
+   "labels": {
+    "bn": "স্তন পরীক্ষা",
+    "hi": "स्तन की जाँच"
+   },
+   "properties": {
+    "system": "breast",
+    "steps": [
+     "Consent and female chaperone",
+     "Inspect sitting with arms by side, raised, and hands on hips",
+     "Palpate each quadrant, the axillary tail and nipple with the flat of the fingers, normal side first",
+     "Examine axillary and supraclavicular nodes"
+    ],
+    "normal": "Both breasts normal; no lump, skin change or nipple discharge; axillae clear.",
+    "findings": [
+     "Breast lump (site, size, consistency, mobility)",
+     "Skin tethering / peau d'orange",
+     "Nipple retraction",
+     "Nipple discharge",
+     "Axillary node",
+     "Breast tenderness",
+     "Fixed hard lump"
+    ]
+   }
+  },
+  {
+   "code": "OBS_FUNDAL_HEIGHT",
+   "display": "Fundal height (symphysis-fundal height)",
+   "labels": {
+    "bn": "জরায়ুর উচ্চতা মাপা",
+    "hi": "गर्भाशय की ऊँचाई नापना"
+   },
+   "properties": {
+    "system": "obstetric",
+    "steps": [
+     "Empty bladder; supine with legs extended",
+     "Locate the fundus with the ulnar border of the hand",
+     "Measure from the top of the symphysis pubis to the fundus in cm with the tape facing down",
+     "Plot on a chart; compare with gestational age"
+    ],
+    "normal": "Symphysis-fundal height corresponds to gestational age.",
+    "findings": [
+     "Fundal height larger than dates",
+     "Fundal height smaller than dates",
+     "Fundus not palpable abdominally"
+    ]
+   }
+  },
+  {
+   "code": "OBS_LEOPOLD",
+   "display": "Obstetric palpation (Leopold manoeuvres)",
+   "labels": {
+    "bn": "প্রসূতি পেট পরীক্ষা (লিওপোল্ড)",
+    "hi": "प्रसूति पेट जाँच (लियोपोल्ड)"
+   },
+   "properties": {
+    "system": "obstetric",
+    "steps": [
+     "Fundal grip: which pole occupies the fundus",
+     "Lateral grip: position of the back",
+     "Pawlik grip: presenting part",
+     "Pelvic grip: engagement (fifths palpable)",
+     "Estimate liquor and fetal size"
+    ],
+    "normal": "Single fetus, longitudinal lie, cephalic presentation; liquor clinically adequate.",
+    "findings": [
+     "Breech presentation",
+     "Transverse lie",
+     "Oblique lie",
+     "Head not engaged",
+     "Multiple pregnancy suspected",
+     "Polyhydramnios",
+     "Oligohydramnios",
+     "Tender uterus"
+    ]
+   }
+  },
+  {
+   "code": "OBS_FHS",
+   "display": "Fetal heart auscultation",
+   "labels": {
+    "bn": "গর্ভস্থ শিশুর হৃৎস্পন্দন শোনা",
+    "hi": "गर्भस्थ शिशु की धड़कन सुनना"
+   },
+   "properties": {
+    "system": "obstetric",
+    "steps": [
+     "Locate over the fetal back (Pinard or Doppler)",
+     "Count for a full minute; check maternal pulse at the same time",
+     "In labour: as per protocol after contractions"
+    ],
+    "normal": "Fetal heart heard, regular, rate 110-160 per minute.",
+    "findings": [
+     "Fetal bradycardia (< 110)",
+     "Fetal tachycardia (> 160)",
+     "Fetal heart not heard",
+     "Decelerations after contractions"
+    ]
+   }
+  },
+  {
+   "code": "OBS_PV_LABOUR",
+   "display": "Vaginal examination in labour (Bishop score)",
+   "labels": {
+    "bn": "প্রসবকালে যোনিপথ পরীক্ষা (বিশপ স্কোর)",
+    "hi": "प्रसव में योनि जाँच (बिशप स्कोर)"
+   },
+   "properties": {
+    "system": "obstetric",
+    "steps": [
+     "Consent; aseptic technique; exclude placenta praevia first",
+     "Cervical dilatation, effacement, consistency, position",
+     "Station of the presenting part; membranes; liquor colour",
+     "Record on the WHO Labour Care Guide"
+    ],
+    "normal": "Cervix [cm] dilated; membranes intact; vertex at station [ ]; liquor clear.",
+    "findings": [
+     "Unfavourable cervix (Bishop < 6)",
+     "Meconium-stained liquor",
+     "Cord presentation",
+     "Caput / moulding",
+     "Arrest of dilatation"
+    ]
+   }
+  },
+  {
+   "code": "GYN_SPECULUM",
+   "display": "Per speculum examination",
+   "labels": {
+    "bn": "স্পেকুলাম পরীক্ষা",
+    "hi": "स्पेकुलम जाँच"
+   },
+   "properties": {
+    "system": "gynaecological",
+    "steps": [
+     "Consent and female chaperone",
+     "Inspect vulva",
+     "Cusco speculum: inspect cervix and vaginal walls",
+     "Take Pap / LBC / VIA or swabs as needed"
+    ],
+    "normal": "Vulva normal; cervix healthy; no abnormal discharge.",
+    "findings": [
+     "Cervical erosion / ectropion",
+     "Contact bleeding",
+     "Cervical growth",
+     "Curdy white discharge",
+     "Frothy discharge",
+     "Cervical polyp",
+     "Uterovaginal prolapse"
+    ]
+   }
+  },
+  {
+   "code": "GYN_BIMANUAL",
+   "display": "Bimanual pelvic examination",
+   "labels": {
+    "bn": "দুই হাতে জরায়ু পরীক্ষা",
+    "hi": "दोनों हाथों से श्रोणि जाँच"
+   },
+   "properties": {
+    "system": "gynaecological",
+    "steps": [
+     "Consent and chaperone",
+     "Uterus: size, position, mobility, tenderness",
+     "Adnexa each side: mass, tenderness",
+     "Cervical motion tenderness; fornices"
+    ],
+    "normal": "Uterus normal size, anteverted, mobile, non-tender; adnexa free.",
+    "findings": [
+     "Bulky uterus",
+     "Fibroid uterus",
+     "Adnexal mass",
+     "Adnexal tenderness",
+     "Cervical motion tenderness",
+     "Fixed retroverted uterus",
+     "Nodularity in pouch of Douglas"
+    ]
+   }
+  },
+  {
+   "code": "PAED_GROWTH",
+   "display": "Growth assessment",
+   "labels": {
+    "bn": "শিশুর বৃদ্ধি মাপা",
+    "hi": "बच्चे की बढ़त की जाँच"
+   },
+   "properties": {
+    "system": "paediatric",
+    "steps": [
+     "Weight; length (< 2 y) or height; head circumference (< 2 y)",
+     "Plot on WHO growth standards (0-5 y) / IAP charts (5-18 y)",
+     "Calculate weight-for-height / BMI z-score; MUAC 6-59 months",
+     "Compare with previous measurements and mid-parental height"
+    ],
+    "normal": "Weight, height and head circumference on expected centiles; growing along the curve.",
+    "findings": [
+     "Underweight (weight-for-age < -2 SD)",
+     "Stunting (height-for-age < -2 SD)",
+     "Wasting (weight-for-height < -2 SD)",
+     "Severe acute malnutrition (MUAC < 11.5 cm)",
+     "Microcephaly",
+     "Macrocephaly",
+     "Crossing centiles downward",
+     "Overweight / obesity"
+    ]
+   }
+  },
+  {
+   "code": "PAED_DEVELOPMENT",
+   "display": "Developmental milestones",
+   "labels": {
+    "bn": "বিকাশের ধাপ",
+    "hi": "विकास के पड़ाव"
+   },
+   "properties": {
+    "system": "paediatric",
+    "steps": [
+     "Assess gross motor, fine motor, language, social milestones against age (correct for prematurity)",
+     "Use a screening tool (e.g. Trivandrum Developmental Screening Chart, LEST)",
+     "Check hearing and vision concerns; red flags for regression"
+    ],
+    "normal": "Milestones appropriate for age.",
+    "findings": [
+     "Global developmental delay",
+     "Gross motor delay",
+     "Speech and language delay",
+     "Social / communication concern",
+     "Loss of acquired skills"
+    ]
+   }
+  },
+  {
+   "code": "PAED_NEWBORN",
+   "display": "Newborn examination",
+   "labels": {
+    "bn": "নবজাতকের পরীক্ষা",
+    "hi": "नवजात की जाँच"
+   },
+   "properties": {
+    "system": "paediatric",
+    "steps": [
+     "Weight, length, head circumference, gestation",
+     "Colour, tone, cry, activity, temperature",
+     "Fontanelles, palate, eyes (red reflex), heart, femoral pulses, abdomen, cord, genitalia, anus, spine",
+     "Hips (Barlow, Ortolani); primitive reflexes; jaundice by zone"
+    ],
+    "normal": "Healthy newborn: active, good cry and tone; no visible anomaly; red reflex present; hips stable; femoral pulses felt.",
+    "findings": [
+     "Low birth weight",
+     "Jaundice",
+     "Cleft lip / palate",
+     "Heart murmur",
+     "Absent femoral pulses",
+     "Unstable hip",
+     "Undescended testis",
+     "Umbilical redness",
+     "Poor suck",
+     "Hypothermia"
+    ]
+   }
+  },
+  {
+   "code": "GER_FALLS",
+   "display": "Falls risk and mobility (Timed Up and Go)",
+   "labels": {
+    "bn": "পড়ে যাওয়ার ঝুঁকি (টাইমড আপ অ্যান্ড গো)",
+    "hi": "गिरने का जोखिम (टाइम्ड अप एंड गो)"
+   },
+   "properties": {
+    "system": "geriatric",
+    "steps": [
+     "Ask about falls in the last year",
+     "Timed Up and Go: rise from chair, walk 3 m, turn, return, sit",
+     "Postural BP, vision, feet and footwear, medicines review",
+     "30-second chair stand or 4-stage balance test"
+    ],
+    "normal": "TUG under 12 seconds; steady gait; no postural drop.",
+    "findings": [
+     "TUG ≥ 12 seconds",
+     "Unsteady turning",
+     "Needs arms to rise",
+     "Postural hypotension",
+     "Fear of falling",
+     "Fall in the last year"
+    ]
+   }
+  },
+  {
+   "code": "GER_COGNITION",
+   "display": "Cognitive screen (Mini-Cog / MoCA / HMSE)",
+   "labels": {
+    "bn": "স্মৃতি ও বোধশক্তি পরীক্ষা",
+    "hi": "याददाश्त और समझ की जाँच"
+   },
+   "properties": {
+    "system": "geriatric",
+    "steps": [
+     "Choose a validated tool in the patient's language and education level (Mini-Cog, MoCA, Hindi Mental State Examination)",
+     "Record the score and education level",
+     "Screen for delirium (4AT) if acute change"
+    ],
+    "normal": "Cognitive screen normal for age and education.",
+    "findings": [
+     "Abnormal Mini-Cog",
+     "MoCA below cut-off",
+     "Possible delirium (4AT ≥ 4)",
+     "Word-finding difficulty",
+     "Impaired clock drawing"
+    ]
+   }
+  },
+  {
+   "code": "GER_FUNCTION",
+   "display": "Functional status (ADL / IADL)",
+   "labels": {
+    "bn": "দৈনন্দিন কাজের সক্ষমতা",
+    "hi": "रोज़मर्रा के कामों की क्षमता"
+   },
+   "properties": {
+    "system": "geriatric",
+    "steps": [
+     "Katz ADL: bathing, dressing, toileting, transfer, continence, feeding",
+     "Lawton IADL: phone, shopping, cooking, housework, medicines, money",
+     "Ask about carer support and home safety"
+    ],
+    "normal": "Independent in all activities of daily living.",
+    "findings": [
+     "Needs help with bathing",
+     "Needs help with dressing",
+     "Incontinence",
+     "Needs help with medicines",
+     "Needs help with transfer",
+     "Housebound"
+    ]
+   }
+  },
+  {
+   "code": "MSE",
+   "display": "Mental state examination",
+   "labels": {
+    "bn": "মানসিক অবস্থা পরীক্ষা",
+    "hi": "मानसिक स्थिति की जाँच"
+   },
+   "properties": {
+    "system": "psychiatric",
+    "steps": [
+     "Appearance and behaviour; rapport; psychomotor activity",
+     "Speech: rate, volume, tone",
+     "Mood (in their words) and affect",
+     "Thought form and content (delusions, preoccupations, suicidal ideas)",
+     "Perception (hallucinations)",
+     "Cognition: orientation, attention, memory",
+     "Insight and judgement",
+     "Risk assessment"
+    ],
+    "normal": "Well kempt, cooperative; speech normal; mood euthymic, affect reactive; no delusions, hallucinations or suicidal thoughts; oriented; insight present.",
+    "findings": [
+     "Low mood",
+     "Anxious affect",
+     "Flat affect",
+     "Pressured speech",
+     "Delusions",
+     "Auditory hallucinations",
+     "Suicidal ideation",
+     "Poor insight",
+     "Psychomotor retardation",
+     "Agitation"
+    ]
+   }
+  }
+ ]
+}

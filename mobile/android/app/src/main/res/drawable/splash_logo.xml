@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Full logo for the pre-Android-12 launch screen (same artwork as web/public/favicon.svg). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <path android:pathData="M9,0H23A9,9 0,0 1,32 9V23A9,9 0,0 1,23 32H9A9,9 0,0 1,0 23V9A9,9 0,0 1,9 0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="32"
+                android:endY="32">
+                <item android:offset="0" android:color="#FF2545F5" />
+                <item android:offset="1" android:color="#FFEC4899" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M8,17H12L14,12L18,22L20,17H24"
+        android:strokeWidth="2.4"
+        android:strokeColor="#FFFFFFFF"
+        android:fillColor="#00000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

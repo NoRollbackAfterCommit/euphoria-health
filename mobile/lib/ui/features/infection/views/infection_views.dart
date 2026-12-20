@@ -175,7 +175,6 @@ class _ClusterScreenState extends State<ClusterScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                         child: FilledButton.icon(
-                            style: FilledButton.styleFrom(backgroundColor: _m.color),
                             onPressed: () => _decide(context, c),
                             icon: const Icon(Icons.gavel_rounded),
                             label: const Text('Decide')))
@@ -185,8 +184,9 @@ class _ClusterScreenState extends State<ClusterScreen> {
               Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                      gradient: LinearGradient(colors: [EhColors.rose.withValues(alpha: 0.14), EhColors.violet.withValues(alpha: 0.10)]),
-                      borderRadius: BorderRadius.circular(20)),
+                      color: Colors.white,
+                      border: Border.all(color: EhColors.line),
+                      borderRadius: BorderRadius.circular(EhSpace.radius)),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       const IconTile(Icons.biotech_rounded, color: EhColors.rose, size: 44),
@@ -226,7 +226,7 @@ class _ClusterScreenState extends State<ClusterScreen> {
                                   toY: n.toDouble() + 0.15,
                                   width: 16,
                                   borderRadius: BorderRadius.circular(6),
-                                  color: k == weekly.length - 1 ? EhColors.rose : EhColors.lineStrong)
+                                  color: k == weekly.length - 1 ? EhColors.critical : EhColors.lineStrong)
                             ])
                         ])))
               ])),
@@ -264,12 +264,12 @@ class _BedTile extends StatelessWidget {
   Widget build(BuildContext context) => Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-          color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: EhColors.rose.withValues(alpha: 0.4), width: 1.5)),
+          color: Colors.white, borderRadius: BorderRadius.circular(EhSpace.radius), border: Border.all(color: EhColors.line)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(Icons.bed_rounded, color: EhColors.rose, size: 20),
+          const Icon(Icons.bed_rounded, color: EhColors.text3, size: 20),
           const SizedBox(width: 4),
-          Text('${p['bed']}', style: ehHeading(24, color: EhColors.rose, weight: FontWeight.w700))
+          Text('${p['bed']}', style: ehHeading(22, weight: FontWeight.w700))
         ]),
         const SizedBox(height: 4),
         Text('${p['name']}', maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, height: 1.2)),
@@ -345,7 +345,6 @@ class _DecideSheetState extends State<DecideSheet> {
           TextField(controller: note, maxLines: 2, decoration: const InputDecoration(labelText: 'Note for the microbiologist')),
           const SizedBox(height: 14),
           FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: color),
               onPressed: picked.isEmpty || busy
                   ? null
                   : () async {
@@ -407,15 +406,13 @@ class _RoundChecklistScreenState extends State<RoundChecklistScreen> {
         heroBottom: Row(children: [
           ProgressRing(
               value: total == 0 ? 0 : done / total,
-              color: Colors.white,
-              track: Colors.white24,
+              color: EhColors.cobalt,
               size: 64,
-              center: Text('$done/$total', style: ehHeading(16, color: Colors.white))),
+              center: Text('$done/$total', style: ehHeading(16))),
           const SizedBox(width: 12),
-          const Expanded(child: Text('Beds 9, 12 and 14', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16)))
+          const Expanded(child: Text('Beds 9, 12 and 14', style: TextStyle(color: EhColors.midnight, fontWeight: FontWeight.w700, fontSize: 16)))
         ]),
         bottom: FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: _m.color),
             onPressed: list == null
                 ? null
                 : () async {
@@ -500,7 +497,6 @@ class _NotifyTeamScreenState extends State<NotifyTeamScreen> {
               Expanded(
                   flex: 2,
                   child: FilledButton.icon(
-                      style: FilledButton.styleFrom(backgroundColor: _m.color),
                       onPressed: () async {
                         final ok = await widget.repo.notify(widget.id, body!.text);
                         if (!context.mounted) return;
@@ -528,7 +524,6 @@ class _NotifyTeamScreenState extends State<NotifyTeamScreen> {
                     ])),
               const SectionTitle('Message', icon: Icons.chat_rounded, trailing: ColorChip('Fixed template', color: EhColors.sky)),
               EhCard(
-                  strip: _m.color,
                   child: editing
                       ? TextField(controller: body, maxLines: 8, autofocus: true, decoration: const InputDecoration(border: InputBorder.none))
                       : Text(body!.text, style: const TextStyle(fontSize: 16, height: 1.5))),

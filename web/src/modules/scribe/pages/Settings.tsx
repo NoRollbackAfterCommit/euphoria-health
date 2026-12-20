@@ -13,10 +13,10 @@ type S = { audio_keep_days: number; consent_wording: Record<string, string>; def
   doctors: Doc[]; room_devices: (Dev & { state: string })[]; latest_app: string }
 
 const KEEP = [
-  { d: 0, label: 'Delete on sign', hex: '#14B8A6', hint: 'Safest' },
-  { d: 7, label: '7 days', hex: '#0EA5E9', hint: '' },
-  { d: 30, label: '30 days', hex: '#8B5CF6', hint: '' },
-  { d: 90, label: '90 days', hex: '#EC4899', hint: 'Needs a reason' },
+  { d: 0, label: 'Delete on sign', hex: '#108A80', hint: 'Safest' },
+  { d: 7, label: '7 days', hex: '#3A7CC0', hint: '' },
+  { d: 30, label: '30 days', hex: '#7A5AC8', hint: '' },
+  { d: 90, label: '90 days', hex: '#B5527A', hint: 'Needs a reason' },
 ]
 const DSTATE = { paired: ['good', 'Paired'], update: ['watch', 'Update app'], invited: ['neutral', 'Invited'] } as const
 const platIcon = (p?: string) => (p === 'ios' ? Apple : p === 'desktop' ? Monitor : p === 'android' ? Smartphone : Laptop)
@@ -57,13 +57,13 @@ function Body({ d }: { d: S }) {
             const [st, label] = DSTATE[doc.state]
             const P = platIcon(doc.device?.platform)
             return (
-              <div key={doc.id} className="rounded-2xl border border-line p-3.5">
+              <div key={doc.id} className="rounded-lg border border-line p-3.5">
                 <div className="flex items-center gap-3">
                   <Avatar name={doc.full_name} size={40} />
                   <div className="min-w-0 flex-1"><div className="truncate font-semibold">{doc.full_name}</div><div className="text-[12.5px] text-text3">{doc.phone}</div></div>
                   <StatusChip status={st}>{label}</StatusChip>
                 </div>
-                <div className="mt-3 flex items-center gap-2 rounded-xl bg-mist px-3 py-2 text-[13px]">
+                <div className="mt-3 flex items-center gap-2 rounded-lg bg-mist px-3 py-2 text-[13px]">
                   <P className="size-4 text-[#0f766e]" />
                   {doc.device ? <><span className="font-semibold">{({ ios: 'iPhone', android: 'Android', desktop: 'Computer' } as Record<string, string>)[doc.device.platform] ?? doc.device.platform}</span><span className="text-text3">v{doc.device.app_version}</span><span className="flex-1" /><span className="text-text3">{ago(doc.device.last_seen_at)}</span></>
                     : <span className="text-text3">No phone paired yet</span>}
@@ -76,9 +76,9 @@ function Body({ d }: { d: S }) {
             )
           })}
           {d.room_devices.map((r) => (
-            <div key={r.id} className="rounded-2xl border border-dashed border-line p-3.5">
+            <div key={r.id} className="rounded-lg border border-dashed border-line p-3.5">
               <div className="flex items-center gap-3">
-                <span className="inline-flex size-10 items-center justify-center rounded-full bg-[#DCFAF5] text-[#0f766e]"><Monitor className="size-5" /></span>
+                <span className="inline-flex size-10 items-center justify-center rounded-full bg-[#EBF6F5] text-[#0f766e]"><Monitor className="size-5" /></span>
                 <div className="flex-1"><div className="font-semibold">Room computer</div><div className="text-[12.5px] text-text3">v{r.app_version} · {ago(r.last_seen_at)}</div></div>
                 <StatusChip status={r.state === 'paired' ? 'good' : 'watch'}>{r.state === 'paired' ? 'Paired' : 'Update app'}</StatusChip>
               </div>
@@ -92,11 +92,11 @@ function Body({ d }: { d: S }) {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {KEEP.map((k) => (
             <button key={k.d} type="button" onClick={() => setKeep(k.d)}
-              className={clsx('cursor-pointer rounded-2xl border-2 p-4 text-left transition', keep === k.d ? 'shadow-md' : 'border-line hover:border-strong-line')}
+              className={clsx('cursor-pointer rounded-lg border-2 p-4 text-left transition', keep === k.d ? '' : 'border-line hover:border-strong-line')}
               style={keep === k.d ? { borderColor: k.hex, background: `${k.hex}12` } : undefined}>
-              <div className="flex items-center gap-2"><span className="inline-flex size-9 items-center justify-center rounded-xl text-white" style={{ background: k.hex }}>{k.d === 0 ? <Trash2 className="size-4.5" /> : <Clock className="size-4.5" />}</span>
+              <div className="flex items-center gap-2"><span className="inline-flex size-9 items-center justify-center rounded-lg text-white" style={{ background: k.hex }}>{k.d === 0 ? <Trash2 className="size-4.5" /> : <Clock className="size-4.5" />}</span>
                 {keep === k.d && <CheckCircle2 className="ml-auto size-5" style={{ color: k.hex }} />}</div>
-              <div className="mt-2 font-heading text-[17px]">{k.label}</div>
+              <div className="mt-2 text-[15px] font-semibold">{k.label}</div>
               {k.hint && <div className="text-[12.5px] text-text3">{k.hint}</div>}
             </button>
           ))}
@@ -130,11 +130,11 @@ function Body({ d }: { d: S }) {
         </Panel>
       </div>
 
-      <div className="sticky bottom-4 z-10 flex items-center gap-3 rounded-2xl border border-line bg-white/95 px-5 py-3 shadow-[0_12px_32px_-16px_rgba(14,22,51,.35)] backdrop-blur">
+      <div className="sticky bottom-4 z-10 flex items-center gap-3 rounded-lg border border-line bg-white/95 px-5 py-3 shadow-[0_12px_32px_-16px_rgba(14,22,51,.35)]">
         <span className="flex-1 text-[14px]">{dirty ? <b>Unsaved changes</b> : save.isSuccess ? <span className="text-good font-semibold">Saved</span> : <span className="text-text3">No changes</span>}</span>
         {save.error && <span className="text-[13px] text-critical">{save.error.message}</span>}
         <Button variant="ghost" disabled={!dirty} onClick={reset}>Discard</Button>
-        <Button disabled={!dirty} loading={save.isPending} onClick={() => save.mutate()} className="!bg-[#14B8A6]">Save</Button>
+        <Button disabled={!dirty} loading={save.isPending} onClick={() => save.mutate()} className="!bg-[#108A80]">Save</Button>
       </div>
       {invite && <InviteModal onClose={() => setInvite(false)} />}
     </>

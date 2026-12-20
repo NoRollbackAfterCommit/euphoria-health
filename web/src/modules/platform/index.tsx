@@ -1,4 +1,4 @@
-import { Cpu, History, Inbox, LayoutGrid, Palette, Plug, ScrollText, ShieldCheck, Users as UsersIcon } from 'lucide-react'
+import { BookOpen, Cpu, History, Inbox, LayoutGrid, Palette, Plug, ScrollText, ShieldCheck, Users as UsersIcon } from 'lucide-react'
 import { lazyPage } from '../../lib/lazy'
 import type { ModuleDef } from '../types'
 
@@ -6,6 +6,10 @@ const Audit = lazyPage(() => import('./pages/Audit'), 'Audit')
 const Connections = lazyPage(() => import('./pages/Connections'), 'Connections')
 const Consent = lazyPage(() => import('./pages/Consent'), 'Consent')
 const Foundations = lazyPage(() => import('./pages/Foundations'), 'Foundations')
+const Library = lazyPage(() => import('./pages/Library'), 'Library')
+const LibraryBrowse = lazyPage(() => import('./pages/LibraryBrowse'), 'LibraryBrowse')
+const LibraryReleases = lazyPage(() => import('./pages/LibraryReleases'), 'LibraryReleases')
+const LibraryUpdates = lazyPage(() => import('./pages/LibraryUpdates'), 'LibraryUpdates')
 const LocalAI = lazyPage(() => import('./pages/LocalAI'), 'LocalAI')
 const MyTasks = lazyPage(() => import('./pages/MyTasks'), 'MyTasks')
 const Rules = lazyPage(() => import('./pages/Rules'), 'Rules')
@@ -27,6 +31,7 @@ export const module: ModuleDef = {
     { label: 'Local AI', to: '/admin/ai', icon: Cpu },
     { label: 'Privacy', to: '/admin/consent', icon: ShieldCheck },
     { label: 'Connections', to: '/admin/connections', icon: Plug },
+    { label: 'Library', to: '/admin/library', icon: BookOpen },
     { label: 'Foundations', to: '/foundations', icon: Palette },
   ],
   routes: [
@@ -38,6 +43,11 @@ export const module: ModuleDef = {
     { path: 'admin/ai', element: <LocalAI /> },
     { path: 'admin/consent', element: <Consent /> },
     { path: 'admin/connections', element: <Connections /> },
+    { path: 'admin/library', element: <Library /> },
+    { path: 'admin/library/browse', element: <LibraryBrowse /> },
+    { path: 'admin/library/releases', element: <LibraryReleases /> },
+    { path: 'admin/library/releases/:id', element: <LibraryReleases /> },
+    { path: 'admin/library/updates', element: <LibraryUpdates /> },
     { path: 'foundations', element: <Foundations /> },
   ],
 }

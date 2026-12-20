@@ -69,7 +69,7 @@ export function Audit() {
         <StatTile icon={Cog} label="By the system" value={first?.by_actor.system ?? 0} color="reports" onClick={() => setActor(actor === 'system' ? '' : 'system')} />
         <Card className="px-3 pt-2">
           {facets.data && <BarsChart height={96} x="day" stacked data={facets.data.per_day}
-            series={[{ key: 'person', label: 'People', color: '#2545F5' }, { key: 'ai', label: 'Local AI', color: '#14B8A6' }, { key: 'system', label: 'System', color: '#8B5CF6' }]} />}
+            series={[{ key: 'person', label: 'People', color: '#3B5BDB' }, { key: 'ai', label: 'Local AI', color: '#108A80' }, { key: 'system', label: 'System', color: '#7A5AC8' }]} />}
         </Card>
       </div>
 
@@ -78,12 +78,12 @@ export function Audit() {
         <Select value={who} onChange={(e) => setWho(e.target.value)} className="!w-48"><option value="">Anyone</option>{facets.data?.users.map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}</Select>
         <Select value={action} onChange={(e) => setAction(e.target.value)} className="!w-40"><option value="">Any change</option>{facets.data?.actions.map((a) => <option key={a} value={a}>{a.replace(/_/g, ' ')}</option>)}</Select>
         <Segment value={actor} onChange={setActor} items={[{ value: '', label: 'All' }, { value: 'person', label: 'People' }, { value: 'ai', label: 'AI' }, { value: 'system', label: 'System' }]} />
-        <div className="flex h-10 flex-1 items-center gap-2 rounded-xl bg-mist px-3 min-w-48"><Search className="size-4 text-text3" />
+        <div className="flex h-10 flex-1 items-center gap-2 rounded-lg bg-mist px-3 min-w-48"><Search className="size-4 text-text3" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Patient, record or word" className="flex-1 bg-transparent text-[14px] outline-none" /></div>
         <div className="flex w-full flex-wrap gap-1.5">
-          <button onClick={() => setModule('')} className={clsx('h-8 rounded-full px-3 text-[13px] font-semibold cursor-pointer', module ? 'bg-mist text-text2' : 'bg-midnight text-white')}>All modules</button>
+          <button onClick={() => setModule('')} className={clsx('h-8 rounded-md px-2 text-[13px] font-semibold cursor-pointer', module ? 'bg-mist text-text2' : 'bg-midnight text-white')}>All modules</button>
           {facets.data?.modules.map((m) => (
-            <button key={m} onClick={() => setModule(module === m ? '' : m)} className={clsx('inline-flex h-8 items-center gap-1.5 rounded-full pl-1 pr-3 text-[13px] font-semibold cursor-pointer border', module === m ? 'border-cobalt bg-cobalt-tint text-cobalt-text' : 'border-line bg-white text-text2')}>
+            <button key={m} onClick={() => setModule(module === m ? '' : m)} className={clsx('inline-flex h-8 items-center gap-1.5 rounded-full pl-1 pr-3 text-[13px]  cursor-pointer border', module === m ? 'border-cobalt bg-cobalt-tint text-cobalt-text' : 'border-line bg-white text-text2')}>
               <ModuleIcon module={m} size={24} />{moduleName[asModule(m)]}
             </button>
           ))}
@@ -104,7 +104,7 @@ export function Audit() {
 
 function ActorBadge({ r }: { r: Entry }) {
   if (r.actor === 'person') return <Avatar name={r.user_name ?? '?'} size={34} />
-  return <span className={clsx('inline-flex size-[34px] items-center justify-center rounded-full text-white', r.actor === 'ai' ? 'bg-gradient-to-br from-[#14B8A6] to-[#0EA5E9]' : 'bg-gradient-to-br from-[#8B5CF6] to-[#6366F1]')}>
+  return <span className={clsx('inline-flex size-[34px] items-center justify-center rounded-full', r.actor === 'ai' ? 'bg-scribe-100 text-scribe-700' : 'bg-mist text-text2')}>
     {r.actor === 'ai' ? <Bot className="size-4" /> : <Cog className="size-4" />}</span>
 }
 
@@ -126,7 +126,7 @@ function Row({ r, open, onToggle }: { r: Entry; open: boolean; onToggle: () => v
         <ActorBadge r={r} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2"><b className="text-[14.5px]">{label(r.action)}</b>{r.failed && <StatusChip status="critical">Failed</StatusChip>}
-            {r.actor === 'ai' && <span className="rounded-full bg-[#e0fbff] px-2 py-0.5 text-[11.5px] font-semibold text-[#0b7285]">Local AI</span>}</div>
+            {r.actor === 'ai' && <span className="rounded-md bg-[#e0fbff] px-2 py-0.5 text-[11.5px] font-semibold text-[#0b7285]">Local AI</span>}</div>
           <div className="truncate text-[13px] text-text3">{r.user_name ?? 'System'} · {fmtDateTime(r.occurred_at)}</div>
         </div>
         <ModuleIcon module={r.module} size={30} solid={false} />
@@ -135,7 +135,7 @@ function Row({ r, open, onToggle }: { r: Entry; open: boolean; onToggle: () => v
       {open && (
         <div className="mt-3 ml-12 space-y-3">
           {keys.length > 0 && (
-            <div className="overflow-hidden rounded-xl border border-line bg-white">
+            <div className="overflow-hidden rounded-lg border border-line bg-white">
               {keys.map((k) => (
                 <div key={k} className="grid grid-cols-[150px_1fr_1fr] gap-3 border-b border-line px-3 py-2 text-[13px] last:border-0">
                   <span className="text-text3">{k.replace(/_/g, ' ')}</span>

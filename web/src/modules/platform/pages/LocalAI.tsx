@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Activity, ArrowRight, AudioLines, Bot, CloudOff, Cpu, DatabaseBackup, FileScan, HardDrive, Link2, PenLine, PersonStanding, RotateCw, Scale, ShieldCheck, Smartphone, Volume2, WifiOff, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Async, Button, Card, DarkPanel, DataTable, Modal, PageTitle, Panel, ProgressRing, StatusChip } from '../../../components/ui'
+import { Async, Button, Card, DataTable, Modal, PageTitle, Panel, ProgressRing, StatusChip } from '../../../components/ui'
 import { BarsChart } from '../../../components/charts'
 import { api, post } from '../../../lib/api'
 import { ago, fmtDateTime, fmtTime } from '../../../lib/format'
@@ -16,11 +16,11 @@ type Sys = {
 }
 
 const ENGINE_LOOK: Record<string, { icon: LucideIcon; c1: string; c2: string }> = {
-  document_reader: { icon: FileScan, c1: '#2545F5', c2: '#19C2D8' }, speech_to_text: { icon: AudioLines, c1: '#14B8A6', c2: '#0EA5E9' },
-  text_to_speech: { icon: Volume2, c1: '#EC4899', c2: '#8B5CF6' }, note_model: { icon: PenLine, c1: '#8B5CF6', c2: '#EC4899' },
-  pose_tracker: { icon: PersonStanding, c1: '#22C55E', c2: '#14B8A6' }, rules: { icon: Scale, c1: '#F59E0B', c2: '#F97316' },
+  document_reader: { icon: FileScan, c1: '#3B5BDB', c2: '#4AA3B5' }, speech_to_text: { icon: AudioLines, c1: '#108A80', c2: '#3A7CC0' },
+  text_to_speech: { icon: Volume2, c1: '#B5527A', c2: '#7A5AC8' }, note_model: { icon: PenLine, c1: '#7A5AC8', c2: '#B5527A' },
+  pose_tracker: { icon: PersonStanding, c1: '#17A05D', c2: '#108A80' }, rules: { icon: Scale, c1: '#D48806', c2: '#D9822B' },
 }
-const PARTS = ['#2545F5', '#14B8A6', '#8B5CF6', '#F59E0B']
+const PARTS = ['#3B5BDB', '#108A80', '#7A5AC8', '#D48806']
 
 export function LocalAI() {
   const qc = useQueryClient()
@@ -41,13 +41,13 @@ export function LocalAI() {
               const I = look.icon
               return (
                 <Card key={e.id} className="overflow-hidden">
-                  <div className="flex items-center gap-3 p-4" style={{ background: `linear-gradient(135deg, ${look.c1}, ${look.c2})` }}>
-                    <span className="inline-flex size-11 items-center justify-center rounded-2xl bg-white/25 text-white"><I className="size-6" /></span>
-                    <div className="min-w-0 flex-1 text-white"><div className="font-heading text-[17px] leading-5">{e.name}</div><div className="truncate text-[12.5px] text-white/80">{e.model_name ?? 'Rules'} · v{e.model_version}</div></div>
-                    <span className="rounded-full bg-white px-0.5 py-0.5"><EngineChip status={e.status} /></span>
+                  <div className="flex items-center gap-3 border-b border-line p-4">
+                    <span className="inline-flex size-9 items-center justify-center rounded-lg" style={{ background: `${look.c1}14`, color: look.c1 }}><I className="size-[18px]" /></span>
+                    <div className="min-w-0 flex-1"><div className="text-[15px] font-semibold leading-5">{e.name}</div><div className="truncate text-[12.5px] text-text3">{e.model_name ?? 'Rules'} · v{e.model_version}</div></div>
+                    <EngineChip status={e.status} />
                   </div>
                   <div className="flex items-center gap-4 p-4">
-                    <ProgressRing value={e.done_today} max={Math.max(40, e.done_today)} size={62} color={look.c1} label={<span className="text-[15px] font-bold">{e.done_today}</span>} />
+                    <ProgressRing value={e.done_today} max={Math.max(40, e.done_today)} size={62} color={look.c1} label={<span className="text-[15px] font-semibold">{e.done_today}</span>} />
                     <div className="grid flex-1 grid-cols-2 gap-x-3 gap-y-1 text-[13px]">
                       <span className="text-text3">Runs on</span><b className="truncate">{where(e.runs_on)}</b>
                       <span className="text-text3">Queue</span><b>{e.queue ? `${e.queue} waiting` : 'Empty'}</b>
@@ -68,25 +68,25 @@ export function LocalAI() {
           <div className="grid gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
             <Panel title="Jobs per hour" icon={Bot}>
               <BarsChart height={230} x="hour" stacked data={s.by_hour}
-                series={[{ key: 'document_reader', label: 'Document reader', color: '#2545F5' }, { key: 'speech', label: 'Speech', color: '#14B8A6' }, { key: 'note_model', label: 'Note model', color: '#8B5CF6' }]} />
+                series={[{ key: 'document_reader', label: 'Document reader', color: '#3B5BDB' }, { key: 'speech', label: 'Speech', color: '#108A80' }, { key: 'note_model', label: 'Note model', color: '#7A5AC8' }]} />
             </Panel>
-            <DarkPanel>
-              <div className="flex items-center gap-3"><span className="inline-flex size-12 items-center justify-center rounded-2xl bg-aqua/20 text-aqua"><CloudOff className="size-6" /></span>
-                <div><h2 className="text-[20px]">No cloud AI is called</h2><p className="text-[13px] text-white/70">Everything runs in the hospital server room</p></div></div>
+            <Card className="p-5">
+              <div className="flex items-center gap-3"><span className="inline-flex size-9 items-center justify-center rounded-lg bg-scribe-100 text-[#0b6a62]"><CloudOff className="size-[18px]" /></span>
+                <div><h2 className="text-[16px]">No cloud AI is called</h2><p className="text-[13px] text-text3">Everything runs in the hospital server room</p></div></div>
               <div className="mt-5 grid grid-cols-3 gap-3">
                 {[{ i: CloudOff, k: 'Cloud calls', v: String(s.cloud_calls) }, { i: WifiOff, k: 'Works offline', v: s.works_offline ? 'Yes' : 'No' }, { i: ShieldCheck, k: 'Model updates', v: 'Manual' }].map((f) => (
-                  <div key={f.k} className="rounded-2xl bg-white/[.07] p-3 text-center"><f.i className="mx-auto size-5 text-aqua" /><div className="mt-1.5 font-heading text-[22px]">{f.v}</div><div className="text-[12px] text-white/65">{f.k}</div></div>
+                  <div key={f.k} className="rounded-lg bg-subtle border border-line p-3 text-center"><f.i className="mx-auto size-5 text-[#0b6a62]" /><div className="mt-1.5 text-[20px] font-semibold tabular-nums">{f.v}</div><div className="text-[12px] text-text3">{f.k}</div></div>
                 ))}
               </div>
               <div className="mt-4 flex flex-wrap gap-2">
-                {s.by_module.map((m) => <span key={m.module} className="inline-flex items-center gap-1.5 rounded-full bg-white/10 py-0.5 pl-0.5 pr-2.5 text-[12.5px]"><ModuleIcon module={m.module} size={22} />{m.name} <b>{m.n}</b></span>)}
+                {s.by_module.map((m) => <span key={m.module} className="inline-flex items-center gap-1.5 rounded-full bg-subtle border border-line py-0.5 pl-0.5 pr-2.5 text-[12.5px]"><ModuleIcon module={m.module} size={22} />{m.name} <b>{m.n}</b></span>)}
               </div>
-            </DarkPanel>
+            </Card>
           </div>
 
           <div className="grid gap-5 lg:grid-cols-3">
             <Panel title="Storage" icon={HardDrive}>
-              <div className="flex items-end gap-2"><span className="font-heading text-[34px] leading-9">{s.storage.used_tb} TB</span><span className="mb-1 text-text3 text-[14px]">of {s.storage.total_tb} TB</span></div>
+              <div className="flex items-end gap-2"><span className="text-[24px] font-semibold leading-8 tabular-nums">{s.storage.used_tb} TB</span><span className="mb-1 text-text3 text-[14px]">of {s.storage.total_tb} TB</span></div>
               <div className="mt-3 flex h-4 overflow-hidden rounded-full bg-line">
                 {s.storage.parts.map((p, i) => <div key={p.name} style={{ width: `${(p.tb / s.storage.total_tb) * 100}%`, background: PARTS[i] }} title={p.name} />)}
               </div>
@@ -95,13 +95,13 @@ export function LocalAI() {
               </div>
             </Panel>
             <Panel title="Backup" icon={DatabaseBackup} color="physio">
-              {s.backup ? <div className="space-y-2"><StatusChip status="good">Complete</StatusChip><div className="font-heading text-[22px]">{fmtDateTime(s.backup.at)}</div><div className="text-[13px] text-text3">{s.backup.size_gb} GB · {ago(s.backup.at)}</div></div>
+              {s.backup ? <div className="space-y-2"><StatusChip status="good">Complete</StatusChip><div className="text-[19px] font-semibold leading-7">{fmtDateTime(s.backup.at)}</div><div className="text-[13px] text-text3">{s.backup.size_gb} GB · {ago(s.backup.at)}</div></div>
                 : <StatusChip status="watch">No backup yet</StatusChip>}
               <Button className="mt-4" variant="secondary" icon={DatabaseBackup} loading={backup.isPending} onClick={() => backup.mutate()}>Back up now</Button>
             </Panel>
             <Panel title="Connections" icon={Link2} color="eldercare">
               <div className="flex items-center gap-4">
-                <ProgressRing value={s.connections.total - s.connections.failing} max={s.connections.total} size={76} color="#22C55E" label={<span className="text-[15px] font-bold">{s.connections.total - s.connections.failing}/{s.connections.total}</span>} />
+                <ProgressRing value={s.connections.total - s.connections.failing} max={s.connections.total} size={76} color="#17A05D" label={<span className="text-[15px] font-semibold">{s.connections.total - s.connections.failing}/{s.connections.total}</span>} />
                 <div className="space-y-1.5">{s.connections.failing > 0 ? <StatusChip status="critical">{s.connections.failing} failed</StatusChip> : <StatusChip status="good">All working</StatusChip>}
                   <Link to="/admin/connections" className="flex items-center gap-1 text-[14px] font-semibold text-cobalt-text">See connections <ArrowRight className="size-4" /></Link>
                   <Link to="/admin/consent" className="flex items-center gap-1 text-[14px] font-semibold text-cobalt-text">Consent and privacy <ArrowRight className="size-4" /></Link></div>

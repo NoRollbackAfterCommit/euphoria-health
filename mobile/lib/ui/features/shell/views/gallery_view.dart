@@ -86,7 +86,6 @@ class GalleryScreen extends StatelessWidget {
               icon: Icons.apps_rounded,
               title: context.tr('All app screens', 'সব স্ক্রিন', 'सभी स्क्रीन'),
               subtitle: context.tr('60 screens, 8 areas', '৬০টি স্ক্রিন, ৮টি বিভাগ', '60 स्क्रीन, 8 हिस्से'),
-              gradient: const LinearGradient(colors: [EhColors.cobalt, EhColors.violet, EhColors.pink, EhColors.amber]),
               showLang: true,
               children: [
                 if (appState.user == null)
@@ -104,7 +103,6 @@ class GalleryScreen extends StatelessWidget {
                 for (final m in EhModule.values)
                   if (screenIndex.any((s) => s.$1 == m))
                     EhCard(
-                        strip: m.color,
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Row(children: [
                             IconTile(m.icon, color: m.color, size: 40),
@@ -117,10 +115,7 @@ class GalleryScreen extends StatelessWidget {
                           Wrap(spacing: 8, runSpacing: 8, children: [
                             for (final s in screenIndex.where((s) => s.$1 == m))
                               ActionChip(
-                                  avatar: CircleAvatar(
-                                      backgroundColor: m.color,
-                                      child: Text(s.$2.substring(1), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800))),
-                                  label: Text(s.$3),
+                                  label: Text('${s.$2.substring(1)}  ${s.$3}'),
                                   onPressed: appState.user == null && s.$4 != '/welcome' && !s.$4.startsWith('/sign-in')
                                       ? null
                                       : () => _shellRoute(s.$4) || s.$4 == '/welcome' ? context.go(s.$4) : context.push(s.$4))

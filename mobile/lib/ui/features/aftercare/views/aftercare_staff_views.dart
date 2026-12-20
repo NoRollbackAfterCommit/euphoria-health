@@ -130,7 +130,7 @@ class _CallbackTaskScreenState extends State<CallbackTaskScreen> {
                     onPressed: () => context.go('/aftercare/callbacks'), icon: const Icon(Icons.list_rounded), label: const Text('Back to callbacks'))
                 : Column(mainAxisSize: MainAxisSize.min, children: [
                     FilledButton.icon(
-                        style: FilledButton.styleFrom(backgroundColor: EhColors.green, minimumSize: const Size.fromHeight(54)),
+                        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
                         onPressed: () => _call(context, d, '${d['phone']}'),
                         icon: const Icon(Icons.call_rounded),
                         label: Text('Call ${'${d['name']}'.split(',').first}')),
@@ -153,7 +153,7 @@ class _CallbackTaskScreenState extends State<CallbackTaskScreen> {
                     const SizedBox(height: 12),
                     Container(
                         padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(color: tone.bg, borderRadius: BorderRadius.circular(16)),
+                        decoration: BoxDecoration(color: tone.bg, borderRadius: BorderRadius.circular(EhSpace.radius)),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Row(children: [
                             Icon(Icons.record_voice_over_rounded, color: tone.fg),
@@ -169,7 +169,7 @@ class _CallbackTaskScreenState extends State<CallbackTaskScreen> {
                     Row(children: [
                       IconButton.filled(
                           iconSize: 30,
-                          style: IconButton.styleFrom(backgroundColor: _m.color, minimumSize: const Size(56, 56)),
+                          style: IconButton.styleFrom(backgroundColor: EhColors.cobalt, minimumSize: const Size(56, 56)),
                           tooltip: 'Play the answer',
                           onPressed: () => setState(() => playing = !playing),
                           icon: Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded)),
@@ -294,7 +294,7 @@ class _OutcomeSheetState extends State<_OutcomeSheet> {
         const LocalAIBadge(text: 'Speech to text runs on this phone'),
         const SizedBox(height: 14),
         FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: _m.color, minimumSize: const Size.fromHeight(54)),
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
             onPressed: () async {
               final ok = await widget.repo.outcome(widget.taskId, spokeTo: who!, advice: who == 'no_answer' ? null : next, note: note.text);
               if (!context.mounted) return;

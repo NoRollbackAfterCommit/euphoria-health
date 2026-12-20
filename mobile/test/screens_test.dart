@@ -1,7 +1,9 @@
 import 'package:euphoria_health/data/services/locator.dart';
 import 'package:euphoria_health/ui/core/widgets/eh_widgets.dart';
+import 'package:euphoria_health/ui/core/widgets/exercise_figure.dart';
 import 'package:euphoria_health/ui/features/eldercare/views/eldercare_views.dart';
 import 'package:euphoria_health/ui/features/infection/views/infection_views.dart';
+import 'package:euphoria_health/ui/features/physio/views/physio_record_view.dart';
 import 'package:euphoria_health/ui/features/physio/views/physio_session_views.dart';
 import 'package:euphoria_health/ui/features/physio/views/physio_views.dart';
 import 'package:euphoria_health/ui/features/reports/views/reports_views.dart';
@@ -64,6 +66,45 @@ void main() {
     }
     expect(find.text('2'), findsOneWidget, reason: 'two reps counted from the moving joint');
     await tester.pumpWidget(const SizedBox()); // stop the camera stand-in
+  });
+
+  testWidgets('Physio phone set-up (A02) shows the exercise moving before the session', (tester) async {
+    await pumpScreen(tester, const PhoneSetupScreen());
+    expect(find.text('Watch how to do it'), findsOneWidget);
+    expect(find.byType(ExerciseFigure), findsOneWidget);
+    expect(tester.hasRunningAnimations, isTrue);
+    expect(find.text('Share the moving picture'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Physio: a physiotherapist records a new exercise (stick figure only) and saves a draft', (tester) async {
+    await pumpScreen(tester, const RecordExerciseScreen());
+    expect(find.text('Record (3–15 s)'), findsOneWidget);
+    await tester.tap(find.text('Record (3–15 s)'));
+    for (var i = 0; i < 35; i++) {
+      await tester.pump(const Duration(milliseconds: 100)); // 3 s count-down
+    }
+    for (var i = 0; i < 65; i++) {
+      await tester.pump(const Duration(milliseconds: 100)); // 6.5 s of simulated knee bends
+    }
+    await tester.tap(find.text('Stop'));
+    await tester.pump();
+    expect(find.text('Check the recording'), findsOneWidget);
+    expect(find.byType(ExerciseFigure), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'English *'), 'Seated knee swing');
+    await tester.pump();
+    await tester.scrollUntilVisible(find.text('Highest °'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Suggested: knee'), findsOneWidget);
+    final hi = tester.widget<TextField>(find.widgetWithText(TextField, 'Highest °'));
+    expect(int.parse(hi.controller!.text), inInclusiveRange(80, 95), reason: 'filled from the recorded knee angles');
+    await tester.ensureVisible(find.text('Save draft'));
+    await tester.tap(find.text('Save draft'));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('Saved on this phone'), findsOneWidget, reason: 'offline in tests: it waits in the outbox');
+    await tester.pumpWidget(const SizedBox());
+    await appState.outbox.clear(); // leave the shared outbox as the other tests expect it
   });
 
   testWidgets('Scribe recording shows what the phone heard', (tester) async {

@@ -36,10 +36,10 @@ export function CheckResult() {
             <ClaimHeader h={c} />
             <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
               <Card className="relative overflow-hidden p-5 text-center lg:sticky lg:top-4 lg:self-start">
-                <div className="absolute inset-x-0 top-0 h-1.5" style={{ background: R.color }} />
+                <div className="absolute inset-x-0 top-0 h-0.5" style={{ background: R.color }} />
                 <div className="mx-auto w-fit"><ProgressRing value={c.fixed} max={Math.max(c.total, 1)} size={150} stroke={13} color={R.color}
-                  label={<div><div className="font-heading text-[34px] leading-9">{c.fixed}/{c.total}</div><div className="text-[12px] text-text2">fixed</div></div>} /></div>
-                <div className="mt-3 inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-[15px] font-bold" style={{ background: `${R.color}1F`, color: R.color }}>
+                  label={<div><div className="text-[24px] font-semibold leading-8 tabular-nums">{c.fixed}/{c.total}</div><div className="text-[12px] text-text2">fixed</div></div>} /></div>
+                <div className="mt-3 inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-[15px] font-semibold" style={{ background: `${R.color}1F`, color: R.color }}>
                   <R.icon className="size-5" />{c.check?.verdict_word ?? R.label}</div>
                 {c.check && <div className="mt-3 grid grid-cols-3 gap-2 text-[12px]">
                   <Mini v={c.check.documents} l="documents" /><Mini v={c.check.pages} l="pages" /><Mini v={`v${c.check.rule_version}`} l="rules" /></div>}
@@ -51,10 +51,10 @@ export function CheckResult() {
                   {Object.entries(KIND).filter(([k]) => k !== 'other').map(([k, K]) => {
                     const n = kinds.find(([x]) => x === k)?.[1] ?? 0
                     return (
-                      <div key={k} className={clsx('flex items-center gap-3 rounded-2xl border p-3.5', n ? 'border-transparent' : 'border-line bg-white opacity-60')}
+                      <div key={k} className={clsx('flex items-center gap-3 rounded-lg border p-3.5', n ? 'border-transparent' : 'border-line bg-white opacity-60')}
                         style={n ? { background: `${K.color}14` } : undefined}>
-                        <span className="inline-flex size-10 items-center justify-center rounded-xl text-white" style={{ background: K.color }}><K.icon className="size-5" /></span>
-                        <div><div className="font-heading text-[24px] leading-7">{n}</div><div className="text-[12.5px] text-text2">{K.label.toLowerCase()}</div></div>
+                        <span className="inline-flex size-9 items-center justify-center rounded-lg border border-line bg-white" style={{ color: K.color }}><K.icon className="size-[18px]" /></span>
+                        <div><div className="text-[19px] font-semibold leading-7">{n}</div><div className="text-[12.5px] text-text2">{K.label.toLowerCase()}</div></div>
                       </div>
                     )
                   })}
@@ -63,7 +63,7 @@ export function CheckResult() {
                 {!open.length && (
                   <Card className="flex items-center gap-4 bg-good-bg p-5">
                     <ShieldCheck className="size-10 text-good" />
-                    <div className="flex-1"><div className="font-heading text-[20px]">Nothing left to fix</div><div className="text-[13px] text-text2">The billing manager can approve the file.</div></div>
+                    <div className="flex-1"><div className="text-[19px] font-semibold leading-7">Nothing left to fix</div><div className="text-[13px] text-text2">The billing manager can approve the file.</div></div>
                     <Link to={`/claims/approve/${id}`}><Button icon={CheckCheck}>Go to approval</Button></Link>
                   </Card>
                 )}
@@ -84,22 +84,22 @@ function FindingCard({ f, claimId, onStatus, onAsk, onDoc }: { f: Finding; claim
   return (
     <Card className={clsx('flex gap-4 p-4 transition', closed && 'opacity-60')}>
       <div className="flex flex-col items-center gap-2">
-        <span className="inline-flex size-11 items-center justify-center rounded-2xl text-white" style={{ background: closed ? '#22C55E' : K.color }}>
+        <span className="inline-flex size-11 items-center justify-center rounded-lg text-white" style={{ background: closed ? '#17A05D' : K.color }}>
           {closed ? <Check className="size-5.5" /> : <K.icon className="size-5.5" />}</span>
-        <span className="text-[12px] font-bold text-text3">#{f.n}</span>
+        <span className="text-[12px] font-semibold text-text3">#{f.n}</span>
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className={clsx('font-heading text-[17px]', closed && 'line-through')}>{f.title}</span>
-          {f.severity === 'blocker' && !closed && <span className="rounded-full bg-critical-bg px-2 py-0.5 text-[11px] font-bold uppercase text-critical">Blocks</span>}
-          {closed && <span className="rounded-full bg-good-bg px-2 py-0.5 text-[11px] font-bold uppercase text-[#0c7a4d]">{f.status}</span>}
+          <span className={clsx('text-[15px] font-semibold', closed && 'line-through')}>{f.title}</span>
+          {f.severity === 'blocker' && !closed && <span className="rounded-md bg-critical-bg px-2 py-0.5 text-[11px] font-semibold uppercase text-critical">Blocks</span>}
+          {closed && <span className="rounded-md bg-good-bg px-2 py-0.5 text-[11px] font-semibold uppercase text-[#067647]">{f.status}</span>}
         </div>
         {f.detail && <div className="mt-0.5 text-[13.5px] text-text2">{f.detail}</div>}
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <WhoChip who={f.who} />
           {f.sources.map((s) => <SourceChip key={s.label} onClick={s.document_id ? () => onDoc(s.document_id!) : undefined}>{s.label}</SourceChip>)}
         </div>
-        {f.how_to_fix && !closed && <div className="mt-2 rounded-xl bg-[#FFFBEB] px-3 py-2 text-[13px] text-[#92400e]">→ {f.how_to_fix}</div>}
+        {f.how_to_fix && !closed && <div className="mt-2 rounded-lg bg-[#FFFAEB] px-3 py-2 text-[13px] text-[#92400e]">→ {f.how_to_fix}</div>}
       </div>
       <div className="flex w-[170px] shrink-0 flex-col items-stretch gap-2">
         {closed ? <Button size="sm" variant="ghost" icon={RotateCcw} onClick={() => onStatus('open')}>Open again</Button> : <>
@@ -115,5 +115,5 @@ function FindingCard({ f, claimId, onStatus, onAsk, onDoc }: { f: Finding; claim
 }
 
 function Mini({ v, l }: { v: React.ReactNode; l: string }) {
-  return <div className="rounded-xl bg-mist py-2"><div className="font-heading text-[18px]">{v}</div><div className="text-text3">{l}</div></div>
+  return <div className="rounded-lg bg-mist py-2"><div className="text-[15px] font-semibold">{v}</div><div className="text-text3">{l}</div></div>
 }

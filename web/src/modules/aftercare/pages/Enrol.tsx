@@ -29,8 +29,8 @@ export function Enrol() {
             <div className="px-1 text-[13px] font-semibold text-text2">Going home</div>
             {cands.map((x) => (
               <button key={x.encounter_id} type="button" onClick={() => setSel(x.encounter_id)}
-                className={clsx('flex w-full cursor-pointer items-center gap-3 rounded-2xl border bg-white p-3 text-left transition hover:shadow-sm',
-                  (sel ?? cands[0].encounter_id) === x.encounter_id ? 'border-[#EC4899] ring-2 ring-[#EC4899]/20' : 'border-line')}>
+                className={clsx('flex w-full cursor-pointer items-center gap-3 rounded-lg border bg-white p-3 text-left transition hover:shadow-sm',
+                  (sel ?? cands[0].encounter_id) === x.encounter_id ? 'border-[#B5527A] ring-2 ring-[#B5527A]/20' : 'border-line')}>
                 <Avatar name={x.patient.name} size={38} />
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-semibold">{x.patient.name}, {x.patient.age}</div>
@@ -74,15 +74,15 @@ function Form({ cand, protos }: { cand: Cand; protos: Proto[] }) {
 
   return (
     <div className="space-y-5">
-      <Card className="flex flex-wrap items-center gap-4 p-5" style={{ background: 'linear-gradient(135deg,#FDE7F3,#fff 60%)' }}>
-        <Avatar name={cand.patient.name} size={52} />
+      <Card className="flex flex-wrap items-center gap-4 p-5">
+        <Avatar name={cand.patient.name} size={44} />
         <div className="flex-1">
-          <div className="font-heading text-[20px]">{cand.patient.name}, {cand.patient.age}</div>
+          <div className="text-[18px] font-semibold">{cand.patient.name}, {cand.patient.age}</div>
           <div className="text-[13.5px] text-text2">{cand.patient.mrn} · {cand.ward}, bed {cand.bed}</div>
         </div>
         {consent ? <StatusChip status="good" icon={ShieldCheck}>Consent recorded · {consent}</StatusChip> : (
           <div className="flex gap-2">
-            <Button icon={Mic} onClick={() => setConsent('spoken')} className="!bg-[#EC4899] hover:!bg-[#db2777]">Record spoken consent</Button>
+            <Button icon={Mic} onClick={() => setConsent('spoken')} className="!bg-[#B5527A] hover:!bg-[#A63D6B]">Record spoken consent</Button>
             <Button variant="secondary" onClick={() => setConsent('signed')}>Signed form</Button>
           </div>
         )}
@@ -93,11 +93,11 @@ function Form({ cand, protos }: { cand: Cand; protos: Proto[] }) {
           <div className="grid grid-cols-3 gap-2">
             {(['bn', 'hi', 'en'] as const).map((l) => (
               <button key={l} type="button" onClick={() => setLang(l)}
-                className={clsx('cursor-pointer rounded-2xl border-2 py-3 text-[17px] font-bold transition', lang === l ? 'border-[#8B5CF6] bg-[#8B5CF6] text-white' : 'border-line hover:border-strong-line')}>{LANG_LABEL[l]}</button>
+                className={clsx('cursor-pointer rounded-lg border-2 py-3 text-[17px] font-semibold transition', lang === l ? 'border-[#b8c3fb] bg-cobalt-tint text-cobalt-text' : 'border-line hover:border-strong-line')}>{LANG_LABEL[l]}</button>
             ))}
           </div>
           <div className="mt-3 grid grid-cols-3 gap-2">
-            {TIMES.map((t) => <Choice key={t.v} on={time === t.v} onClick={() => setTime(t.v)} icon={t.icon} label={t.label} hex="#F59E0B" />)}
+            {TIMES.map((t) => <Choice key={t.v} on={time === t.v} onClick={() => setTime(t.v)} icon={t.icon} label={t.label} hex="#D48806" />)}
           </div>
         </Panel>
         <Panel title="Phones" color="aftercare" icon={Phone}>
@@ -122,8 +122,8 @@ function Form({ cand, protos }: { cand: Cand; protos: Proto[] }) {
             const on = proto === x.id
             return (
               <button key={x.id} type="button" onClick={() => setProto(x.id)}
-                className={clsx('flex cursor-pointer items-center gap-2.5 rounded-2xl border-2 p-3 text-left transition', on ? 'border-[#EC4899] bg-[#FDE7F3]' : 'border-line hover:border-strong-line')}>
-                <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl text-white" style={{ background: on ? PINK : '#F9A8D4' }}><ConditionIcon condition={x.name} className="size-5" /></span>
+                className={clsx('flex cursor-pointer items-center gap-2.5 rounded-lg border-2 p-3 text-left transition', on ? 'border-[#B5527A] bg-[#FAF0F4]' : 'border-line hover:border-strong-line')}>
+                <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-white" style={{ background: on ? PINK : '#E9B9CC' }}><ConditionIcon condition={x.name} className="size-5" /></span>
                 <span className="min-w-0"><span className="block text-[13.5px] font-semibold leading-5">{x.name}</span><span className="text-[12px] text-text3">{x.questions} questions · v{x.script_version}</span></span>
               </button>
             )
@@ -138,19 +138,19 @@ function Form({ cand, protos }: { cand: Cand; protos: Proto[] }) {
                 when.setHours(TIMES.find((t) => t.v === time)!.h, 0)
                 return (
                   <div key={d} className="flex items-center">
-                    {i > 0 && <span className="h-1 w-8 rounded-full bg-[#F9A8D4]" />}
-                    <div className="rounded-2xl bg-gradient-to-br from-[#EC4899] to-[#8B5CF6] px-4 py-3 text-white shadow-md">
-                      <div className="text-[12px] opacity-85">Day {d}</div>
-                      <div className="font-heading text-[16px]">{fmtDay(when)}</div>
-                      <div className="text-[12px] opacity-85">{when.toLocaleTimeString('en-IN', { hour: 'numeric' })} · {LANG_LABEL[lang]}</div>
+                    {i > 0 && <span className="h-px w-8 bg-strong-line" />}
+                    <div className="rounded-lg border border-line bg-white px-4 py-3">
+                      <div className="text-[12px] font-medium text-aftercare-700">Day {d}</div>
+                      <div className="text-[14.5px] font-semibold">{fmtDay(when)}</div>
+                      <div className="text-[12px] text-text3">{when.toLocaleTimeString('en-IN', { hour: 'numeric' })} · {LANG_LABEL[lang]}</div>
                     </div>
                   </div>
                 )
               })}
               <div className="flex items-center"><span className="h-1 w-8 rounded-full bg-[#BAE6FD]" />
-                <div className="rounded-2xl border-2 border-[#0EA5E9] bg-[#E0F4FE] px-4 py-2.5">
-                  <div className="text-[12px] text-[#0369a1]">Follow-up visit</div>
-                  <input type="date" value={visit} onChange={(e) => setVisit(e.target.value)} className="bg-transparent font-heading text-[15px] outline-none" />
+                <div className="rounded-lg border-2 border-[#3A7CC0] bg-[#EEF4FA] px-4 py-2.5">
+                  <div className="text-[12px] text-[#285E96]">Follow-up visit</div>
+                  <input type="date" value={visit} onChange={(e) => setVisit(e.target.value)} className="bg-transparent font-semibold text-[15px] outline-none" />
                 </div>
               </div>
             </div>
@@ -167,7 +167,7 @@ function Form({ cand, protos }: { cand: Cand; protos: Proto[] }) {
           <Need ok={!!consent} label="Consent" /><Need ok={phoneOk} label="Phone checked" /><Need ok={!!proto} label="Protocol" />
         </div>
         <Button variant="secondary" icon={Save} loading={save.isPending && save.variables === true} onClick={() => save.mutate(true)}>Save, finish later</Button>
-        <Button icon={UserPlus} disabled={!can} loading={save.isPending && save.variables === false} onClick={() => save.mutate(false)} className="!bg-[#EC4899] hover:!bg-[#db2777]">Enrol and schedule calls</Button>
+        <Button icon={UserPlus} disabled={!can} loading={save.isPending && save.variables === false} onClick={() => save.mutate(false)} className="!bg-[#B5527A] hover:!bg-[#A63D6B]">Enrol and schedule calls</Button>
       </StickyBar>
       {save.error && <div className="text-[13px] text-critical">{save.error.message}</div>}
     </div>

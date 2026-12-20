@@ -43,7 +43,7 @@ export function Monthly() {
           </div>
           <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
             <Panel title="Sleep each night" icon={BedDouble} color="eldercare">
-              {d.days.length ? <TrendChart data={d.days.map((x) => ({ day: Number(x.day.slice(8, 10)), sleep: Number(x.sleep_hours) }))} x="day" unit=" h" series={[{ key: 'sleep', label: 'Sleep', color: '#8B5CF6' }]} height={230} />
+              {d.days.length ? <TrendChart data={d.days.map((x) => ({ day: Number(x.day.slice(8, 10)), sleep: Number(x.sleep_hours) }))} x="day" unit=" h" series={[{ key: 'sleep', label: 'Sleep', color: '#7A5AC8' }]} height={230} />
                 : <div className="py-10 text-center text-text3">No data for this month</div>}
             </Panel>
             <Panel title="Week by week" icon={Activity} color="eldercare">
@@ -52,10 +52,10 @@ export function Monthly() {
                 <tbody>
                   {d.weeks.map((w) => (
                     <tr key={w.week_start} className="border-t border-line">
-                      <td className="py-2 font-medium">{fmtDay(w.week_start)}{w.learning && <GraduationCap className="ml-1 inline size-3.5 text-[#0EA5E9]" />}</td>
+                      <td className="py-2 font-medium">{fmtDay(w.week_start)}{w.learning && <GraduationCap className="ml-1 inline size-3.5 text-[#3A7CC0]" />}</td>
                       <td>{w.sleep} h</td><td>{Math.round(w.active / 6) / 10} h</td>
                       <td><span className={w.missed ? 'font-semibold text-watch' : ''}>{w.missed}</span></td>
-                      <td><span className={w.alerts ? 'font-semibold text-critical' : ''}>{w.alerts}</span></td>
+                      <td><span className={w.alerts ? ' text-critical' : ''}>{w.alerts}</span></td>
                     </tr>
                   ))}
                 </tbody>
@@ -63,10 +63,10 @@ export function Monthly() {
             </Panel>
           </div>
           {d.draft && (
-            <Panel title="Summary for the family" icon={FileText} color="eldercare" action={<span className="inline-flex items-center gap-1 rounded-full bg-watch-bg px-2.5 py-1 text-[12.5px] font-semibold text-watch"><AlertTriangle className="size-3.5" />Check this</span>}>
+            <Panel title="Summary for the family" icon={FileText} color="eldercare" action={<span className="inline-flex items-center gap-1 rounded-md bg-watch-bg px-2 py-1 text-[12.5px] font-semibold text-watch"><AlertTriangle className="size-3.5" />Check this</span>}>
               <div className="grid gap-4 md:grid-cols-2">
                 <Card className="bg-mist p-4 text-[15px] leading-7"><Highlight text={d.draft} marks={d.check_this} /></Card>
-                <Card className="bg-[#F0F9FF] p-4 text-[15px] leading-7" lang="bn"><div className="mb-1 text-[12px] font-semibold text-[#0369A1]">বাংলা · sent to family</div>{d.draft_bn}</Card>
+                <Card className="bg-[#F5F8FC] p-4 text-[15px] leading-7" lang="bn"><div className="mb-1 text-[12px] font-semibold text-[#285E96]">বাংলা · sent to family</div>{d.draft_bn}</Card>
               </div>
             </Panel>
           )}
@@ -83,5 +83,5 @@ function Highlight({ text, marks }: { text: string; marks: string[] }) {
   const m = marks.find((x) => text.includes(x))
   if (!m) return <>{text}</>
   const [a, b] = text.split(m)
-  return <>{a}<mark className="rounded bg-[#FEF3C7] px-1 text-midnight underline decoration-[#F59E0B] decoration-2 underline-offset-4">{m}</mark>{b}</>
+  return <>{a}<mark className="rounded bg-[#FEF6E7] px-1 text-midnight underline decoration-[#D48806] decoration-2 underline-offset-4">{m}</mark>{b}</>
 }

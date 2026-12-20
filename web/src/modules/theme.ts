@@ -1,19 +1,29 @@
 import type { ModuleKey } from './types'
 
-/** Signature colours per module. Tailwind classes are spelled out so the compiler keeps them. */
+/**
+ * Module accents. They identify a module in small doses only: a nav dot, an icon tint, a thin indicator, a chart series.
+ * Never use them as full backgrounds. Tailwind classes are spelled out so the compiler keeps them.
+ */
 export const moduleTheme: Record<ModuleKey, {
-  hex: string; hex2: string; tint: string
-  bg: string; bgTint: string; text: string; ring: string; gradient: string; border: string
+  hex: string; tint: string; textHex: string
+  bg: string; bgTint: string; text: string; ring: string; border: string
 }> = {
-  platform: { hex: '#2545F5', hex2: '#19C2D8', tint: '#E9EDFF', bg: 'bg-platform-500', bgTint: 'bg-platform-100', text: 'text-platform-700', ring: 'ring-platform-500', border: 'border-platform-500', gradient: 'from-[#2545F5] via-[#4f46e5] to-[#19C2D8]' },
-  reports: { hex: '#8B5CF6', hex2: '#EC4899', tint: '#F1EAFF', bg: 'bg-reports-500', bgTint: 'bg-reports-100', text: 'text-reports-700', ring: 'ring-reports-500', border: 'border-reports-500', gradient: 'from-[#7c3aed] via-[#8b5cf6] to-[#ec4899]' },
-  claims: { hex: '#F59E0B', hex2: '#F97316', tint: '#FFF4DC', bg: 'bg-claims-500', bgTint: 'bg-claims-100', text: 'text-claims-700', ring: 'ring-claims-500', border: 'border-claims-500', gradient: 'from-[#f97316] via-[#f59e0b] to-[#facc15]' },
-  aftercare: { hex: '#EC4899', hex2: '#8B5CF6', tint: '#FDE7F3', bg: 'bg-aftercare-500', bgTint: 'bg-aftercare-100', text: 'text-aftercare-700', ring: 'ring-aftercare-500', border: 'border-aftercare-500', gradient: 'from-[#db2777] via-[#ec4899] to-[#f472b6]' },
-  scribe: { hex: '#14B8A6', hex2: '#0EA5E9', tint: '#DCFAF5', bg: 'bg-scribe-500', bgTint: 'bg-scribe-100', text: 'text-scribe-700', ring: 'ring-scribe-500', border: 'border-scribe-500', gradient: 'from-[#0d9488] via-[#14b8a6] to-[#22d3ee]' },
-  infection: { hex: '#F43F5E', hex2: '#F97316', tint: '#FFE6EA', bg: 'bg-infection-500', bgTint: 'bg-infection-100', text: 'text-infection-700', ring: 'ring-infection-500', border: 'border-infection-500', gradient: 'from-[#e11d48] via-[#f43f5e] to-[#fb923c]' },
-  physio: { hex: '#22C55E', hex2: '#14B8A6', tint: '#E3F9EA', bg: 'bg-physio-500', bgTint: 'bg-physio-100', text: 'text-physio-700', ring: 'ring-physio-500', border: 'border-physio-500', gradient: 'from-[#16a34a] via-[#22c55e] to-[#a3e635]' },
-  eldercare: { hex: '#0EA5E9', hex2: '#6366F1', tint: '#E0F4FE', bg: 'bg-eldercare-500', bgTint: 'bg-eldercare-100', text: 'text-eldercare-700', ring: 'ring-eldercare-500', border: 'border-eldercare-500', gradient: 'from-[#0284c7] via-[#0ea5e9] to-[#6366f1]' },
+  platform: { hex: '#3B5BDB', tint: '#EEF1FC', textHex: '#2F47AD', bg: 'bg-platform-500', bgTint: 'bg-platform-100', text: 'text-platform-700', ring: 'ring-platform-500', border: 'border-platform-500' },
+  reports: { hex: '#7A5AC8', tint: '#F3F0FA', textHex: '#5E43A3', bg: 'bg-reports-500', bgTint: 'bg-reports-100', text: 'text-reports-700', ring: 'ring-reports-500', border: 'border-reports-500' },
+  claims: { hex: '#C27A1A', tint: '#FBF4EA', textHex: '#8A5410', bg: 'bg-claims-500', bgTint: 'bg-claims-100', text: 'text-claims-700', ring: 'ring-claims-500', border: 'border-claims-500' },
+  aftercare: { hex: '#B5527A', tint: '#FAF0F4', textHex: '#8E3A5C', bg: 'bg-aftercare-500', bgTint: 'bg-aftercare-100', text: 'text-aftercare-700', ring: 'ring-aftercare-500', border: 'border-aftercare-500' },
+  scribe: { hex: '#108A80', tint: '#EBF6F5', textHex: '#0B6A62', bg: 'bg-scribe-500', bgTint: 'bg-scribe-100', text: 'text-scribe-700', ring: 'ring-scribe-500', border: 'border-scribe-500' },
+  infection: { hex: '#B9474F', tint: '#FBEFEF', textHex: '#923339', bg: 'bg-infection-500', bgTint: 'bg-infection-100', text: 'text-infection-700', ring: 'ring-infection-500', border: 'border-infection-500' },
+  physio: { hex: '#3F8F5A', tint: '#EEF6F0', textHex: '#2C6B42', bg: 'bg-physio-500', bgTint: 'bg-physio-100', text: 'text-physio-700', ring: 'ring-physio-500', border: 'border-physio-500' },
+  eldercare: { hex: '#3A7CC0', tint: '#EEF4FA', textHex: '#285E96', bg: 'bg-eldercare-500', bgTint: 'bg-eldercare-100', text: 'text-eldercare-700', ring: 'ring-eldercare-500', border: 'border-eldercare-500' },
 }
 
-/** A bright categorical palette for charts with several series. */
-export const chartPalette = ['#2545F5', '#EC4899', '#F59E0B', '#14B8A6', '#8B5CF6', '#22C55E', '#F43F5E', '#0EA5E9']
+/**
+ * Categorical chart palette, assigned in this fixed order (never cycled past 8; fold extras into "Other").
+ * Validated for colour-vision deficiency on white (adjacent ΔE ≥ 12, normal-vision ΔE ≥ 16).
+ * Slots 2 and 4 are under 3:1 on white, so charts that use them keep a legend, tooltip or direct labels.
+ */
+export const chartPalette = ['#3B5BDB', '#D9822B', '#109B8E', '#C9A227', '#B5527A', '#7A5AC8', '#3F8F5A', '#4C8BD6']
+
+/** Neutral ink for chart axes, gridlines and tooltips. */
+export const chartInk = { axis: '#667085', grid: '#EEF0F3', tooltipBorder: '#E4E7EC' }

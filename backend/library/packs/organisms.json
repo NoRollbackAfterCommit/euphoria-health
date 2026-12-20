@@ -1,0 +1,2371 @@
+{
+ "pack": "organisms",
+ "kind": "organism",
+ "version": "2026.12.1",
+ "title": "Organisms and resistance phenotypes",
+ "publisher": "Euphoria Health clinical content",
+ "sources": [
+  {
+   "key": "who_bppl",
+   "citation": "WHO Bacterial Priority Pathogens List 2024",
+   "url": "https://www.who.int/publications/i/item/9789240093461"
+  },
+  {
+   "key": "who_fppl",
+   "citation": "WHO Fungal Priority Pathogens List 2022",
+   "url": "https://www.who.int/publications/i/item/9789240060241"
+  },
+  {
+   "key": "cdc_nhsn",
+   "citation": "CDC National Healthcare Safety Network (NHSN) organism list and multidrug-resistant organism definitions",
+   "url": "https://www.cdc.gov/nhsn/"
+  }
+ ],
+ "review": {
+  "status": "draft",
+  "note": "Microbiologist review needed. watchlist is true for species and phenotypes covered by a WHO BPPL 2024 entry (bppl_2024 gives the priority tier and the resistance that defines the entry); a species is a priority pathogen only when it carries that resistance. Codes are local short codes (existing KPN, ECO, SAU, PAE, ABA, EFM kept); SNOMED CT organism codes to be added by the importer. Bengali and Hindi transliterations need native-speaker review."
+ },
+ "items": [
+  {
+   "code": "SAU",
+   "display": "Staphylococcus aureus",
+   "labels": {
+    "bn": "স্ট্যাফাইলোকক্কাস অরিয়াস",
+    "hi": "स्टैफिलोकोकस ऑरियस"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": true,
+    "group": "bacterium",
+    "bppl_2024": {
+     "priority": "high",
+     "resistance": "methicillin resistance (MRSA)"
+    }
+   },
+   "synonyms": [
+    "S. aureus",
+    "Staph aureus"
+   ]
+  },
+  {
+   "code": "SEP",
+   "display": "Staphylococcus epidermidis",
+   "labels": {
+    "bn": "স্ট্যাফাইলোকক্কাস এপিডার্মিডিস",
+    "hi": "स्टैफिलोकोकस एपिडर्मिडिस"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": false,
+    "group": "bacterium"
+   },
+   "synonyms": [
+    "S. epidermidis"
+   ]
+  },
+  {
+   "code": "SHA",
+   "display": "Staphylococcus haemolyticus",
+   "labels": {
+    "bn": "স্ট্যাফাইলোকক্কাস হিমোলাইটিকাস",
+    "hi": "स्टैफिलोकोकस हीमोलिटिकस"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": false,
+    "group": "bacterium"
+   },
+   "synonyms": [
+    "S. haemolyticus"
+   ]
+  },
+  {
+   "code": "SSA",
+   "display": "Staphylococcus saprophyticus",
+   "labels": {
+    "bn": "স্ট্যাফাইলোকক্কাস স্যাপ্রোফাইটিকাস",
+    "hi": "स्टैफिलोकोकस सैप्रोफ़ाइटिकस"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": false,
+    "group": "bacterium"
+   }
+  },
+  {
+   "code": "SLU",
+   "display": "Staphylococcus lugdunensis",
+   "labels": {
+    "bn": "স্ট্যাফাইলোকক্কাস লুগডুনেনসিস",
+    "hi": "स्टैफिलोकोकस लुगडुनेन्सिस"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": false,
+    "group": "bacterium"
+   }
+  },
+  {
+   "code": "CONS",
+   "display": "Coagulase-negative staphylococci",
+   "labels": {
+    "bn": "কোয়াগুলেজ-নেগেটিভ স্ট্যাফাইলোকক্কাই",
+    "hi": "कोएगुलेज़-नेगेटिव स्टैफिलोकोकाई"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": false,
+    "group": "bacterium"
+   },
+   "synonyms": [
+    "CoNS",
+    "CONS"
+   ]
+  },
+  {
+   "code": "SPN",
+   "display": "Streptococcus pneumoniae",
+   "labels": {
+    "bn": "স্ট্রেপটোকক্কাস নিউমোনি",
+    "hi": "स्ट्रेप्टोकोकस न्यूमोनी"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": true,
+    "group": "bacterium",
+    "bppl_2024": {
+     "priority": "medium",
+     "resistance": "macrolide resistance"
+    }
+   },
+   "synonyms": [
+    "Pneumococcus"
+   ]
+  },
+  {
+   "code": "SPY",
+   "display": "Streptococcus pyogenes (group A)",
+   "labels": {
+    "bn": "স্ট্রেপটোকক্কাস পায়োজিনিস (গ্রুপ এ)",
+    "hi": "स्ट्रेप्टोकोकस पायोजीनीज़ (ग्रुप ए)"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": true,
+    "group": "bacterium",
+    "bppl_2024": {
+     "priority": "medium",
+     "resistance": "macrolide resistance (group A streptococci)"
+    }
+   },
+   "synonyms": [
+    "GAS",
+    "Group A Streptococcus"
+   ]
+  },
+  {
+   "code": "SAG",
+   "display": "Streptococcus agalactiae (group B)",
+   "labels": {
+    "bn": "স্ট্রেপটোকক্কাস অ্যাগাল্যাকটি (গ্রুপ বি)",
+    "hi": "स्ट्रेप्टोकोकस एगैलेक्टी (ग्रुप बी)"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": true,
+    "group": "bacterium",
+    "bppl_2024": {
+     "priority": "medium",
+     "resistance": "penicillin resistance (group B streptococci)"
+    }
+   },
+   "synonyms": [
+    "GBS",
+    "Group B Streptococcus"
+   ]
+  },
+  {
+   "code": "SDY",
+   "display": "Streptococcus dysgalactiae",
+   "labels": {
+    "bn": "স্ট্রেপটোকক্কাস ডিসগ্যাল্যাকটি",
+    "hi": "स्ट्रेप्टोकोकस डिसगैलेक्टी"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": false,
+    "group": "bacterium"
+   },
+   "synonyms": [
+    "Group C/G streptococci"
+   ]
+  },
+  {
+   "code": "SVI",
+   "display": "Viridans group streptococci",
+   "labels": {
+    "bn": "ভিরিড্যান্স গ্রুপ স্ট্রেপটোকক্কাই",
+    "hi": "विरिडांस ग्रुप स्ट्रेप्टोकोकाई"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": false,
+    "group": "bacterium"
+   },
+   "synonyms": [
+    "Streptococcus viridans"
+   ]
+  },
+  {
+   "code": "SGA",
+   "display": "Streptococcus gallolyticus",
+   "labels": {
+    "bn": "স্ট্রেপটোকক্কাস গ্যালোলাইটিকাস",
+    "hi": "स्ट्रेप्टोकोकस गैलोलिटिकस"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": false,
+    "group": "bacterium"
+   },
+   "synonyms": [
+    "Streptococcus bovis group"
+   ]
+  },
+  {
+   "code": "EFA",
+   "display": "Enterococcus faecalis",
+   "labels": {
+    "bn": "এন্টেরোকক্কাস ফিক্যালিস",
+    "hi": "एंटरोकोकस फ़ीकैलिस"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": false,
+    "group": "bacterium"
+   },
+   "synonyms": [
+    "E. faecalis"
+   ]
+  },
+  {
+   "code": "EFM",
+   "display": "Enterococcus faecium",
+   "labels": {
+    "bn": "এন্টেরোকক্কাস ফিসিয়াম",
+    "hi": "एंटरोकोकस फ़ीशियम"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": true,
+    "group": "bacterium",
+    "bppl_2024": {
+     "priority": "high",
+     "resistance": "vancomycin resistance (VRE)"
+    }
+   },
+   "synonyms": [
+    "E. faecium"
+   ]
+  },
+  {
+   "code": "ENT",
+   "display": "Enterococcus species",
+   "labels": {
+    "bn": "এন্টেরোকক্কাস প্রজাতি",
+    "hi": "एंटरोकोकस प्रजाति"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": false,
+    "group": "bacterium"
+   },
+   "synonyms": [
+    "Enterococcus spp."
+   ]
+  },
+  {
+   "code": "LMO",
+   "display": "Listeria monocytogenes",
+   "labels": {
+    "bn": "লিস্টেরিয়া মনোসাইটোজিনিস",
+    "hi": "लिस्टेरिया मोनोसाइटोजीनीज़"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": false,
+    "group": "bacterium"
+   }
+  },
+  {
+   "code": "CDI",
+   "display": "Corynebacterium diphtheriae",
+   "labels": {
+    "bn": "করিনেব্যাকটেরিয়াম ডিপথেরি",
+    "hi": "कोरिनेबैक्टीरियम डिप्थीरी"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": false,
+    "group": "bacterium"
+   }
+  },
+  {
+   "code": "COR",
+   "display": "Corynebacterium species (diphtheroids)",
+   "labels": {
+    "bn": "করিনেব্যাকটেরিয়াম প্রজাতি (ডিপথেরয়েড)",
+    "hi": "कोरिनेबैक्टीरियम प्रजाति (डिप्थेरॉइड)"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": false,
+    "group": "bacterium"
+   },
+   "synonyms": [
+    "Diphtheroids"
+   ]
+  },
+  {
+   "code": "BCE",
+   "display": "Bacillus cereus",
+   "labels": {
+    "bn": "ব্যাসিলাস সিরিয়াস",
+    "hi": "बैसिलस सेरियस"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": false,
+    "group": "bacterium"
+   }
+  },
+  {
+   "code": "BAS",
+   "display": "Bacillus species",
+   "labels": {
+    "bn": "ব্যাসিলাস প্রজাতি",
+    "hi": "बैसिलस प्रजाति"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": false,
+    "group": "bacterium"
+   },
+   "synonyms": [
+    "Bacillus spp."
+   ]
+  },
+  {
+   "code": "CDF",
+   "display": "Clostridioides difficile",
+   "labels": {
+    "bn": "ক্লস্ট্রিডিয়োইডিস ডিফিসাইল",
+    "hi": "क्लॉस्ट्रिडियोइड्स डिफ़िसाइल"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": false,
+    "group": "bacterium"
+   },
+   "synonyms": [
+    "Clostridium difficile",
+    "C. diff"
+   ]
+  },
+  {
+   "code": "CPF",
+   "display": "Clostridium perfringens",
+   "labels": {
+    "bn": "ক্লস্ট্রিডিয়াম পারফ্রিনজেন্স",
+    "hi": "क्लॉस्ट्रिडियम परफ़्रिंजेंस"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": false,
+    "group": "bacterium"
+   }
+  },
+  {
+   "code": "CTE",
+   "display": "Clostridium tetani",
+   "labels": {
+    "bn": "ক্লস্ট্রিডিয়াম টিটানি",
+    "hi": "क्लॉस्ट्रिडियम टेटानी"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": false,
+    "group": "bacterium"
+   }
+  },
+  {
+   "code": "NOC",
+   "display": "Nocardia species",
+   "labels": {
+    "bn": "নোকার্ডিয়া প্রজাতি",
+    "hi": "नोकार्डिया प्रजाति"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": false,
+    "group": "bacterium"
+   },
+   "synonyms": [
+    "Nocardia spp."
+   ]
+  },
+  {
+   "code": "ACM",
+   "display": "Actinomyces species",
+   "labels": {
+    "bn": "অ্যাকটিনোমাইসিস প্রজাতি",
+    "hi": "एक्टिनोमाइसीज़ प्रजाति"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": false,
+    "group": "bacterium"
+   }
+  },
+  {
+   "code": "CAC",
+   "display": "Cutibacterium acnes",
+   "labels": {
+    "bn": "কিউটিব্যাকটেরিয়াম অ্যাকনিস",
+    "hi": "क्यूटीबैक्टीरियम एक्नीज़"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": false,
+    "group": "bacterium"
+   },
+   "synonyms": [
+    "Propionibacterium acnes"
+   ]
+  },
+  {
+   "code": "MCC",
+   "display": "Micrococcus species",
+   "labels": {
+    "bn": "মাইক্রোকক্কাস প্রজাতি",
+    "hi": "माइक्रोकोकस प्रजाति"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": false,
+    "group": "bacterium"
+   }
+  },
+  {
+   "code": "ECO",
+   "display": "Escherichia coli",
+   "labels": {
+    "bn": "এশেরিকিয়া কোলাই",
+    "hi": "एशेरिकिया कोलाई"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "bacterium",
+    "bppl_2024": {
+     "priority": "critical",
+     "resistance": "third-generation cephalosporin or carbapenem resistance (Enterobacterales)"
+    }
+   },
+   "synonyms": [
+    "E. coli"
+   ]
+  },
+  {
+   "code": "KPN",
+   "display": "Klebsiella pneumoniae",
+   "labels": {
+    "bn": "ক্লেবসিয়েলা নিউমোনি",
+    "hi": "क्लेबसिएला न्यूमोनी"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "bacterium",
+    "bppl_2024": {
+     "priority": "critical",
+     "resistance": "third-generation cephalosporin or carbapenem resistance (Enterobacterales)"
+    }
+   },
+   "synonyms": [
+    "K. pneumoniae"
+   ]
+  },
+  {
+   "code": "KOX",
+   "display": "Klebsiella oxytoca",
+   "labels": {
+    "bn": "ক্লেবসিয়েলা অক্সিটোকা",
+    "hi": "क्लेबसिएला ऑक्सीटोका"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "bacterium",
+    "bppl_2024": {
+     "priority": "critical",
+     "resistance": "third-generation cephalosporin or carbapenem resistance (Enterobacterales)"
+    }
+   }
+  },
+  {
+   "code": "KAE",
+   "display": "Klebsiella aerogenes",
+   "labels": {
+    "bn": "ক্লেবসিয়েলা অ্যারোজিনিস",
+    "hi": "क्लेबसिएला एरोजीनीज़"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "bacterium",
+    "bppl_2024": {
+     "priority": "critical",
+     "resistance": "third-generation cephalosporin or carbapenem resistance (Enterobacterales)"
+    }
+   },
+   "synonyms": [
+    "Enterobacter aerogenes"
+   ]
+  },
+  {
+   "code": "ECL",
+   "display": "Enterobacter cloacae complex",
+   "labels": {
+    "bn": "এন্টেরোব্যাকটার ক্লোয়াকি কমপ্লেক্স",
+    "hi": "एंटरोबैक्टर क्लोएकी कॉम्प्लेक्स"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "bacterium",
+    "bppl_2024": {
+     "priority": "critical",
+     "resistance": "third-generation cephalosporin or carbapenem resistance (Enterobacterales)"
+    }
+   },
+   "synonyms": [
+    "Enterobacter cloacae"
+   ]
+  },
+  {
+   "code": "CFR",
+   "display": "Citrobacter freundii",
+   "labels": {
+    "bn": "সাইট্রোব্যাকটার ফ্রয়েন্ডি",
+    "hi": "सिट्रोबैक्टर फ़्रॉयंडी"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "bacterium",
+    "bppl_2024": {
+     "priority": "critical",
+     "resistance": "third-generation cephalosporin or carbapenem resistance (Enterobacterales)"
+    }
+   }
+  },
+  {
+   "code": "CKO",
+   "display": "Citrobacter koseri",
+   "labels": {
+    "bn": "সাইট্রোব্যাকটার কোসেরি",
+    "hi": "सिट्रोबैक्टर कोसेरी"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "bacterium",
+    "bppl_2024": {
+     "priority": "critical",
+     "resistance": "third-generation cephalosporin or carbapenem resistance (Enterobacterales)"
+    }
+   }
+  },
+  {
+   "code": "PMI",
+   "display": "Proteus mirabilis",
+   "labels": {
+    "bn": "প্রোটিয়াস মিরাবিলিস",
+    "hi": "प्रोटियस मिराबिलिस"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "bacterium",
+    "bppl_2024": {
+     "priority": "critical",
+     "resistance": "third-generation cephalosporin or carbapenem resistance (Enterobacterales)"
+    }
+   }
+  },
+  {
+   "code": "PVU",
+   "display": "Proteus vulgaris",
+   "labels": {
+    "bn": "প্রোটিয়াস ভালগারিস",
+    "hi": "प्रोटियस वल्गेरिस"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "bacterium",
+    "bppl_2024": {
+     "priority": "critical",
+     "resistance": "third-generation cephalosporin or carbapenem resistance (Enterobacterales)"
+    }
+   }
+  },
+  {
+   "code": "MMO",
+   "display": "Morganella morganii",
+   "labels": {
+    "bn": "মর্গানেলা মর্গানি",
+    "hi": "मॉर्गनेला मॉर्गनी"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "bacterium",
+    "bppl_2024": {
+     "priority": "critical",
+     "resistance": "third-generation cephalosporin or carbapenem resistance (Enterobacterales)"
+    }
+   }
+  },
+  {
+   "code": "PRE",
+   "display": "Providencia rettgeri",
+   "labels": {
+    "bn": "প্রভিডেন্সিয়া রেটগেরি",
+    "hi": "प्रोविडेंसिया रेटगेरी"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "bacterium",
+    "bppl_2024": {
+     "priority": "critical",
+     "resistance": "third-generation cephalosporin or carbapenem resistance (Enterobacterales)"
+    }
+   }
+  },
+  {
+   "code": "PRS",
+   "display": "Providencia stuartii",
+   "labels": {
+    "bn": "প্রভিডেন্সিয়া স্টুয়ার্টি",
+    "hi": "प्रोविडेंसिया स्टुअर्टी"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "bacterium",
+    "bppl_2024": {
+     "priority": "critical",
+     "resistance": "third-generation cephalosporin or carbapenem resistance (Enterobacterales)"
+    }
+   }
+  },
+  {
+   "code": "SMA",
+   "display": "Serratia marcescens",
+   "labels": {
+    "bn": "সেরাশিয়া মারসেসেন্স",
+    "hi": "सेराटिया मार्सेसेंस"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "bacterium",
+    "bppl_2024": {
+     "priority": "critical",
+     "resistance": "third-generation cephalosporin or carbapenem resistance (Enterobacterales)"
+    }
+   }
+  },
+  {
+   "code": "STY",
+   "display": "Salmonella Typhi",
+   "labels": {
+    "bn": "সালমোনেলা টাইফি",
+    "hi": "सैल्मोनेला टाइफ़ी"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "bacterium",
+    "bppl_2024": {
+     "priority": "high",
+     "resistance": "fluoroquinolone resistance"
+    }
+   },
+   "synonyms": [
+    "Salmonella enterica serovar Typhi"
+   ]
+  },
+  {
+   "code": "SPT",
+   "display": "Salmonella Paratyphi A",
+   "labels": {
+    "bn": "সালমোনেলা প্যারাটাইফি এ",
+    "hi": "सैल्मोनेला पैराटाइफ़ी ए"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": false,
+    "group": "bacterium"
+   },
+   "synonyms": [
+    "Salmonella enterica serovar Paratyphi A"
+   ]
+  },
+  {
+   "code": "NTS",
+   "display": "Non-typhoidal Salmonella",
+   "labels": {
+    "bn": "নন-টাইফয়েডাল সালমোনেলা",
+    "hi": "नॉन-टाइफ़ॉइडल सैल्मोनेला"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "bacterium",
+    "bppl_2024": {
+     "priority": "high",
+     "resistance": "fluoroquinolone resistance"
+    }
+   },
+   "synonyms": [
+    "Salmonella spp. (non-typhoidal)"
+   ]
+  },
+  {
+   "code": "SHI",
+   "display": "Shigella species",
+   "labels": {
+    "bn": "শিগেলা প্রজাতি",
+    "hi": "शिगेला प्रजाति"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "bacterium",
+    "bppl_2024": {
+     "priority": "high",
+     "resistance": "fluoroquinolone resistance"
+    }
+   },
+   "synonyms": [
+    "Shigella spp."
+   ]
+  },
+  {
+   "code": "SFL",
+   "display": "Shigella flexneri",
+   "labels": {
+    "bn": "শিগেলা ফ্লেক্সনারি",
+    "hi": "शिगेला फ़्लेक्सनेरी"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "bacterium",
+    "bppl_2024": {
+     "priority": "high",
+     "resistance": "fluoroquinolone resistance"
+    }
+   }
+  },
+  {
+   "code": "SSO",
+   "display": "Shigella sonnei",
+   "labels": {
+    "bn": "শিগেলা সনেই",
+    "hi": "शिगेला सोनेई"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "bacterium",
+    "bppl_2024": {
+     "priority": "high",
+     "resistance": "fluoroquinolone resistance"
+    }
+   }
+  },
+  {
+   "code": "YEN",
+   "display": "Yersinia enterocolitica",
+   "labels": {
+    "bn": "ইয়ারসিনিয়া এন্টেরোকোলাইটিকা",
+    "hi": "यर्सिनिया एंटरोकोलिटिका"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": false,
+    "group": "bacterium"
+   }
+  },
+  {
+   "code": "PAE",
+   "display": "Pseudomonas aeruginosa",
+   "labels": {
+    "bn": "সিউডোমোনাস অ্যারুজিনোসা",
+    "hi": "स्यूडोमोनास एरुजिनोसा"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "bacterium",
+    "bppl_2024": {
+     "priority": "high",
+     "resistance": "carbapenem resistance"
+    }
+   },
+   "synonyms": [
+    "P. aeruginosa"
+   ]
+  },
+  {
+   "code": "PSE",
+   "display": "Pseudomonas species",
+   "labels": {
+    "bn": "সিউডোমোনাস প্রজাতি",
+    "hi": "स्यूडोमोनास प्रजाति"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": false,
+    "group": "bacterium"
+   },
+   "synonyms": [
+    "Pseudomonas spp."
+   ]
+  },
+  {
+   "code": "ABA",
+   "display": "Acinetobacter baumannii",
+   "labels": {
+    "bn": "অ্যাসিনেটোব্যাকটার বাউমানি",
+    "hi": "एसिनेटोबैक्टर बॉमानी"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "bacterium",
+    "bppl_2024": {
+     "priority": "critical",
+     "resistance": "carbapenem resistance"
+    }
+   },
+   "synonyms": [
+    "A. baumannii",
+    "Acinetobacter baumannii complex"
+   ]
+  },
+  {
+   "code": "ACI",
+   "display": "Acinetobacter species",
+   "labels": {
+    "bn": "অ্যাসিনেটোব্যাকটার প্রজাতি",
+    "hi": "एसिनेटोबैक्टर प्रजाति"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": false,
+    "group": "bacterium"
+   },
+   "synonyms": [
+    "Acinetobacter spp."
+   ]
+  },
+  {
+   "code": "STM",
+   "display": "Stenotrophomonas maltophilia",
+   "labels": {
+    "bn": "স্টেনোট্রোফোমোনাস মল্টোফিলিয়া",
+    "hi": "स्टेनोट्रोफ़ोमोनास माल्टोफ़िलिया"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": false,
+    "group": "bacterium"
+   }
+  },
+  {
+   "code": "BCC",
+   "display": "Burkholderia cepacia complex",
+   "labels": {
+    "bn": "বারখোল্ডেরিয়া সেপাসিয়া কমপ্লেক্স",
+    "hi": "बर्कहोल्डेरिया सेपेसिया कॉम्प्लेक्स"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": false,
+    "group": "bacterium"
+   }
+  },
+  {
+   "code": "BPS",
+   "display": "Burkholderia pseudomallei",
+   "labels": {
+    "bn": "বারখোল্ডেরিয়া সিউডোম্যালিয়াই",
+    "hi": "बर्कहोल्डेरिया स्यूडोमैलियाई"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": false,
+    "group": "bacterium"
+   },
+   "synonyms": [
+    "Melioidosis agent"
+   ]
+  },
+  {
+   "code": "AHY",
+   "display": "Aeromonas hydrophila",
+   "labels": {
+    "bn": "অ্যারোমোনাস হাইড্রোফিলা",
+    "hi": "एरोमोनास हाइड्रोफ़िला"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": false,
+    "group": "bacterium"
+   }
+  },
+  {
+   "code": "VCH",
+   "display": "Vibrio cholerae",
+   "labels": {
+    "bn": "ভিব্রিও কলেরি",
+    "hi": "विब्रियो कॉलेरी"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": false,
+    "group": "bacterium"
+   }
+  },
+  {
+   "code": "VPA",
+   "display": "Vibrio parahaemolyticus",
+   "labels": {
+    "bn": "ভিব্রিও প্যারাহিমোলাইটিকাস",
+    "hi": "विब्रियो पैराहीमोलिटिकस"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": false,
+    "group": "bacterium"
+   }
+  },
+  {
+   "code": "HIN",
+   "display": "Haemophilus influenzae",
+   "labels": {
+    "bn": "হিমোফিলাস ইনফ্লুয়েঞ্জি",
+    "hi": "हीमोफ़िलस इन्फ़्लुएंज़ी"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "bacterium",
+    "bppl_2024": {
+     "priority": "medium",
+     "resistance": "ampicillin resistance"
+    }
+   },
+   "synonyms": [
+    "H. influenzae"
+   ]
+  },
+  {
+   "code": "HPI",
+   "display": "Haemophilus parainfluenzae",
+   "labels": {
+    "bn": "হিমোফিলাস প্যারাইনফ্লুয়েঞ্জি",
+    "hi": "हीमोफ़िलस पैराइन्फ़्लुएंज़ी"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": false,
+    "group": "bacterium"
+   }
+  },
+  {
+   "code": "MCA",
+   "display": "Moraxella catarrhalis",
+   "labels": {
+    "bn": "মোরাক্সেলা ক্যাটারালিস",
+    "hi": "मोराक्सेला कैटरैलिस"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": false,
+    "group": "bacterium"
+   }
+  },
+  {
+   "code": "NGO",
+   "display": "Neisseria gonorrhoeae",
+   "labels": {
+    "bn": "নাইসেরিয়া গনোরি",
+    "hi": "नाइसेरिया गोनोरी"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "bacterium",
+    "bppl_2024": {
+     "priority": "high",
+     "resistance": "third-generation cephalosporin and/or fluoroquinolone resistance"
+    }
+   },
+   "synonyms": [
+    "Gonococcus"
+   ]
+  },
+  {
+   "code": "NME",
+   "display": "Neisseria meningitidis",
+   "labels": {
+    "bn": "নাইসেরিয়া মেনিনজাইটিডিস",
+    "hi": "नाइसेरिया मेनिंजाइटिडिस"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": false,
+    "group": "bacterium"
+   },
+   "synonyms": [
+    "Meningococcus"
+   ]
+  },
+  {
+   "code": "HPY",
+   "display": "Helicobacter pylori",
+   "labels": {
+    "bn": "হেলিকোব্যাকটার পাইলোরি",
+    "hi": "हेलिकोबैक्टर पाइलोरी"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": false,
+    "group": "bacterium"
+   },
+   "synonyms": [
+    "H. pylori"
+   ]
+  },
+  {
+   "code": "CJE",
+   "display": "Campylobacter jejuni",
+   "labels": {
+    "bn": "ক্যাম্পাইলোব্যাকটার জেজুনি",
+    "hi": "कैम्पाइलोबैक्टर जेजुनी"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": false,
+    "group": "bacterium"
+   }
+  },
+  {
+   "code": "BRU",
+   "display": "Brucella species",
+   "labels": {
+    "bn": "ব্রুসেলা প্রজাতি",
+    "hi": "ब्रुसेला प्रजाति"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": false,
+    "group": "bacterium"
+   },
+   "synonyms": [
+    "Brucella spp."
+   ]
+  },
+  {
+   "code": "BPE",
+   "display": "Bordetella pertussis",
+   "labels": {
+    "bn": "বোর্ডেটেলা পারটুসিস",
+    "hi": "बोर्डेटेला पर्टुसिस"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": false,
+    "group": "bacterium"
+   }
+  },
+  {
+   "code": "LPN",
+   "display": "Legionella pneumophila",
+   "labels": {
+    "bn": "লিজিওনেলা নিউমোফিলা",
+    "hi": "लीजियोनेला न्यूमोफ़िला"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": false,
+    "group": "bacterium"
+   }
+  },
+  {
+   "code": "EMS",
+   "display": "Elizabethkingia meningoseptica",
+   "labels": {
+    "bn": "এলিজাবেথকিঙ্গিয়া মেনিনগোসেপটিকা",
+    "hi": "एलिज़ाबेथकिंगिया मेनिंगोसेप्टिका"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": false,
+    "group": "bacterium"
+   }
+  },
+  {
+   "code": "CIN",
+   "display": "Chryseobacterium indologenes",
+   "labels": {
+    "bn": "ক্রাইসিওব্যাকটেরিয়াম ইন্ডোলোজিনিস",
+    "hi": "क्राइसियोबैक्टीरियम इंडोलोजीनीज़"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": false,
+    "group": "bacterium"
+   }
+  },
+  {
+   "code": "BFR",
+   "display": "Bacteroides fragilis",
+   "labels": {
+    "bn": "ব্যাকটেরয়েডিস ফ্র্যাজিলিস",
+    "hi": "बैक्टेरॉइड्स फ़्रैजिलिस"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": false,
+    "group": "bacterium"
+   }
+  },
+  {
+   "code": "FUS",
+   "display": "Fusobacterium species",
+   "labels": {
+    "bn": "ফিউসোব্যাকটেরিয়াম প্রজাতি",
+    "hi": "फ़्यूसोबैक्टीरियम प्रजाति"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": false,
+    "group": "bacterium"
+   }
+  },
+  {
+   "code": "PMU",
+   "display": "Pasteurella multocida",
+   "labels": {
+    "bn": "পাস্তুরেলা মাল্টোসিডা",
+    "hi": "पाश्चुरेला मल्टोसिडा"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": false,
+    "group": "bacterium"
+   }
+  },
+  {
+   "code": "LEP",
+   "display": "Leptospira species",
+   "labels": {
+    "bn": "লেপটোস্পাইরা প্রজাতি",
+    "hi": "लेप्टोस्पाइरा प्रजाति"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "bacterium"
+   },
+   "synonyms": [
+    "Leptospira interrogans"
+   ]
+  },
+  {
+   "code": "OTS",
+   "display": "Orientia tsutsugamushi",
+   "labels": {
+    "bn": "ওরিয়েন্টিয়া সুসুগামুশি",
+    "hi": "ओरिएंटिया त्सुत्सुगामुशी"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "bacterium"
+   },
+   "synonyms": [
+    "Scrub typhus agent"
+   ]
+  },
+  {
+   "code": "RIC",
+   "display": "Rickettsia species",
+   "labels": {
+    "bn": "রিকেটসিয়া প্রজাতি",
+    "hi": "रिकेट्सिया प्रजाति"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "bacterium"
+   }
+  },
+  {
+   "code": "TPA",
+   "display": "Treponema pallidum",
+   "labels": {
+    "bn": "ট্রেপোনেমা প্যালিডাম",
+    "hi": "ट्रेपोनेमा पैलिडम"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "bacterium"
+   },
+   "synonyms": [
+    "Syphilis agent"
+   ]
+  },
+  {
+   "code": "CTR",
+   "display": "Chlamydia trachomatis",
+   "labels": {
+    "bn": "ক্ল্যামিডিয়া ট্র্যাকোমাটিস",
+    "hi": "क्लैमाइडिया ट्रैकोमैटिस"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "bacterium"
+   }
+  },
+  {
+   "code": "MPN",
+   "display": "Mycoplasma pneumoniae",
+   "labels": {
+    "bn": "মাইকোপ্লাজমা নিউমোনি",
+    "hi": "माइकोप्लाज़्मा न्यूमोनी"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "bacterium"
+   },
+   "synonyms": [
+    "Mycoplasmoides pneumoniae"
+   ]
+  },
+  {
+   "code": "MTB",
+   "display": "Mycobacterium tuberculosis complex",
+   "labels": {
+    "bn": "মাইকোব্যাকটেরিয়াম টিউবারকুলোসিস কমপ্লেক্স",
+    "hi": "माइकोबैक्टीरियम ट्यूबरकुलोसिस कॉम्प्लेक्स"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": true,
+    "group": "mycobacterium",
+    "bppl_2024": {
+     "priority": "critical",
+     "resistance": "rifampicin resistance"
+    }
+   },
+   "synonyms": [
+    "MTB",
+    "TB bacillus",
+    "Acid-fast bacilli (AFB)"
+   ]
+  },
+  {
+   "code": "MLE",
+   "display": "Mycobacterium leprae",
+   "labels": {
+    "bn": "মাইকোব্যাকটেরিয়াম লেপ্রি",
+    "hi": "माइकोबैक्टीरियम लेप्री"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "mycobacterium"
+   }
+  },
+  {
+   "code": "MAV",
+   "display": "Mycobacterium avium complex",
+   "labels": {
+    "bn": "মাইকোব্যাকটেরিয়াম অ্যাভিয়াম কমপ্লেক্স",
+    "hi": "माइकोबैक्टीरियम एवियम कॉम्प्लेक्स"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "mycobacterium"
+   },
+   "synonyms": [
+    "MAC"
+   ]
+  },
+  {
+   "code": "MAB",
+   "display": "Mycobacterium abscessus",
+   "labels": {
+    "bn": "মাইকোব্যাকটেরিয়াম অ্যাবসেসাস",
+    "hi": "माइकोबैक्टीरियम एब्सेसस"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "mycobacterium"
+   }
+  },
+  {
+   "code": "MFO",
+   "display": "Mycobacterium fortuitum",
+   "labels": {
+    "bn": "মাইকোব্যাকটেরিয়াম ফর্চুইটাম",
+    "hi": "माइकोबैक्टीरियम फ़ॉर्च्युइटम"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "mycobacterium"
+   }
+  },
+  {
+   "code": "NTM",
+   "display": "Non-tuberculous mycobacteria",
+   "labels": {
+    "bn": "নন-টিউবারকুলাস মাইকোব্যাকটেরিয়া",
+    "hi": "नॉन-ट्यूबरकुलस माइकोबैक्टीरिया"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "mycobacterium"
+   },
+   "synonyms": [
+    "NTM",
+    "Atypical mycobacteria"
+   ]
+  },
+  {
+   "code": "CAL",
+   "display": "Candida albicans",
+   "labels": {
+    "bn": "ক্যান্ডিডা অ্যালবিকান্স",
+    "hi": "कैंडिडा एल्बिकैंस"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "fungus",
+    "who_fppl_2022": "critical"
+   }
+  },
+  {
+   "code": "CTP",
+   "display": "Candida tropicalis",
+   "labels": {
+    "bn": "ক্যান্ডিডা ট্রপিক্যালিস",
+    "hi": "कैंडिडा ट्रॉपिकैलिस"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "fungus",
+    "who_fppl_2022": "high"
+   }
+  },
+  {
+   "code": "CPA",
+   "display": "Candida parapsilosis",
+   "labels": {
+    "bn": "ক্যান্ডিডা প্যারাপসিলোসিস",
+    "hi": "कैंडिडा पैराप्सिलोसिस"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "fungus",
+    "who_fppl_2022": "high"
+   }
+  },
+  {
+   "code": "CGL",
+   "display": "Candida glabrata",
+   "labels": {
+    "bn": "ক্যান্ডিডা গ্ল্যাব্রাটা",
+    "hi": "कैंडिडा ग्लैब्राटा"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "fungus",
+    "who_fppl_2022": "high"
+   },
+   "synonyms": [
+    "Nakaseomyces glabratus"
+   ]
+  },
+  {
+   "code": "CKR",
+   "display": "Candida krusei",
+   "labels": {
+    "bn": "ক্যান্ডিডা ক্রুসেই",
+    "hi": "कैंडिडा क्रूसेई"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "fungus"
+   },
+   "synonyms": [
+    "Pichia kudriavzevii"
+   ]
+  },
+  {
+   "code": "CAU",
+   "display": "Candida auris",
+   "labels": {
+    "bn": "ক্যান্ডিডা অরিস",
+    "hi": "कैंडिडा ऑरिस"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "fungus",
+    "who_fppl_2022": "critical"
+   },
+   "synonyms": [
+    "Candidozyma auris"
+   ]
+  },
+  {
+   "code": "CAN",
+   "display": "Candida species",
+   "labels": {
+    "bn": "ক্যান্ডিডা প্রজাতি",
+    "hi": "कैंडिडा प्रजाति"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "fungus"
+   },
+   "synonyms": [
+    "Candida spp.",
+    "Yeast"
+   ]
+  },
+  {
+   "code": "CNE",
+   "display": "Cryptococcus neoformans",
+   "labels": {
+    "bn": "ক্রিপটোকক্কাস নিওফরম্যান্স",
+    "hi": "क्रिप्टोकोकस नियोफ़ॉर्मैंस"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "fungus",
+    "who_fppl_2022": "critical"
+   }
+  },
+  {
+   "code": "AFU",
+   "display": "Aspergillus fumigatus",
+   "labels": {
+    "bn": "অ্যাসপারজিলাস ফিউমিগেটাস",
+    "hi": "एस्पर्जिलस फ़्यूमिगेटस"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "fungus",
+    "who_fppl_2022": "critical"
+   }
+  },
+  {
+   "code": "AFL",
+   "display": "Aspergillus flavus",
+   "labels": {
+    "bn": "অ্যাসপারজিলাস ফ্লেভাস",
+    "hi": "एस्पर्जिलस फ़्लेवस"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "fungus"
+   }
+  },
+  {
+   "code": "ANI",
+   "display": "Aspergillus niger",
+   "labels": {
+    "bn": "অ্যাসপারজিলাস নাইজার",
+    "hi": "एस्पर्जिलस नाइजर"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "fungus"
+   }
+  },
+  {
+   "code": "MUC",
+   "display": "Mucorales (Rhizopus, Mucor)",
+   "labels": {
+    "bn": "মিউকোরালেস (রাইজোপাস, মিউকর)",
+    "hi": "म्यूकोरेल्स (राइज़ोपस, म्यूकर)"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "fungus",
+    "who_fppl_2022": "high"
+   },
+   "synonyms": [
+    "Mucormycosis agents",
+    "Black fungus"
+   ]
+  },
+  {
+   "code": "HCA",
+   "display": "Histoplasma capsulatum",
+   "labels": {
+    "bn": "হিস্টোপ্লাজমা ক্যাপসুলেটাম",
+    "hi": "हिस्टोप्लाज़्मा कैप्सुलेटम"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "fungus",
+    "who_fppl_2022": "high"
+   }
+  },
+  {
+   "code": "PJI",
+   "display": "Pneumocystis jirovecii",
+   "labels": {
+    "bn": "নিউমোসিস্টিস জিরোভেসি",
+    "hi": "न्यूमोसिस्टिस जिरोवेसी"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "fungus"
+   },
+   "synonyms": [
+    "PCP agent"
+   ]
+  },
+  {
+   "code": "TRU",
+   "display": "Trichophyton rubrum",
+   "labels": {
+    "bn": "ট্রাইকোফাইটন রুব্রাম",
+    "hi": "ट्राइकोफ़ाइटन रुब्रम"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "fungus"
+   }
+  },
+  {
+   "code": "TIN",
+   "display": "Trichophyton mentagrophytes / interdigitale",
+   "labels": {
+    "bn": "ট্রাইকোফাইটন মেন্টাগ্রোফাইটিস / ইন্টারডিজিটেল",
+    "hi": "ट्राइकोफ़ाइटन मेंटाग्रोफ़ाइटीज़ / इंटरडिजिटेल"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "fungus"
+   },
+   "synonyms": [
+    "Trichophyton indotineae"
+   ]
+  },
+  {
+   "code": "FSP",
+   "display": "Fusarium species",
+   "labels": {
+    "bn": "ফিউজেরিয়াম প্রজাতি",
+    "hi": "फ़्यूज़ेरियम प्रजाति"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "fungus",
+    "who_fppl_2022": "high"
+   }
+  },
+  {
+   "code": "TAS",
+   "display": "Trichosporon asahii",
+   "labels": {
+    "bn": "ট্রাইকোস্পোরন আসাহি",
+    "hi": "ट्राइकोस्पोरोन असाही"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "fungus"
+   }
+  },
+  {
+   "code": "PFA",
+   "display": "Plasmodium falciparum",
+   "labels": {
+    "bn": "প্লাজমোডিয়াম ফ্যালসিপেরাম",
+    "hi": "प्लाज़्मोडियम फ़ैल्सीपेरम"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "parasite"
+   }
+  },
+  {
+   "code": "PVI",
+   "display": "Plasmodium vivax",
+   "labels": {
+    "bn": "প্লাজমোডিয়াম ভাইভ্যাক্স",
+    "hi": "प्लाज़्मोडियम वाइवैक्स"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "parasite"
+   }
+  },
+  {
+   "code": "EHI",
+   "display": "Entamoeba histolytica",
+   "labels": {
+    "bn": "এন্টামিবা হিস্টোলাইটিকা",
+    "hi": "एंटअमीबा हिस्टोलिटिका"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "parasite"
+   }
+  },
+  {
+   "code": "GLA",
+   "display": "Giardia lamblia",
+   "labels": {
+    "bn": "জিয়ার্ডিয়া ল্যাম্বলিয়া",
+    "hi": "जियार्डिया लैम्ब्लिया"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "parasite"
+   },
+   "synonyms": [
+    "Giardia duodenalis"
+   ]
+  },
+  {
+   "code": "LDO",
+   "display": "Leishmania donovani",
+   "labels": {
+    "bn": "লিশম্যানিয়া ডোনোভানি",
+    "hi": "लीशमैनिया डोनोवानी"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "parasite"
+   }
+  },
+  {
+   "code": "ALU",
+   "display": "Ascaris lumbricoides",
+   "labels": {
+    "bn": "অ্যাসকারিস লাম্ব্রিকয়েডিস",
+    "hi": "एस्केरिस लम्ब्रिकॉइडीज़"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "parasite"
+   },
+   "synonyms": [
+    "Roundworm"
+   ]
+  },
+  {
+   "code": "WBA",
+   "display": "Wuchereria bancrofti",
+   "labels": {
+    "bn": "উচেরেরিয়া ব্যানক্রফটি",
+    "hi": "वुचेरेरिया बैनक्रॉफ़्टी"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "parasite"
+   }
+  },
+  {
+   "code": "MRSA",
+   "display": "Methicillin-resistant Staphylococcus aureus (MRSA)",
+   "labels": {
+    "bn": "মেথিসিলিন-প্রতিরোধী স্ট্যাফাইলোকক্কাস অরিয়াস (এমআরএসএ)",
+    "hi": "मेथिसिलिन-प्रतिरोधी स्टैफिलोकोकस ऑरियस (एमआरएसए)"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": true,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "SAU"
+    ],
+    "bppl_2024": {
+     "priority": "high",
+     "resistance": "methicillin resistance"
+    }
+   }
+  },
+  {
+   "code": "MSSA",
+   "display": "Methicillin-susceptible Staphylococcus aureus (MSSA)",
+   "labels": {
+    "bn": "মেথিসিলিন-সংবেদনশীল স্ট্যাফাইলোকক্কাস অরিয়াস (এমএসএসএ)",
+    "hi": "मेथिसिलिन-संवेदनशील स्टैफिलोकोकस ऑरियस (एमएसएसए)"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": false,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "SAU"
+    ]
+   }
+  },
+  {
+   "code": "MRCONS",
+   "display": "Methicillin-resistant coagulase-negative staphylococci (MR-CoNS)",
+   "labels": {
+    "bn": "মেথিসিলিন-প্রতিরোধী কোয়াগুলেজ-নেগেটিভ স্ট্যাফাইলোকক্কাই",
+    "hi": "मेथिसिलिन-प्रतिरोधी कोएगुलेज़-नेगेटिव स्टैफिलोकोकाई"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": false,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "CONS",
+     "SEP",
+     "SHA"
+    ]
+   }
+  },
+  {
+   "code": "VRE",
+   "display": "Vancomycin-resistant Enterococcus (VRE)",
+   "labels": {
+    "bn": "ভ্যানকোমাইসিন-প্রতিরোধী এন্টেরোকক্কাস (ভিআরই)",
+    "hi": "वैनकोमाइसिन-प्रतिरोधी एंटरोकोकस (वीआरई)"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": true,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "EFM",
+     "EFA",
+     "ENT"
+    ],
+    "bppl_2024": {
+     "priority": "high",
+     "resistance": "vancomycin resistance (listed for E. faecium)"
+    }
+   }
+  },
+  {
+   "code": "VREFM",
+   "display": "Vancomycin-resistant Enterococcus faecium",
+   "labels": {
+    "bn": "ভ্যানকোমাইসিন-প্রতিরোধী এন্টেরোকক্কাস ফিসিয়াম",
+    "hi": "वैनकोमाइसिन-प्रतिरोधी एंटरोकोकस फ़ीशियम"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": true,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "EFM"
+    ],
+    "bppl_2024": {
+     "priority": "high",
+     "resistance": "vancomycin resistance"
+    }
+   }
+  },
+  {
+   "code": "ESBL",
+   "display": "ESBL-producing Enterobacterales",
+   "labels": {
+    "bn": "ইএসবিএল-উৎপাদনকারী এন্টেরোব্যাকটেরালিস",
+    "hi": "ईएसबीएल-उत्पादक एंटरोबैक्टेरेल्स"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "ECO",
+     "KPN",
+     "KOX",
+     "ECL",
+     "PMI"
+    ],
+    "bppl_2024": {
+     "priority": "critical",
+     "resistance": "third-generation cephalosporin resistance"
+    }
+   }
+  },
+  {
+   "code": "ESBL_ECO",
+   "display": "ESBL-producing Escherichia coli",
+   "labels": {
+    "bn": "ইএসবিএল-উৎপাদনকারী ই. কোলাই",
+    "hi": "ईएसबीएल-उत्पादक ई. कोलाई"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "ECO"
+    ],
+    "bppl_2024": {
+     "priority": "critical",
+     "resistance": "third-generation cephalosporin resistance"
+    }
+   }
+  },
+  {
+   "code": "ESBL_KPN",
+   "display": "ESBL-producing Klebsiella pneumoniae",
+   "labels": {
+    "bn": "ইএসবিএল-উৎপাদনকারী ক্লেবসিয়েলা নিউমোনি",
+    "hi": "ईएसबीएल-उत्पादक क्लेबसिएला न्यूमोनी"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "KPN"
+    ],
+    "bppl_2024": {
+     "priority": "critical",
+     "resistance": "third-generation cephalosporin resistance"
+    }
+   }
+  },
+  {
+   "code": "3GCRE",
+   "display": "Third-generation cephalosporin-resistant Enterobacterales",
+   "labels": {
+    "bn": "তৃতীয় প্রজন্মের সেফালোস্পোরিন-প্রতিরোধী এন্টেরোব্যাকটেরালিস",
+    "hi": "तीसरी पीढ़ी सेफ़ालोस्पोरिन-प्रतिरोधी एंटरोबैक्टेरेल्स"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "ECO",
+     "KPN",
+     "ECL"
+    ],
+    "bppl_2024": {
+     "priority": "critical",
+     "resistance": "third-generation cephalosporin resistance"
+    }
+   }
+  },
+  {
+   "code": "CRE",
+   "display": "Carbapenem-resistant Enterobacterales (CRE)",
+   "labels": {
+    "bn": "কার্বাপেনেম-প্রতিরোধী এন্টেরোব্যাকটেরালিস (সিআরই)",
+    "hi": "कार्बापेनेम-प्रतिरोधी एंटरोबैक्टेरेल्स (सीआरई)"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "ECO",
+     "KPN",
+     "ECL",
+     "KOX",
+     "CFR"
+    ],
+    "bppl_2024": {
+     "priority": "critical",
+     "resistance": "carbapenem resistance"
+    }
+   }
+  },
+  {
+   "code": "CRKP",
+   "display": "Carbapenem-resistant Klebsiella pneumoniae",
+   "labels": {
+    "bn": "কার্বাপেনেম-প্রতিরোধী ক্লেবসিয়েলা নিউমোনি",
+    "hi": "कार्बापेनेम-प्रतिरोधी क्लेबसिएला न्यूमोनी"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "KPN"
+    ],
+    "bppl_2024": {
+     "priority": "critical",
+     "resistance": "carbapenem resistance"
+    }
+   }
+  },
+  {
+   "code": "CRECO",
+   "display": "Carbapenem-resistant Escherichia coli",
+   "labels": {
+    "bn": "কার্বাপেনেম-প্রতিরোধী ই. কোলাই",
+    "hi": "कार्बापेनेम-प्रतिरोधी ई. कोलाई"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "ECO"
+    ],
+    "bppl_2024": {
+     "priority": "critical",
+     "resistance": "carbapenem resistance"
+    }
+   }
+  },
+  {
+   "code": "CPE",
+   "display": "Carbapenemase-producing Enterobacterales",
+   "labels": {
+    "bn": "কার্বাপেনেমেজ-উৎপাদনকারী এন্টেরোব্যাকটেরালিস",
+    "hi": "कार्बापेनेमेज़-उत्पादक एंटरोबैक्टेरेल्स"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "ECO",
+     "KPN",
+     "ECL"
+    ],
+    "bppl_2024": {
+     "priority": "critical",
+     "resistance": "carbapenem resistance"
+    }
+   }
+  },
+  {
+   "code": "CRAB",
+   "display": "Carbapenem-resistant Acinetobacter baumannii (CRAB)",
+   "labels": {
+    "bn": "কার্বাপেনেম-প্রতিরোধী অ্যাসিনেটোব্যাকটার বাউমানি (সিআরএবি)",
+    "hi": "कार्बापेनेम-प्रतिरोधी एसिनेटोबैक्टर बॉमानी (सीआरएबी)"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "ABA"
+    ],
+    "bppl_2024": {
+     "priority": "critical",
+     "resistance": "carbapenem resistance"
+    }
+   }
+  },
+  {
+   "code": "CRPA",
+   "display": "Carbapenem-resistant Pseudomonas aeruginosa (CRPA)",
+   "labels": {
+    "bn": "কার্বাপেনেম-প্রতিরোধী সিউডোমোনাস অ্যারুজিনোসা (সিআরপিএ)",
+    "hi": "कार्बापेनेम-प्रतिरोधी स्यूडोमोनास एरुजिनोसा (सीआरपीए)"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "PAE"
+    ],
+    "bppl_2024": {
+     "priority": "high",
+     "resistance": "carbapenem resistance"
+    }
+   }
+  },
+  {
+   "code": "DTRPA",
+   "display": "Difficult-to-treat resistant Pseudomonas aeruginosa",
+   "labels": {
+    "bn": "চিকিৎসা-কঠিন প্রতিরোধী সিউডোমোনাস অ্যারুজিনোসা",
+    "hi": "कठिन-उपचार प्रतिरोधी स्यूडोमोनास एरुजिनोसा"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "PAE"
+    ],
+    "bppl_2024": {
+     "priority": "high",
+     "resistance": "carbapenem resistance"
+    }
+   }
+  },
+  {
+   "code": "FQR_STY",
+   "display": "Fluoroquinolone-resistant Salmonella Typhi",
+   "labels": {
+    "bn": "ফ্লুরোকুইনোলোন-প্রতিরোধী সালমোনেলা টাইফি",
+    "hi": "फ़्लोरोक्विनोलोन-प्रतिरोधी सैल्मोनेला टाइफ़ी"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "STY"
+    ],
+    "bppl_2024": {
+     "priority": "high",
+     "resistance": "fluoroquinolone resistance"
+    }
+   }
+  },
+  {
+   "code": "XDR_STY",
+   "display": "Extensively drug-resistant Salmonella Typhi (XDR typhoid)",
+   "labels": {
+    "bn": "ব্যাপক ওষুধ-প্রতিরোধী সালমোনেলা টাইফি (এক্সডিআর)",
+    "hi": "व्यापक दवा-प्रतिरोधी सैल्मोनेला टाइफ़ी (एक्सडीआर)"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "STY"
+    ],
+    "bppl_2024": {
+     "priority": "high",
+     "resistance": "fluoroquinolone resistance"
+    }
+   }
+  },
+  {
+   "code": "FQR_SHI",
+   "display": "Fluoroquinolone-resistant Shigella",
+   "labels": {
+    "bn": "ফ্লুরোকুইনোলোন-প্রতিরোধী শিগেলা",
+    "hi": "फ़्लोरोक्विनोलोन-प्रतिरोधी शिगेला"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "SHI",
+     "SFL",
+     "SSO"
+    ],
+    "bppl_2024": {
+     "priority": "high",
+     "resistance": "fluoroquinolone resistance"
+    }
+   }
+  },
+  {
+   "code": "FQR_NTS",
+   "display": "Fluoroquinolone-resistant non-typhoidal Salmonella",
+   "labels": {
+    "bn": "ফ্লুরোকুইনোলোন-প্রতিরোধী নন-টাইফয়েডাল সালমোনেলা",
+    "hi": "फ़्लोरोक्विनोलोन-प्रतिरोधी नॉन-टाइफ़ॉइडल सैल्मोनेला"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "NTS"
+    ],
+    "bppl_2024": {
+     "priority": "high",
+     "resistance": "fluoroquinolone resistance"
+    }
+   }
+  },
+  {
+   "code": "RNGO",
+   "display": "Cephalosporin- or fluoroquinolone-resistant Neisseria gonorrhoeae",
+   "labels": {
+    "bn": "সেফালোস্পোরিন বা ফ্লুরোকুইনোলোন-প্রতিরোধী নাইসেরিয়া গনোরি",
+    "hi": "सेफ़ालोस्पोरिन या फ़्लोरोक्विनोलोन-प्रतिरोधी नाइसेरिया गोनोरी"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "NGO"
+    ],
+    "bppl_2024": {
+     "priority": "high",
+     "resistance": "third-generation cephalosporin and/or fluoroquinolone resistance"
+    }
+   }
+  },
+  {
+   "code": "MRSPN",
+   "display": "Macrolide-resistant Streptococcus pneumoniae",
+   "labels": {
+    "bn": "ম্যাক্রোলাইড-প্রতিরোধী স্ট্রেপটোকক্কাস নিউমোনি",
+    "hi": "मैक्रोलाइड-प्रतिरोधी स्ट्रेप्टोकोकस न्यूमोनी"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": true,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "SPN"
+    ],
+    "bppl_2024": {
+     "priority": "medium",
+     "resistance": "macrolide resistance"
+    }
+   }
+  },
+  {
+   "code": "PNSP",
+   "display": "Penicillin-non-susceptible Streptococcus pneumoniae",
+   "labels": {
+    "bn": "পেনিসিলিন-অসংবেদনশীল স্ট্রেপটোকক্কাস নিউমোনি",
+    "hi": "पेनिसिलिन-असंवेदनशील स्ट्रेप्टोकोकस न्यूमोनी"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": false,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "SPN"
+    ]
+   }
+  },
+  {
+   "code": "MRGAS",
+   "display": "Macrolide-resistant group A streptococci",
+   "labels": {
+    "bn": "ম্যাক্রোলাইড-প্রতিরোধী গ্রুপ এ স্ট্রেপটোকক্কাই",
+    "hi": "मैक्रोलाइड-प्रतिरोधी ग्रुप ए स्ट्रेप्टोकोकाई"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": true,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "SPY"
+    ],
+    "bppl_2024": {
+     "priority": "medium",
+     "resistance": "macrolide resistance"
+    }
+   }
+  },
+  {
+   "code": "PRGBS",
+   "display": "Penicillin-resistant group B streptococci",
+   "labels": {
+    "bn": "পেনিসিলিন-প্রতিরোধী গ্রুপ বি স্ট্রেপটোকক্কাই",
+    "hi": "पेनिसिलिन-प्रतिरोधी ग्रुप बी स्ट्रेप्टोकोकाई"
+   },
+   "properties": {
+    "gram": "positive",
+    "watchlist": true,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "SAG"
+    ],
+    "bppl_2024": {
+     "priority": "medium",
+     "resistance": "penicillin resistance"
+    }
+   }
+  },
+  {
+   "code": "ARHI",
+   "display": "Ampicillin-resistant Haemophilus influenzae",
+   "labels": {
+    "bn": "অ্যাম্পিসিলিন-প্রতিরোধী হিমোফিলাস ইনফ্লুয়েঞ্জি",
+    "hi": "एम्पिसिलिन-प्रतिरोधी हीमोफ़िलस इन्फ़्लुएंज़ी"
+   },
+   "properties": {
+    "gram": "negative",
+    "watchlist": true,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "HIN"
+    ],
+    "bppl_2024": {
+     "priority": "medium",
+     "resistance": "ampicillin resistance"
+    }
+   }
+  },
+  {
+   "code": "RRTB",
+   "display": "Rifampicin-resistant Mycobacterium tuberculosis (RR-TB)",
+   "labels": {
+    "bn": "রিফাম্পিসিন-প্রতিরোধী টিবি জীবাণু (আরআর-টিবি)",
+    "hi": "रिफ़ैम्पिसिन-प्रतिरोधी टीबी जीवाणु (आरआर-टीबी)"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": true,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "MTB"
+    ],
+    "bppl_2024": {
+     "priority": "critical",
+     "resistance": "rifampicin resistance"
+    }
+   }
+  },
+  {
+   "code": "MDRTB",
+   "display": "Multidrug-resistant Mycobacterium tuberculosis (MDR-TB)",
+   "labels": {
+    "bn": "বহু-ওষুধ-প্রতিরোধী টিবি জীবাণু (এমডিআর-টিবি)",
+    "hi": "बहु-दवा-प्रतिरोधी टीबी जीवाणु (एमडीआर-टीबी)"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": true,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "MTB"
+    ],
+    "bppl_2024": {
+     "priority": "critical",
+     "resistance": "rifampicin resistance"
+    }
+   }
+  },
+  {
+   "code": "XDRTB",
+   "display": "Extensively drug-resistant Mycobacterium tuberculosis (XDR-TB)",
+   "labels": {
+    "bn": "ব্যাপক ওষুধ-প্রতিরোধী টিবি জীবাণু (এক্সডিআর-টিবি)",
+    "hi": "व्यापक दवा-प्रतिरोधी टीबी जीवाणु (एक्सडीआर-टीबी)"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": true,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "MTB"
+    ],
+    "bppl_2024": {
+     "priority": "critical",
+     "resistance": "rifampicin resistance"
+    }
+   }
+  },
+  {
+   "code": "FRCAN",
+   "display": "Fluconazole-resistant Candida",
+   "labels": {
+    "bn": "ফ্লুকোনাজোল-প্রতিরোধী ক্যান্ডিডা",
+    "hi": "फ़्लुकोनाज़ोल-प्रतिरोधी कैंडिडा"
+   },
+   "properties": {
+    "gram": "other",
+    "watchlist": false,
+    "group": "resistance_phenotype",
+    "phenotype": true,
+    "applies_to": [
+     "CAN",
+     "CAU",
+     "CTP",
+     "CPA"
+    ]
+   }
+  }
+ ]
+}

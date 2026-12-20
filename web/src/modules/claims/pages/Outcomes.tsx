@@ -9,8 +9,8 @@ type Dept = { department: string; sent: number; came_back: number; rate: number;
 type Out = { period: number; payer: string; sent: number; came_back: number; reasons: { code: string; label: string; count: number }[]; departments: Dept[]
   focus: Dept | null; amount_at_risk: string; open_to_appeal: number; split: { settled: number; deducted: number; rejected: number } }
 
-const REASON_COLOR: Record<string, string> = { missing_doc: '#F43F5E', mismatch: '#8B5CF6', outside_package: '#F97316', signature: '#EC4899', late_query: '#0EA5E9' }
-const rateColor = (r: number) => (r >= 20 ? '#F43F5E' : r >= 15 ? '#F97316' : r >= 10 ? '#F59E0B' : '#22C55E')
+const REASON_COLOR: Record<string, string> = { missing_doc: '#D92D20', mismatch: '#7A5AC8', outside_package: '#D9822B', signature: '#B5527A', late_query: '#3A7CC0' }
+const rateColor = (r: number) => (r >= 20 ? '#D92D20' : r >= 15 ? '#D9822B' : r >= 10 ? '#D48806' : '#17A05D')
 
 export function Outcomes() {
   const [period, setPeriod] = useState(90)
@@ -32,26 +32,25 @@ export function Outcomes() {
       <Async q={q}>{(o) => (
         <>
           {o.focus && (
-            <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-r from-[#f43f5e] via-[#f97316] to-[#f59e0b] p-5 text-white">
-              <Scissors className="pointer-events-none absolute -bottom-4 right-6 size-28 text-white/15" />
+            <div className="rounded-[10px] border border-line border-l-[3px] border-l-critical bg-white p-5">
               <div className="relative flex flex-wrap items-center gap-6">
-                <div><div className="text-[12.5px] font-semibold uppercase tracking-wide text-white/80">Biggest gap</div><div className="font-heading text-[26px]">{o.focus.department}</div></div>
+                <div><div className="text-[12.5px] font-semibold uppercase tracking-wide text-text3">Biggest gap</div><div className="text-[18px] font-semibold">{o.focus.department}</div></div>
                 <Big v={`${o.focus.rate}%`} l="came back" /><Big v={o.focus.came_back} l={`of ${o.focus.sent} files`} /><Big v={o.focus.amount_at_risk} l="at risk" />
-                <div className="rounded-2xl bg-white/20 px-4 py-2 backdrop-blur"><div className="text-[12px] text-white/80">Main reason</div><div className="font-semibold">{o.focus.main_reason}</div></div>
+                <div className="rounded-lg bg-mist px-4 py-2"><div className="text-[12px] text-text3">Main reason</div><div className="font-semibold">{o.focus.main_reason}</div></div>
               </div>
             </div>
           )}
           <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
             <Card className="p-5">
-              <div className="mb-3 font-heading text-[18px]">What happened to {o.sent} files</div>
+              <div className="mb-3 text-[15px] font-semibold">What happened to {o.sent} files</div>
               <Donut height={190} center={<div><div>{o.sent}</div><div className="font-body text-[11px] text-text3">files</div></div>}
-                data={[{ name: 'Settled in full', value: o.split.settled, color: '#22C55E' }, { name: 'Deducted', value: o.split.deducted, color: '#F59E0B' }, { name: 'Rejected', value: o.split.rejected, color: '#F43F5E' }]} />
+                data={[{ name: 'Settled in full', value: o.split.settled, color: '#17A05D' }, { name: 'Deducted', value: o.split.deducted, color: '#D48806' }, { name: 'Rejected', value: o.split.rejected, color: '#D92D20' }]} />
               <div className="mt-4 grid grid-cols-3 gap-2 text-center text-[12px]">
-                <Pill icon={CheckCircle2} c="#22C55E" v={o.split.settled} l="settled" /><Pill icon={Scissors} c="#F59E0B" v={o.split.deducted} l="deducted" /><Pill icon={Ban} c="#F43F5E" v={o.split.rejected} l="rejected" />
+                <Pill icon={CheckCircle2} c="#17A05D" v={o.split.settled} l="settled" /><Pill icon={Scissors} c="#D48806" v={o.split.deducted} l="deducted" /><Pill icon={Ban} c="#D92D20" v={o.split.rejected} l="rejected" />
               </div>
             </Card>
             <Card className="p-5">
-              <div className="mb-3 font-heading text-[18px]">Why they came back</div>
+              <div className="mb-3 text-[15px] font-semibold">Why they came back</div>
               <div className="space-y-3">
                 {o.reasons.map((r) => {
                   const max = Math.max(...o.reasons.map((x) => x.count), 1)
@@ -59,23 +58,23 @@ export function Outcomes() {
                   return (
                     <div key={r.code} className="flex items-center gap-3">
                       <span className="w-[210px] text-[13.5px]">{r.label}</span>
-                      <div className="h-7 flex-1 rounded-lg bg-mist"><div className="flex h-7 items-center justify-end rounded-lg pr-2 text-[12.5px] font-bold text-white" style={{ width: `${Math.max((r.count / max) * 100, 8)}%`, background: c }}>{r.count}</div></div>
+                      <div className="flex h-5 flex-1 items-center gap-2"><div className="h-5 rounded" style={{ width: `${Math.max((r.count / max) * 100, 4)}%`, background: c }} /><span className="text-[12.5px] font-semibold tabular-nums">{r.count}</span></div>
                     </div>
                   )
                 })}
               </div>
-              <p className="mt-4 rounded-xl bg-[#FFFBEB] px-3 py-2 text-[13px] text-[#92400e]">→ Missing documents and mismatches are what the readiness check catches before sending.</p>
+              <p className="mt-4 rounded-lg border border-line bg-subtle px-3 py-2 text-[13px] text-text2">→ Missing documents and mismatches are what the readiness check catches before sending.</p>
             </Card>
           </div>
           <Card className="p-5">
-            <div className="mb-3 font-heading text-[18px]">By department</div>
+            <div className="mb-3 text-[15px] font-semibold">By department</div>
             <BarsChart data={o.departments.map((x) => ({ d: x.department, Settled: x.sent - x.came_back, 'Came back': x.came_back }))} x="d" stacked height={230}
-              series={[{ key: 'Settled', label: 'Settled', color: '#34D399' }, { key: 'Came back', label: 'Came back', color: '#F43F5E' }]} />
+              series={[{ key: 'Settled', label: 'Settled', color: '#34D399' }, { key: 'Came back', label: 'Came back', color: '#D92D20' }]} />
             <div className="mt-4 grid gap-2 md:grid-cols-2 xl:grid-cols-3">
               {o.departments.map((x) => (
-                <div key={x.department} className="flex items-center gap-3 rounded-xl border border-line p-3">
-                  <span className="inline-flex h-12 w-14 flex-col items-center justify-center rounded-xl text-white" style={{ background: rateColor(x.rate) }}>
-                    <span className="font-heading text-[18px] leading-5">{x.rate}%</span><span className="text-[10px]">back</span></span>
+                <div key={x.department} className="flex items-center gap-3 rounded-lg border border-line p-3">
+                  <span className="inline-flex h-12 w-14 flex-col items-center justify-center rounded-lg text-white" style={{ background: rateColor(x.rate) }}>
+                    <span className="text-[15px] font-semibold leading-5">{x.rate}%</span><span className="text-[10px]">back</span></span>
                   <div className="min-w-0 flex-1"><div className="font-semibold">{x.department}</div><div className="truncate text-[12.5px] text-text2">{x.main_reason}</div></div>
                   <div className="text-right text-[12px] text-text3">{x.came_back}/{x.sent}<div>{x.amount_at_risk}</div></div>
                 </div>
@@ -89,8 +88,8 @@ export function Outcomes() {
 }
 
 function Big({ v, l }: { v: React.ReactNode; l: string }) {
-  return <div><div className="font-heading text-[30px] leading-8">{v}</div><div className="text-[12.5px] text-white/85">{l}</div></div>
+  return <div><div className="text-[22px] font-semibold leading-7 tabular-nums">{v}</div><div className="text-[12.5px] text-text3">{l}</div></div>
 }
 function Pill({ icon: Icon, c, v, l }: { icon: typeof Ban; c: string; v: number; l: string }) {
-  return <div className="rounded-xl py-2" style={{ background: `${c}14` }}><Icon className="mx-auto size-4" style={{ color: c }} /><div className="font-heading text-[18px]">{v}</div><div className="text-text2">{l}</div></div>
+  return <div className="rounded-lg py-2" style={{ background: '#F9FAFB', border: '1px solid #E4E7EC' }}><Icon className="mx-auto size-4" style={{ color: c }} /><div className="text-[15px] font-semibold">{v}</div><div className="text-text2">{l}</div></div>
 }

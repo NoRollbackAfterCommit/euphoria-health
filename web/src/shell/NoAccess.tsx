@@ -9,16 +9,15 @@ export function NoAccess({ mod }: { mod: ModuleDef }) {
   const t = moduleTheme[mod.key]
   const what = mod.key === 'platform' ? 'Administration' : mod.name
   return (
-    <Card className="mx-auto mt-10 flex max-w-lg flex-col items-center gap-4 px-8 py-12 text-center">
-      <span className="relative inline-flex size-20 items-center justify-center rounded-3xl text-white"
-        style={{ background: `linear-gradient(135deg, ${t.hex}, ${t.hex2})` }}>
-        <mod.icon className="size-9" strokeWidth={1.8} />
-        <span className="absolute -bottom-1.5 -right-1.5 inline-flex size-8 items-center justify-center rounded-full bg-midnight ring-4 ring-white">
-          <Lock className="size-4" />
+    <Card className="mx-auto mt-10 flex max-w-lg flex-col items-center gap-3 px-8 py-10 text-center">
+      <span className="relative inline-flex size-12 items-center justify-center rounded-[10px] border border-line bg-subtle" style={{ color: t.hex }}>
+        <mod.icon className="size-6" strokeWidth={1.8} />
+        <span className="absolute -bottom-1.5 -right-1.5 inline-flex size-6 items-center justify-center rounded-full bg-midnight text-white ring-2 ring-white">
+          <Lock className="size-3" />
         </span>
       </span>
-      <div className="font-heading text-[22px]">No access</div>
-      <p className="max-w-sm text-[14.5px] text-text2">Your role does not include <b className="text-midnight">{what}</b>. Ask your administrator if you need it for your work.</p>
+      <h1 className="text-[18px]">No access</h1>
+      <p className="max-w-sm text-[14px] text-text2">Your role does not include <b className="text-midnight">{what}</b>. Ask your administrator if you need it for your work.</p>
       <Link to="/"><Button icon={ArrowLeft} variant="secondary">Back to suite home</Button></Link>
     </Card>
   )

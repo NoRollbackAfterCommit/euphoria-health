@@ -65,7 +65,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   Widget _group(BuildContext context, Json g) {
     final urgent = g['urgent'] == true;
     return EhCard(
-        strip: urgent ? EhColors.critical : _m.color,
+        strip: urgent ? EhColors.critical : null,
         padding: const EdgeInsets.all(14),
         onTap: () => context.push('/claims/patient/${g['claim_id']}'),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -73,10 +73,10 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
             Container(
                 width: 56,
                 height: 56,
-                decoration: BoxDecoration(gradient: LinearGradient(colors: [_m.color, _m.deep]), borderRadius: BorderRadius.circular(16)),
+                decoration: BoxDecoration(color: EhColors.surface2, border: Border.all(color: EhColors.line), borderRadius: BorderRadius.circular(10)),
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  const Text('BED', style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 1)),
-                  Text('${g['bed']}', style: ehHeading(22, color: Colors.white, weight: FontWeight.w700))
+                  const Text('BED', style: TextStyle(color: EhColors.text3, fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 1)),
+                  Text('${g['bed']}', style: ehHeading(22, weight: FontWeight.w700))
                 ])),
             const SizedBox(width: 12),
             Expanded(
@@ -96,7 +96,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                 padding: const EdgeInsets.only(top: 8),
                 child: Container(
                     padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(color: it['take_again'] == true ? EhColors.watchTint : EhColors.mist, borderRadius: BorderRadius.circular(16)),
+                    decoration: BoxDecoration(color: it['take_again'] == true ? EhColors.watchTint : EhColors.mist, borderRadius: BorderRadius.circular(EhSpace.radius)),
                     child: Row(children: [
                       IconTile(docIcon(it['doc_type'] as String?), color: it['take_again'] == true ? EhColors.amber : EhColors.cobalt, size: 42, soft: true),
                       const SizedBox(width: 10),
@@ -114,7 +114,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                       ])),
                       const SizedBox(width: 6),
                       IconButton.filled(
-                          style: IconButton.styleFrom(backgroundColor: _m.color, minimumSize: const Size(48, 48)),
+                          style: IconButton.styleFrom(backgroundColor: EhColors.cobaltTint, foregroundColor: EhColors.cobaltText, minimumSize: const Size(48, 48)),
                           tooltip: 'Open the camera',
                           onPressed: () => it['from_query'] == true && '${it['task_id']}'.isNotEmpty
                               ? context.push('/claims/query-task/${it['task_id']}')
@@ -151,7 +151,6 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
             title: 'Nothing to photograph',
             body: 'Every document asked from Ward 3 is in. New requests appear here with the patient and bed.'),
         FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: _m.color),
             onPressed: () => context.push('/claims/capture'),
             icon: const Icon(Icons.add_a_photo_rounded),
             label: const Text('Photograph something else')),
@@ -312,7 +311,6 @@ class _CaptureReviewScreenState extends State<CaptureReviewScreen> {
           Expanded(
               flex: 2,
               child: FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: _m.color),
                   onPressed: sending
                       ? null
                       : () async {
@@ -338,7 +336,7 @@ class _CaptureReviewScreenState extends State<CaptureReviewScreen> {
           _Photo(req, height: 260),
           Container(
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: EhColors.goodTint, borderRadius: BorderRadius.circular(20)),
+              decoration: BoxDecoration(color: EhColors.goodTint, borderRadius: BorderRadius.circular(EhSpace.radius)),
               child: Column(children: [
                 Row(children: [
                   const Icon(Icons.verified_rounded, color: EhColors.good, size: 30),
@@ -403,11 +401,10 @@ class UnreadableScreen extends StatelessWidget {
         module: _m,
         title: 'Photo could not be read',
         subtitle: '${req['label']} for ${req['patient']}, bed ${req['bed']}',
-        gradient: const LinearGradient(colors: [Color(0xFFBE123C), EhColors.rose, EhColors.amber]),
         heroBottom: const StatusChip('Not sent', tone: Tone.critical, icon: Icons.cloud_off_rounded, big: true),
         bottom: Column(mainAxisSize: MainAxisSize.min, children: [
           FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: _m.color, minimumSize: const Size.fromHeight(52)),
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
               onPressed: () => context.pushReplacement('/claims/capture', extra: req),
               icon: const Icon(Icons.photo_camera_rounded),
               label: const Text('Take again')),
@@ -467,7 +464,7 @@ class _Photo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (req['photo']) {
-        final Uint8List bytes => ClipRRect(borderRadius: BorderRadius.circular(24), child: Image.memory(bytes, height: height, fit: BoxFit.cover)),
+        final Uint8List bytes => ClipRRect(borderRadius: BorderRadius.circular(EhSpace.radius), child: Image.memory(bytes, height: height, fit: BoxFit.cover)),
         _ => CameraStage(mode: bad ? StageMode.documentBad : StageMode.document, height: height)
       };
 }
@@ -524,7 +521,7 @@ class ClaimProgressScreen extends StatelessWidget {
                         : const StatusChip('Missing', tone: Tone.critical)
                   ])),
                   IconButton.filled(
-                      style: IconButton.styleFrom(backgroundColor: _m.color, minimumSize: const Size(48, 48)),
+                      style: IconButton.styleFrom(backgroundColor: EhColors.cobaltTint, foregroundColor: EhColors.cobaltText, minimumSize: const Size(48, 48)),
                       tooltip: 'Open the camera',
                       onPressed: () => context.push('/claims/capture', extra: {...o, 'patient': d['patient'], 'bed': '14'}),
                       icon: const Icon(Icons.photo_camera_rounded))
@@ -581,12 +578,11 @@ class _QueryTaskScreenState extends State<QueryTaskScreen> {
             live: live,
             title: 'A query needs one document',
             subtitle: 'Reply to the payer is due ${dayMonthHm('${d['due']}').split(',').first}',
-            gradient: const LinearGradient(colors: [Color(0xFFEA580C), EhColors.amber, EhColors.rose]),
             heroBottom: StatusChip(done ? 'Done' : (gaveUp ? 'Passed to the desk' : 'Urgent'),
                 tone: done ? Tone.good : (gaveUp ? Tone.neutral : Tone.critical), big: true),
             bottom: Column(mainAxisSize: MainAxisSize.min, children: [
               FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: _m.color, minimumSize: const Size.fromHeight(52)),
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                   onPressed: gaveUp
                       ? null
                       : () => context.push('/claims/capture',
@@ -608,7 +604,6 @@ class _QueryTaskScreenState extends State<QueryTaskScreen> {
             ]),
             children: [
               EhCard(
-                  strip: _m.color,
                   child: Row(children: [
                     IconTile(docIcon(d['doc_type'] as String?), color: _m.color, size: 56),
                     const SizedBox(width: 12),

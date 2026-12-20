@@ -15,6 +15,7 @@ from ..audit import audit
 from ..auth import CurrentUser, current_user, module_access, require, staff_only
 from ..common import add_task, age, close_tasks, now, or_404, record_approval, week_start
 from ..db import get_db, q, q1, run, scalar
+from .physio_figures import gif_url
 
 router = APIRouter(prefix="/physio", tags=["Physio"], dependencies=[Depends(module_access("physio"))])
 MODULE = "physio"
@@ -353,6 +354,8 @@ def exercises(joint: str | None = None, search: str | None = None, user: Current
                     order by e.body_region, e.name""", o=str(user.org_id), j=joint, q=search)
     for r in rows:
         r["state"] = "limits_not_set" if r["angle_max"] is None else ("not_in_use" if not r["is_active"] or not r["patients"] else "ready")
+        r["recorded"] = (r["drawing_key"] or "").startswith("rec:")
+        r["gif_url"] = gif_url(r["id"])
     joints = sorted({j for r in q(db, "select unnest(joints_measured) j from physio.exercise where org_id=:o", o=str(user.org_id)) for j in [r["j"]]})
     return {"items": rows, "joints": joints}
 
@@ -365,6 +368,8 @@ def exercise(eid: uuid.UUID, user: CurrentUser = Depends(staff_only), db: Connec
                   where e.id=:e and e.org_id=:o""", e=eid, o=str(user.org_id)), "Exercise not found")
     e["cues"] = q(db, "select id, cue_key, text_en, text_bn, text_hi, audio_uri_bn is not null has_audio from physio.exercise_cue where exercise_id=:e order by cue_key", e=eid)
     e["state"] = "limits_not_set" if e["angle_max"] is None else "ready"
+    e["recorded"] = (e["drawing_key"] or "").startswith("rec:")
+    e["gif_url"] = gif_url(e["id"])
     return e
 
 
@@ -399,6 +404,9 @@ def update_exercise(eid: uuid.UUID, body: ExerciseIn, user: CurrentUser = Depend
                    values (:e,:mn,:mx,:t,:h,:c,:u)""", e=eid, mn=body.angle_min, mx=body.angle_max, t=body.default_target_angle, h=body.default_hold_seconds,
             c=body.camera_position, u=user.id)
     if body.is_active is not None:
+        drawing = scalar(db, "select drawing_key from physio.exercise where id=:e", e=eid) or ""
+        if body.is_active and drawing.startswith("rec:") and not user.can("physio", "approve"):
+            raise HTTPException(403, "A recorded exercise must be approved before use")
         run(db, "update physio.exercise set is_active=:a, updated_at=now() where id=:e", a=body.is_active, e=eid)
     for c in body.cues or []:
         run(db, """insert into physio.exercise_cue (exercise_id, cue_key, text_en, text_bn, text_hi) values (:e,:k,:en,:bn,:hi)
@@ -554,6 +562,7 @@ def me_today(user: CurrentUser = Depends(current_user), db: Connection = Depends
     done_ids = {r["programme_exercise_id"] for r in done_rows}
     for e in pes:
         e["done_today"] = e["programme_exercise_id"] in done_ids
+        e["gif_url"] = gif_url(e["exercise_id"])
     msg = q1(db, "select id, body, body_bn, sent_at from physio.patient_message where programme_id=:p and read_at is null order by sent_at desc limit 1", p=prog["id"])
     state = "rest_day" if not pes else ("done" if all(e["done_today"] for e in pes) else "due")
     return {"state": state, "programme": {"id": prog["id"], "condition": prog["condition"], "prescribed_by": prog["prescribed_by"]},
@@ -564,6 +573,7 @@ def me_today(user: CurrentUser = Depends(current_user), db: Connection = Depends
 def me_exercise(pe_id: uuid.UUID, user: CurrentUser = Depends(current_user), db: Connection = Depends(get_db)):
     _, prog = _my_programme(db, user)
     pe = or_404(next((e for e in _programme_exercises(db, prog["id"]) if e["programme_exercise_id"] == pe_id), None) if prog else None, "Exercise not in your programme")
+    pe["gif_url"] = gif_url(pe["exercise_id"])
     pe["cues"] = q(db, "select cue_key, text_en, text_bn, text_hi, audio_uri_bn from physio.exercise_cue where exercise_id=:e order by cue_key", e=pe["exercise_id"])
     pe["setup_steps_bn"] = ["ফোনটি কোমরের উচ্চতায় রাখুন", "দুই মিটার পিছনে দাঁড়ান", "পুরো শরীর পর্দায় দেখা যাচ্ছে কিনা দেখুন"]
     pe["setup_steps_en"] = ["Stand the phone at hip height", "Step back two metres", "Check your whole body is on the screen"]

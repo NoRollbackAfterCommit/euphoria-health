@@ -9,8 +9,8 @@ import type { ModuleKey } from '../../types'
 import { ModuleIcon, moduleName } from '../lib'
 
 const BASE = [
-  { name: 'Midnight', hex: '#0E1633' }, { name: 'Cobalt', hex: '#2545F5' }, { name: 'Aqua', hex: '#19C2D8' }, { name: 'Mist', hex: '#F3F5FA', dark: true },
-  { name: 'Critical', hex: '#C62839' }, { name: 'Watch', hex: '#8F5400' }, { name: 'Good', hex: '#0C7A4D' }, { name: 'Info', hex: '#1B34C4' },
+  { name: 'Midnight', hex: '#0E1633' }, { name: 'Cobalt', hex: '#2545F5' }, { name: 'Canvas', hex: '#F5F6F8', dark: true }, { name: 'Line', hex: '#E4E7EC', dark: true },
+  { name: 'Critical', hex: '#B42318' }, { name: 'Watch', hex: '#A14A07' }, { name: 'Good', hex: '#067647' }, { name: 'Info', hex: '#2338C4' },
 ]
 
 export function Foundations() {
@@ -24,8 +24,8 @@ export function Foundations() {
       <Panel title="Module colours" icon={Palette}>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
           {(Object.keys(moduleTheme) as ModuleKey[]).map((k) => (
-            <div key={k} className="overflow-hidden rounded-2xl border border-line">
-              <div className={`flex h-20 items-center justify-center bg-gradient-to-br ${moduleTheme[k].gradient}`}><ModuleIcon module={k} size={40} solid={false} /></div>
+            <div key={k} className="overflow-hidden rounded-lg border border-line">
+              <div className="flex h-16 items-center justify-center border-b border-line bg-subtle"><ModuleIcon module={k} size={36} /></div>
               <div className="p-2 text-[12.5px]"><div className="font-semibold">{moduleName[k]}</div><div className="font-mono text-text3">{moduleTheme[k].hex}</div></div>
             </div>
           ))}
@@ -42,10 +42,10 @@ export function Foundations() {
       <div className="grid gap-5 xl:grid-cols-2">
         <Panel title="Type in three scripts" icon={Type} color="reports">
           <div className="space-y-3">
-            <div><div className="text-[12px] text-text3">Anek Latin · heading 28</div><h2 className="text-[28px] leading-9">Report ready to release</h2></div>
+            <div><div className="text-[12px] text-text3">Inter · page title 21 semibold</div><h2 className="text-[21px] leading-7">Report ready to release</h2></div>
             <div><div className="text-[12px] text-text3">Hind Siliguri · বাংলা</div><p className="text-[20px] leading-8">আপনার রিপোর্ট তৈরি। ডাক্তার সই করেছেন।</p></div>
             <div><div className="text-[12px] text-text3">Hind · हिंदी</div><p className="text-[20px] leading-8">आपकी रिपोर्ट तैयार है। डॉक्टर ने हस्ताक्षर किए हैं।</p></div>
-            <div><div className="text-[12px] text-text3">Body 15</div><p>Short labels, one to three words. Long help lives in tooltips.</p></div>
+            <div><div className="text-[12px] text-text3">Inter · body 14</div><p>Short labels, one to three words. Long help lives in tooltips.</p></div>
           </div>
         </Panel>
         <Panel title="Buttons and chips" icon={Check} color="claims">
@@ -67,8 +67,8 @@ export function Foundations() {
           </div>
         </Panel>
         <Panel title="Visuals" color="scribe">
-          <div className="flex items-center gap-4"><ProgressRing value={72} color="#14B8A6" /><ProgressRing value={3} max={5} color="#EC4899" label="3/5" /><Sparkline data={[3, 5, 4, 7, 6, 9, 8]} color="#8B5CF6" /></div>
-          <ProgressBar className="mt-4" value={64} color="#F59E0B" />
+          <div className="flex items-center gap-4"><ProgressRing value={72} color="#108A80" /><ProgressRing value={3} max={5} color="#B5527A" label="3/5" /><Sparkline data={[3, 5, 4, 7, 6, 9, 8]} color="#7A5AC8" /></div>
+          <ProgressBar className="mt-4" value={64} color="#D48806" />
           <div className="mt-4"><Steps steps={['Read', 'Check', 'Approve', 'Sent']} current={2} color="scribe" /></div>
         </Panel>
         <Panel title="Table row" color="physio">
@@ -86,10 +86,10 @@ export function Foundations() {
       </Card>
 
       <DarkPanel>
-        <div className="mb-4 text-[18px] font-heading">Controls on a Midnight surface</div>
+        <div className="mb-4 text-[18px] font-semibold">Controls on a Midnight surface</div>
         <div className="flex flex-wrap items-center gap-3">
           <Button>Primary</Button><Button variant="secondary">Secondary</Button>
-          <span className="rounded-full bg-white/10 px-3 py-1 text-[13px]">Local AI is running</span>
+          <span className="rounded-md bg-white/10 px-2 py-1 text-[13px]">Local AI is running</span>
           <span className="[&_span]:text-white"><Toggle checked={on} onChange={setOn} label="App lock" /></span>
           <div className="flex gap-1.5">{(Object.keys(moduleTheme) as ModuleKey[]).map((k) => <ModuleIcon key={k} module={k} size={34} />)}</div>
         </div>

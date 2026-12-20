@@ -66,6 +66,21 @@ class Settings(BaseSettings):
     tts_url: str = "http://localhost:5002/tts"  # AI4Bharat Indic-TTS style server
     tts_gender: str = "female"
     media_dir: str = "var/media"  # synthesised audio is written here and served by the API
+    # Clinical library (docs/LIBRARY.md). The worker checks sources for new releases only when library_sync is on.
+    library_sync: str = "off"  # on | off
+    library_feed_url: str = ""  # central pack feed (https://.../api/library/feed); empty = this server publishes its own packs
+    library_packs_dir: str = ""  # default backend/library/packs
+    library_check_hours: int = 24  # how often the pack feed (and sources without their own cadence) is checked
+    library_timeout_seconds: float = 30.0
+    loinc_user: str = ""
+    loinc_password: str = ""
+    loinc_fhir_url: str = "https://fhir.loinc.org"
+    who_icd_client_id: str = ""
+    who_icd_client_secret: str = ""
+    who_icd_token_url: str = "https://icdaccessmanagement.who.int/connect/token"
+    who_icd_api_url: str = "https://id.who.int"
+    mesh_api_url: str = "https://id.nlm.nih.gov/mesh"
+    mesh_files_url: str = "https://nlmpubs.nlm.nih.gov/projects/mesh/MESH_FILES/xmlmesh"
 
     @property
     def is_dev(self) -> bool:
@@ -75,6 +90,10 @@ class Settings(BaseSettings):
     def enabled_modules(self) -> list[str]:
         want = {m.strip().lower() for m in self.modules.split(",") if m.strip()}
         return list(MODULES) if not want or "all" in want else [m for m in MODULES if m in want]
+
+    @property
+    def library_sync_on(self) -> bool:
+        return self.library_sync.strip().lower() in ("on", "true", "1", "yes")
 
     @property
     def otp_rate_limited(self) -> bool:

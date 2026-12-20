@@ -14,7 +14,7 @@ import workmanager_apple
       GeneratedPluginRegistrant.register(with: registry)
     }
     WorkmanagerPlugin.registerPeriodicTask(
-      withIdentifier: "health.euphoria.euphoriaHealth.outboxSync", earliestBeginInSeconds: NSNumber(value: 15 * 60))
+      withIdentifier: "com.euphoriainfotech.health.outboxSync", earliestBeginInSeconds: NSNumber(value: 15 * 60))
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 

@@ -53,20 +53,20 @@ function Checker({ r }: { r: ReportDetail }) {
       <Card className="flex flex-wrap items-center gap-4 p-4">
         <Avatar name={r.patient.name} size={48} />
         <div className="min-w-[180px] flex-1">
-          <div className="font-heading text-[20px]">{r.patient.name} <span className="text-[14px] text-text3">{who(r.patient)}</span></div>
+          <div className="text-[19px] font-semibold leading-7">{r.patient.name} <span className="text-[14px] text-text3">{who(r.patient)}</span></div>
           <div className="text-[13.5px] text-text2">{r.panel}</div>
         </div>
         <div className="grid flex-[2] grid-cols-2 gap-2 md:grid-cols-4">
           <Fact icon={FlaskConical} label="Values" value={r.counts.total} />
-          <Fact icon={HelpCircle} label="Check this" value={r.counts.unsure} color="#F59E0B" />
-          <Fact icon={TriangleAlert} label="Outside range" value={r.counts.outside} color="#EC4899" />
-          <Fact icon={SrcI} label={r.source_label} value={fmtTime(r.received_at)} color="#0EA5E9" />
+          <Fact icon={HelpCircle} label="Check this" value={r.counts.unsure} color="#D48806" />
+          <Fact icon={TriangleAlert} label="Outside range" value={r.counts.outside} color="#B5527A" />
+          <Fact icon={SrcI} label={r.source_label} value={fmtTime(r.received_at)} color="#3A7CC0" />
         </div>
         <ReportStatusChip status={r.status} />
       </Card>
 
       {r.status === 'reading' ? (
-        <Card className="flex items-center gap-3 p-6"><ScanLine className="size-6 animate-pulse text-[#8B5CF6]" /><b>The reader is still reading this report.</b></Card>
+        <Card className="flex items-center gap-3 p-6"><ScanLine className="size-6 animate-pulse text-[#7A5AC8]" /><b>The reader is still reading this report.</b></Card>
       ) : (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
           <div className="space-y-3 lg:sticky lg:top-0 lg:self-start">
@@ -75,10 +75,10 @@ function Checker({ r }: { r: ReportDetail }) {
               <div className="ml-auto flex gap-1">{pages.map((p) => <Chip key={p} color="reports" active={page === p} onClick={() => setPage(p)}>p. {p}</Chip>)}</div>
             </div>
             <DocumentPreview title={`${r.lab_report_no} · page ${page} of ${r.page_count}`} lines={16}
-              highlight={selected && selected.page_no === page ? (selected.line ?? 4) : undefined} color={selected?.needs_check ? '#F59E0B' : VIOLET} />
+              highlight={selected && selected.page_no === page ? (selected.line ?? 4) : undefined} color={selected?.needs_check ? '#D48806' : VIOLET} />
             {selected && (
-              <Card className="flex items-center gap-3 p-3" style={{ borderColor: selected.needs_check ? '#F59E0B' : VIOLET }}>
-                <span className="inline-flex size-9 items-center justify-center rounded-xl text-white" style={{ background: selected.needs_check ? '#F59E0B' : VIOLET }}><Hash className="size-4" /></span>
+              <Card className="flex items-center gap-3 p-3" style={{ borderColor: selected.needs_check ? '#D48806' : VIOLET }}>
+                <span className="inline-flex size-9 items-center justify-center rounded-lg border border-line bg-white" style={{ color: selected.needs_check ? '#D48806' : VIOLET }}><Hash className="size-4" /></span>
                 <div className="min-w-0 flex-1 leading-tight">
                   <div className="font-semibold">{selected.test}: {edits[selected.id] ?? selected.value} {selected.unit}</div>
                   <div className="truncate text-[12.5px] text-text3">{selected.reason ?? `Read with ${Math.round((selected.confidence ?? 0) * 100)}% confidence`}</div>
@@ -111,7 +111,7 @@ function Checker({ r }: { r: ReportDetail }) {
       {!done && r.status !== 'reading' && (
         <>
           {unsureLeft > 0 && (
-            <div className="flex items-center gap-2 rounded-xl bg-watch-bg px-4 py-2.5 text-[13.5px] text-watch">
+            <div className="flex items-center gap-2 rounded-lg bg-watch-bg px-4 py-2.5 text-[13.5px] text-watch">
               <AlertTriangle className="size-4" />{unsureLeft} reading{unsureLeft > 1 ? 's' : ''} still say Check this. Confirming accepts them as shown.
             </div>
           )}
@@ -134,15 +134,15 @@ function Checker({ r }: { r: ReportDetail }) {
 function ValueRow({ x, active, onSelect, edit, onEdit, locked }: { x: Result; active: boolean; onSelect: () => void; edit?: string; onEdit: (v: string) => void; locked: boolean }) {
   const [editing, setEditing] = useState(false)
   return (
-    <tr onClick={onSelect} className={clsx('cursor-pointer border-b border-line last:border-0 transition', active ? 'bg-[#F5F3FF]' : 'hover:bg-mist',
-      x.needs_check && !edit && 'shadow-[inset_3px_0_0_#F59E0B]')}>
+    <tr onClick={onSelect} className={clsx('cursor-pointer border-b border-line last:border-0 transition', active ? 'bg-[#F6F4FB]' : 'hover:bg-mist',
+      x.needs_check && !edit && 'shadow-[inset_3px_0_0_#D48806]')}>
       <td className="px-2 py-2.5 font-semibold">{x.test}</td>
       <td className="px-2 py-2.5">
         {editing || (x.needs_check && !locked) ? (
-          <div className="w-24"><Input className="h-8 text-[14px] border-[#F59E0B]" value={edit ?? x.value} onChange={(e) => onEdit(e.target.value)} onClick={(e) => e.stopPropagation()} /></div>
+          <div className="w-24"><Input className="h-8 text-[14px] border-[#D48806]" value={edit ?? x.value} onChange={(e) => onEdit(e.target.value)} onClick={(e) => e.stopPropagation()} /></div>
         ) : (
           <span className="inline-flex items-center gap-1.5">
-            <b className={clsx(x.flag !== 'normal' && x.flag !== 'unknown' && 'text-[#be185d]')}>{edit ?? x.value}</b>
+            <b className={clsx(x.flag !== 'normal' && x.flag !== 'unknown' && 'text-[#8E3A5C]')}>{edit ?? x.value}</b>
             <span className="text-[12.5px] text-text3">{x.unit}</span>
             {!locked && <button className="opacity-40 hover:opacity-100 cursor-pointer" title="Type over" onClick={(e) => { e.stopPropagation(); setEditing(true) }}><Pencil className="size-3.5" /></button>}
             {x.corrected && <StatusChip status="info">Corrected</StatusChip>}

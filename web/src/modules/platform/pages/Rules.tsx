@@ -42,7 +42,7 @@ export function Rules() {
               const on = current?.id === i.id
               return (
                 <button key={i.id} onClick={() => setSel(i)}
-                  className={clsx('flex w-full cursor-pointer items-center gap-3 rounded-2xl border bg-white p-3 text-left transition', on ? 'border-cobalt ring-2 ring-cobalt/15' : 'border-line hover:border-strong-line')}>
+                  className={clsx('flex w-full cursor-pointer items-center gap-3 rounded-lg border bg-white p-3 text-left transition', on ? 'border-cobalt ring-2 ring-cobalt/15' : 'border-line hover:border-strong-line')}>
                   <ModuleIcon module={i.module} size={40} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-semibold">{i.name}</div>
@@ -117,12 +117,12 @@ function TemplateDetail({ id }: { id: string }) {
               <Segment value={lang} onChange={setLang} items={[...LANGS]} />
             </div>
             <div className="mt-5 grid items-stretch gap-3 md:grid-cols-[1fr_auto_1fr]">
-              <div className="rounded-2xl border border-line bg-mist p-4">
+              <div className="rounded-lg border border-line bg-mist p-4">
                 <div className="mb-2 text-[12px] font-semibold text-text3">BEFORE · v{t.compare.before_version ?? '—'}</div>
                 <p className="text-[16px] leading-7 text-text2">{t.compare.before ?? '—'}</p>
               </div>
               <ArrowRight className="hidden size-6 self-center text-text3 md:block" />
-              <div className="rounded-2xl p-4" style={{ background: moduleTheme[m].tint, border: `2px solid ${hex}` }}>
+              <div className="rounded-lg p-4" style={{ background: moduleTheme[m].tint, border: `2px solid ${hex}` }}>
                 <div className="mb-2 text-[12px] font-semibold" style={{ color: hex }}>AFTER · v{t.compare.after_version}</div>
                 <p className="text-[16px] leading-7 font-medium">{t.compare.after ?? '—'}</p>
               </div>
@@ -142,7 +142,7 @@ function TemplateDetail({ id }: { id: string }) {
             <div className="mb-3 text-[14px] font-semibold">Versions</div>
             <div className="flex flex-wrap gap-2">
               {t.versions.map((v) => (
-                <span key={v.version_no} className={clsx('inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[13px]', v.approved_at ? 'border-good/30 bg-good-bg text-good' : 'border-watch/30 bg-watch-bg text-watch')}>
+                <span key={v.version_no} className={clsx('inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[13px]', v.approved_at ? 'border-good/30 bg-good-bg text-good' : 'border-watch/30 bg-watch-bg text-watch')}>
                   {v.approved_at ? <CheckCircle2 className="size-3.5" /> : <GitBranch className="size-3.5" />}<b>v{v.version_no}</b>{fmtDate(v.approved_at ?? v.created_at)}
                 </span>
               ))}
@@ -172,7 +172,7 @@ function PackDetail({ id }: { id: string }) {
             {latest && (
               <div className="mt-4 grid gap-2 sm:grid-cols-2">
                 {Object.entries(latest.definition).map(([k, v]) => (
-                  <div key={k} className="flex items-center gap-2.5 rounded-xl bg-mist px-3 py-2.5">
+                  <div key={k} className="flex items-center gap-2.5 rounded-lg bg-mist px-3 py-2.5">
                     <Settings2 className="size-4 shrink-0" style={{ color: hex }} />
                     <span className="text-[13px] text-text3">{k.replace(/_/g, ' ')}</span>
                     <span className="ml-auto truncate text-[13px] font-semibold">{typeof v === 'object' ? Object.entries(v as object).map(([a, b]) => `${a} ${Array.isArray(b) ? b.join(', ') : typeof b === 'object' ? Object.values(b as object).join('–') : b}`).join(' · ') : String(v)}</span>
@@ -186,7 +186,7 @@ function PackDetail({ id }: { id: string }) {
             <ol className="relative space-y-4 border-l-2 border-line pl-5">
               {p.versions.map((v) => (
                 <li key={v.id} className="relative">
-                  <span className="absolute -left-[29px] top-0.5 inline-flex size-4 items-center justify-center rounded-full ring-4 ring-white" style={{ background: v.approved_at ? '#22C55E' : '#F59E0B' }} />
+                  <span className="absolute -left-[29px] top-0.5 inline-flex size-4 items-center justify-center rounded-full ring-4 ring-white" style={{ background: v.approved_at ? '#17A05D' : '#D48806' }} />
                   <div className="flex flex-wrap items-center gap-2 text-[14px]"><b>Version {v.version_no}</b>{v.approved_at ? <StatusChip status="good">Approved</StatusChip> : <StatusChip status="watch">Waiting</StatusChip>}<span className="text-text3 text-[13px]">{fmtDate(v.created_at)}</span></div>
                   <div className="text-[13px] text-text2">{v.change_note}{v.approved_by && ` · approved by ${v.approved_by}`}</div>
                 </li>

@@ -38,7 +38,7 @@ export function MyTasks() {
           <div className="space-y-2 lg:max-h-[calc(100vh-220px)] lg:overflow-y-auto lg:pr-1">
             {d.items.map((t) => (
               <button key={t.id} onClick={() => setParams({ id: t.id })}
-                className={clsx('flex w-full cursor-pointer items-center gap-3 rounded-2xl border bg-white px-3 py-3 text-left transition',
+                className={clsx('flex w-full cursor-pointer items-center gap-3 rounded-lg border bg-white px-3 py-3 text-left transition',
                   selected === t.id ? 'border-cobalt ring-2 ring-cobalt/15' : 'border-line hover:border-strong-line')}>
                 <ModuleIcon module={t.module} size={40} />
                 <div className="min-w-0 flex-1">
@@ -57,8 +57,8 @@ export function MyTasks() {
 
 function Fact({ icon: I, label, value, color }: { icon: LucideIcon; label: string; value: React.ReactNode; color: string }) {
   return (
-    <div className="flex items-center gap-2.5 rounded-2xl bg-mist px-3 py-2.5">
-      <span className="inline-flex size-8 items-center justify-center rounded-xl text-white" style={{ background: color }}><I className="size-4" /></span>
+    <div className="flex items-center gap-2.5 rounded-lg bg-mist px-3 py-2.5">
+      <span className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-white" style={{ color: color }}><I className="size-4" /></span>
       <div className="min-w-0 leading-tight"><div className="text-[12px] text-text3">{label}</div><div className="truncate text-[14px] font-semibold">{value}</div></div>
     </div>
   )
@@ -83,7 +83,7 @@ function TaskDetail({ id, onDone }: { id: string; onDone: () => void }) {
       return (
         <div className="space-y-4">
           <Card className="overflow-hidden">
-            <div className="h-1.5" style={{ background: `linear-gradient(90deg, ${hex}, ${moduleTheme[m].hex2})` }} />
+            <div className="h-0.5" style={{ background: hex }} />
             <div className="p-5">
               <div className="flex flex-wrap items-start gap-3">
                 <ModuleIcon module={t.module} size={48} />
@@ -94,15 +94,15 @@ function TaskDetail({ id, onDone }: { id: string; onDone: () => void }) {
                   {t.detail && <p className="text-text2 text-[14px]">{t.detail}</p>}
                 </div>
                 <div className="flex flex-col items-end gap-2">
-                  <Button icon={ArrowUpRight} style={{ background: hex }} onClick={() => nav(moduleBase(t.module))}>{t.next_step}</Button>
+                  <Button icon={ArrowUpRight} onClick={() => nav(moduleBase(t.module))}>{t.next_step}</Button>
                   <button className="text-[13px] font-semibold text-cobalt-text cursor-pointer" onClick={() => nav(moduleBase(t.module))}>Open in {t.module_name}</button>
                 </div>
               </div>
               <div className="mt-4 grid gap-2 sm:grid-cols-2 2xl:grid-cols-4">
-                <Fact icon={User} label="Patient" value={t.patient ?? '—'} color="#EC4899" />
-                <Fact icon={Bed} label="Place" value={[t.place, t.bed && `bed ${t.bed}`].filter(Boolean).join(', ') || '—'} color="#14B8A6" />
-                <Fact icon={Users} label="For" value={t.assigned_to ?? t.assigned_role ?? 'Anyone'} color="#8B5CF6" />
-                <Fact icon={Clock} label="Since" value={ago(t.created_at)} color="#F59E0B" />
+                <Fact icon={User} label="Patient" value={t.patient ?? '—'} color="#B5527A" />
+                <Fact icon={Bed} label="Place" value={[t.place, t.bed && `bed ${t.bed}`].filter(Boolean).join(', ') || '—'} color="#108A80" />
+                <Fact icon={Users} label="For" value={t.assigned_to ?? t.assigned_role ?? 'Anyone'} color="#7A5AC8" />
+                <Fact icon={Clock} label="Since" value={ago(t.created_at)} color="#D48806" />
               </div>
             </div>
           </Card>
@@ -114,7 +114,7 @@ function TaskDetail({ id, onDone }: { id: string; onDone: () => void }) {
                 <div className="divide-y divide-line">
                   {t.fields.map((f) => (
                     <div key={f.id} onClick={() => setHl(f.line ?? undefined)}
-                      className={clsx('flex cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2.5 hover:bg-mist', f.needs_check && 'bg-watch-bg/60')}>
+                      className={clsx('flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2.5 hover:bg-mist', f.needs_check && 'bg-watch-bg/60')}>
                       <div className="min-w-0 flex-1">
                         <div className="text-[12.5px] text-text3">{f.label}</div>
                         <div className="flex flex-wrap items-center gap-2 font-semibold text-[14.5px]">{f.value}{f.needs_check && <StatusChip status="watch">Check this</StatusChip>}</div>

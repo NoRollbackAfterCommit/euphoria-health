@@ -21,11 +21,11 @@ export function Settings() {
     <Async q={q}>{(d) => !f ? null : (
       <div className="space-y-5">
         <PageTitle title="Clinic settings" actions={<><SampleDataChip />{dirty ? <StatusChip status="watch">Unsaved changes</StatusChip> : <StatusChip status="good" icon={CheckCircle2}>Saved</StatusChip>}
-          <Button className="bg-physio-500 hover:bg-physio-700 shadow-none" icon={Save} disabled={!dirty} loading={save.isPending} onClick={() => save.mutate()}>Save settings</Button></>} />
+          <Button  icon={Save} disabled={!dirty} loading={save.isPending} onClick={() => save.mutate()}>Save settings</Button></>} />
         <div className="grid gap-5 lg:grid-cols-2">
           <Panel title="Staff" icon={Users} color="physio" action={<Button size="sm" variant="secondary" icon={Plus}>Add</Button>} bodyClass="space-y-2">
             {d.staff.map((s) => (
-              <div key={s.id} className="flex items-center gap-3 rounded-xl border border-line px-3 py-2"><Avatar name={s.full_name} /><div className="flex-1"><div className="font-semibold">{s.full_name}</div><div className="text-[12.5px] text-text3">{s.phone}</div></div>
+              <div key={s.id} className="flex items-center gap-3 rounded-lg border border-line px-3 py-2"><Avatar name={s.full_name} /><div className="flex-1"><div className="font-semibold">{s.full_name}</div><div className="text-[12.5px] text-text3">{s.phone}</div></div>
                 {s.roles.map((r: string) => <StatusChip key={r} status={r === 'physiotherapist' ? 'good' : 'info'}>{r === 'physiotherapist' ? 'Sees all patients' : 'Settings only'}</StatusChip>)}</div>
             ))}
             <Field label="New tasks go to"><Select defaultValue="treating"><option value="treating">{d.new_tasks_to}</option><option value="lead">Physiotherapist in charge</option></Select></Field>
@@ -38,25 +38,25 @@ export function Settings() {
           </Panel>
           <Panel title="Languages" icon={Languages} color="physio" bodyClass="grid gap-2 sm:grid-cols-3">
             {LANGS.map(([k, n, e]) => (
-              <div key={k} className="rounded-2xl border border-line p-3 text-center"><div className="font-heading text-[22px]">{n}</div><div className="mb-2 text-[12.5px] text-text3">{e}</div>
+              <div key={k} className="rounded-lg border border-line p-3 text-center"><div className="text-[19px] font-semibold leading-7">{n}</div><div className="mb-2 text-[12.5px] text-text3">{e}</div>
                 <Toggle checked={f.languages.includes(k)} onChange={(v) => setF({ ...f, languages: v ? [...f.languages, k] : f.languages.filter((x) => x !== k) })} label={f.languages.includes(k) ? 'On' : 'Off'} /></div>
             ))}
             {f.languages.length === 0 && <p className="text-critical text-[13px] sm:col-span-3">Keep at least one language.</p>}
           </Panel>
           <Panel title="Default task limits" icon={SlidersHorizontal} color="physio" bodyClass="space-y-2">
-            {d.limits.map((l) => <div key={l.key} className="flex items-center gap-3 rounded-xl bg-mist px-3 py-2"><span className="flex-1">{l.label}</span><Input className="w-28 text-center font-heading" defaultValue={l.value} /><span className="w-12 text-[13px] text-text3">{l.unit}</span></div>)}
+            {d.limits.map((l) => <div key={l.key} className="flex items-center gap-3 rounded-lg bg-mist px-3 py-2"><span className="flex-1">{l.label}</span><Input className="w-28 text-center font-semibold" defaultValue={l.value} /><span className="w-12 text-[13px] text-text3">{l.unit}</span></div>)}
           </Panel>
         </div>
         <Card className="overflow-hidden">
-          <div className="flex flex-wrap items-center gap-4 bg-gradient-to-r from-[#16a34a] to-[#14b8a6] p-5 text-white">
-            <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-white/20"><Smartphone className="size-6" /></span>
-            <div className="flex-1"><div className="font-heading text-[20px]">What stays on the phone</div><div className="text-white/85 text-[14px]">Shown to every patient before the first session</div></div>
-            <ShieldCheck className="size-10 text-white/60" />
+          <div className="flex flex-wrap items-center gap-4 border-b border-line p-5">
+            <span className="inline-flex size-9 items-center justify-center rounded-lg bg-physio-100 text-physio-700"><Smartphone className="size-[18px]" /></span>
+            <div className="flex-1"><div className="text-[16px] font-semibold">What stays on the phone</div><div className="text-text3 text-[14px]">Shown to every patient before the first session</div></div>
+            <ShieldCheck className="size-5 text-physio-700" />
           </div>
           <div className="grid gap-4 p-5 md:grid-cols-[1fr_1fr]">
             <div className="grid grid-cols-2 gap-2 text-[13.5px]">
               {[['Camera video', 'Stays on the phone', false], ['Body outline', 'Stays on the phone', false], ['Angles and counts', 'Sent to the clinic', true], ['Pain score', 'Sent to the clinic', true]].map(([a, b, sent]) => (
-                <div key={a as string} className="rounded-xl p-3" style={{ background: sent ? '#E0F4FE' : '#E3F9EA' }}><div className="font-semibold">{a as string}</div><div className="text-[12.5px]" style={{ color: sent ? '#0369a1' : '#15803d' }}>{b as string}</div></div>
+                <div key={a as string} className="rounded-lg p-3" style={{ background: '#F9FAFB', border: '1px solid #E4E7EC' }}><div className="font-semibold">{a as string}</div><div className="text-[12.5px]" style={{ color: sent ? '#285E96' : '#2C6B42' }}>{b as string}</div></div>
               ))}
             </div>
             <Field label="Statement"><Textarea value={f.on_phone_statement} onChange={(e) => setF({ ...f, on_phone_statement: e.target.value })} /></Field>

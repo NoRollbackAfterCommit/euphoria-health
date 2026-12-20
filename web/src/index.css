@@ -1,65 +1,91 @@
 @import "tailwindcss";
 
 /*
-  Euphoria Health — colourful edition.
-  Base tokens come from the design pack (Midnight, Cobalt, status colours).
-  Each module has a signature colour family used for its hero, icons, charts and accents.
+  Euphoria Health — clinical enterprise theme.
+  Neutral foundation (white surfaces on a light grey canvas, slate text, hairline borders),
+  one restrained primary (Midnight for brand, Cobalt for primary actions and focus).
+  Module colours are small accents only (a dot, an icon tint, a chart series). Status colours mean status.
 */
 @theme {
-  --font-heading: "Anek Latin", "Hind Siliguri", system-ui, sans-serif;
-  --font-sans: "Hind Siliguri", "Hind", system-ui, sans-serif;
+  --font-heading: "Inter", "Hind Siliguri", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Inter", "Hind Siliguri", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
+  /* Brand */
   --color-midnight: #0e1633;
-  --color-rail: #1b2650;
+  --color-rail: #1b2445;
   --color-cobalt: #2545f5;
-  --color-cobalt-text: #1b34c4;
-  --color-cobalt-tint: #e9edff;
-  --color-aqua: #19c2d8;
-  --color-mist: #f3f5fa;
-  --color-line: #e1e6f0;
-  --color-strong-line: #c9d1e3;
-  --color-text2: #4a5578;
-  --color-text3: #5b6585;
+  --color-cobalt-hover: #1c36cf;
+  --color-cobalt-text: #2338c4;
+  --color-cobalt-tint: #eef1ff;
+  --color-aqua: #6fc3d3;
 
-  --color-critical: #c62839;
-  --color-critical-bg: #fde9ec;
-  --color-watch: #8f5400;
-  --color-watch-bg: #fff1d0;
-  --color-good: #0c7a4d;
-  --color-good-bg: #e2f5ea;
-  --color-info: #1b34c4;
-  --color-info-bg: #e9edff;
-  --color-neutral: #4a5578;
-  --color-neutral-bg: #f3f5fa;
+  /* Neutrals */
+  --color-canvas: #f5f6f8;
+  --color-mist: #f3f4f7;
+  --color-subtle: #f9fafb;
+  --color-line: #e4e7ec;
+  --color-strong-line: #d0d5dd;
+  --color-text2: #475467;
+  --color-text3: #5d6b82;
 
-  /* Module signature colours (500 = main, 100 = tint, 700 = text on white) */
-  --color-platform-500: #2545f5; --color-platform-100: #e9edff; --color-platform-700: #1b34c4;
-  --color-reports-500: #8b5cf6;  --color-reports-100: #f1eaff;  --color-reports-700: #6d28d9;
-  --color-claims-500: #f59e0b;   --color-claims-100: #fff4dc;   --color-claims-700: #b45309;
-  --color-aftercare-500: #ec4899; --color-aftercare-100: #fde7f3; --color-aftercare-700: #be185d;
-  --color-scribe-500: #14b8a6;   --color-scribe-100: #dcfaf5;   --color-scribe-700: #0f766e;
-  --color-infection-500: #f43f5e; --color-infection-100: #ffe6ea; --color-infection-700: #be123c;
-  --color-physio-500: #22c55e;   --color-physio-100: #e3f9ea;   --color-physio-700: #15803d;
-  --color-eldercare-500: #0ea5e9; --color-eldercare-100: #e0f4fe; --color-eldercare-700: #0369a1;
+  /* Status (AA on white and on their own background) */
+  --color-critical: #b42318;
+  --color-critical-bg: #fef3f2;
+  --color-watch: #a14a07;
+  --color-watch-bg: #fef6e7;
+  --color-good: #067647;
+  --color-good-bg: #ecfdf3;
+  --color-info: #2338c4;
+  --color-info-bg: #eef1ff;
+  --color-neutral: #475467;
+  --color-neutral-bg: #f2f4f7;
 
-  --radius-card: 16px;
+  /* Module accents (500 = accent, 100 = faint tint, 700 = text on white). Desaturated on purpose. */
+  --color-platform-500: #3b5bdb; --color-platform-100: #eef1fc; --color-platform-700: #2f47ad;
+  --color-reports-500: #7a5ac8;  --color-reports-100: #f3f0fa;  --color-reports-700: #5e43a3;
+  --color-claims-500: #c27a1a;   --color-claims-100: #fbf4ea;   --color-claims-700: #8a5410;
+  --color-aftercare-500: #b5527a; --color-aftercare-100: #faf0f4; --color-aftercare-700: #8e3a5c;
+  --color-scribe-500: #108a80;   --color-scribe-100: #ebf6f5;   --color-scribe-700: #0b6a62;
+  --color-infection-500: #b9474f; --color-infection-100: #fbefef; --color-infection-700: #923339;
+  --color-physio-500: #3f8f5a;   --color-physio-100: #eef6f0;   --color-physio-700: #2c6b42;
+  --color-eldercare-500: #3a7cc0; --color-eldercare-100: #eef4fa; --color-eldercare-700: #285e96;
+
+  --radius-card: 10px;
+
+  --shadow-overlay: 0 12px 32px -8px rgb(16 24 40 / 0.18), 0 4px 8px -4px rgb(16 24 40 / 0.06);
+  --shadow-raise: 0 1px 2px rgb(16 24 40 / 0.05);
 }
 
 html, body, #root { height: 100%; }
 body {
   margin: 0;
   font-family: var(--font-sans);
-  background: var(--color-mist);
+  background: var(--color-canvas);
   color: var(--color-midnight);
-  font-size: 15px;
-  line-height: 22px;
+  font-size: 14px;
+  line-height: 20px;
+  font-feature-settings: "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
-h1, h2, h3, h4, .font-heading { font-family: var(--font-heading); font-stretch: 112%; font-weight: 600; }
+h1, h2, h3, h4, .font-heading { font-family: var(--font-heading); font-weight: 600; letter-spacing: -0.011em; }
+table, .tabular-nums { font-variant-numeric: tabular-nums; }
 
-/* Soft animated entrance used by cards */
-@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.animate-rise { animation: rise .35s ease-out both; }
+/* Keyboard focus is always visible. */
+:where(a, button, [role="button"], [role="switch"], [tabindex], summary):focus-visible {
+  outline: 2px solid var(--color-cobalt);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* One quiet entrance: a 150 ms fade. (.animate-rise is kept as an alias for older markup.) */
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.animate-fade, .animate-rise { animation: fade-in .15s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: #c9d1e3; border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb { background: #d0d5dd; border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+::selection { background: #dbe2ff; }

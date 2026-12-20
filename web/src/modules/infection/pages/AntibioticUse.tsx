@@ -29,20 +29,20 @@ export function AntibioticUse() {
           </Card>
           <Panel title="Wards" icon={Pill} color="infection">
             <BarsChart data={d.wards.map((w) => ({ ward: w.code, 'This month': w.ddd_per_1000, Average: w.baseline }))} x="ward"
-              series={[{ key: 'This month', label: 'This month', color: '#F43F5E' }, { key: 'Average', label: 'Six-month average', color: '#C9D1E3' }]} height={260} />
+              series={[{ key: 'This month', label: 'This month', color: '#D92D20' }, { key: 'Average', label: 'Six-month average', color: '#D0D5DD' }]} height={260} />
           </Panel>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {d.wards.map((w) => {
               const above = w.state === 'above'
               const pct = w.baseline ? Math.round(((w.ddd_per_1000 ?? 0) / w.baseline - 1) * 100) : 0
               return (
-                <Card key={w.ward_id} className="p-4" style={{ borderColor: above ? '#F43F5E' : undefined }}>
-                  <div className="flex items-center gap-2"><div className="font-heading text-[16px] flex-1 truncate">{w.ward}</div>
+                <Card key={w.ward_id} className="p-4" style={{ borderColor: above ? '#D92D20' : undefined }}>
+                  <div className="flex items-center gap-2"><div className="font-semibold text-[16px] flex-1 truncate">{w.ward}</div>
                     {above ? <StatusChip status="critical" icon={ArrowUpRight}>Above baseline</StatusChip> : <StatusChip status="good" icon={CheckCircle2}>Within baseline</StatusChip>}</div>
                   <div className="mt-2 flex items-end gap-3">
-                    <div><span className="font-heading text-[30px] leading-8">{w.ddd_per_1000 ?? '—'}</span><span className="ml-1 text-[12px] text-text3">DDD/1,000</span>
-                      <div className="text-[12.5px] text-text3">Average {w.baseline ?? '—'} · <b style={{ color: above ? '#c62839' : '#0c7a4d' }}>{pct > 0 ? '+' : ''}{pct}%</b></div></div>
-                    <div className="ml-auto"><Sparkline data={w.history.map((h) => h.value)} color={above ? '#F43F5E' : '#22C55E'} width={110} height={40} /></div>
+                    <div><span className="text-[24px] font-semibold leading-8 tabular-nums">{w.ddd_per_1000 ?? '—'}</span><span className="ml-1 text-[12px] text-text3">DDD/1,000</span>
+                      <div className="text-[12.5px] text-text3">Average {w.baseline ?? '—'} · <b style={{ color: above ? '#B42318' : '#067647' }}>{pct > 0 ? '+' : ''}{pct}%</b></div></div>
+                    <div className="ml-auto"><Sparkline data={w.history.map((h) => h.value)} color={above ? '#D92D20' : '#17A05D'} width={110} height={40} /></div>
                   </div>
                 </Card>
               )

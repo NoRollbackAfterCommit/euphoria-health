@@ -25,23 +25,22 @@ export function Queue() {
           { label: 'ready', value: d.ready, icon: ShieldCheck }, { label: 'discharge today', value: d.discharge_today, icon: CalendarClock }]} />
 
       {d?.next && (
-        <div className="relative overflow-hidden rounded-[20px] bg-midnight p-5 text-white">
-          <div className="pointer-events-none absolute -right-10 -top-10 size-44 rounded-full bg-[#F97316]/40 blur-2xl" />
-          <div className="relative flex flex-wrap items-center gap-5">
-            <span className="inline-flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#f97316] to-[#facc15]"><AlarmClock className="size-7" /></span>
+        <Card className="relative overflow-hidden border-l-[3px] border-l-claims-500 p-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="inline-flex size-9 items-center justify-center rounded-lg bg-claims-100 text-claims-700"><AlarmClock className="size-[18px]" /></span>
             <div className="min-w-[220px] flex-1">
-              <div className="text-[13px] text-white/70">Next discharge · {dischargeLabel(d.next)}</div>
-              <div className="font-heading text-[21px]">{d.next.patient.name} · {d.next.ward}, bed {d.next.bed}</div>
+              <div className="text-[12.5px] font-medium text-text3">Next discharge · {dischargeLabel(d.next)}</div>
+              <div className="text-[16px] font-semibold">{d.next.patient.name} · {d.next.ward}, bed {d.next.bed}</div>
             </div>
             <div className="flex flex-wrap gap-2">
               {Object.entries(d.next.by_kind).map(([k, n]) => {
                 const K = KIND[k] ?? KIND.other
-                return <span key={k} className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-[13px]"><K.icon className="size-4" style={{ color: K.color }} /><b>{n}</b>{K.label.toLowerCase()}</span>
+                return <span key={k} className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line bg-subtle px-2 text-[12.5px] text-text2"><K.icon className="size-3.5" style={{ color: K.color }} /><b className="font-semibold text-midnight tabular-nums">{n}</b>{K.label.toLowerCase()}</span>
               })}
             </div>
-            <Link to={`/claims/${d.next.id}/check`}><Button className="bg-gradient-to-r from-[#f97316] to-[#f59e0b] shadow-none" icon={ListChecks}>See the fix list</Button></Link>
+            <Link to={`/claims/${d.next.id}/check`}><Button icon={ListChecks}>See the fix list</Button></Link>
           </div>
-        </div>
+        </Card>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
@@ -60,7 +59,7 @@ export function Queue() {
         const shown = rows.filter((x) => (r === 'all' || (r === 'today' ? x.discharge_today : x.readiness === r))
           && (scheme === 'all' || (scheme === 'government' ? x.scheme.payer_kind === 'government' : x.scheme.payer_kind !== 'government')))
         if (!shown.length) return <Card><EmptyState icon={ShieldCheck} color="claims" title="Nothing here" hint="Claims appear when the desk starts one at admission." /></Card>
-        return <div className="space-y-2">{shown.map((x) => <ClaimRow key={x.id} x={x} />)}</div>
+        return <Card className="divide-y divide-line overflow-hidden">{shown.map((x) => <ClaimRow key={x.id} x={x} />)}</Card>
       }}</Async>
     </div>
   )
@@ -71,24 +70,23 @@ function ClaimRow({ x }: { x: Row }) {
   const R = READY[x.readiness]
   const to = x.status === 'approved' || x.readiness === 'ready' ? `/claims/approve/${x.id}` : x.readiness === 'not_ready' ? `/claims/${x.id}` : `/claims/${x.id}/check`
   return (
-    <div onClick={() => nav(to)} className={clsx('group flex cursor-pointer items-center gap-4 rounded-2xl border bg-white py-3 pl-3 pr-4 transition hover:-translate-y-px hover:shadow-[0_8px_20px_-12px_rgba(14,22,51,.3)]',
-      x.discharge_today ? 'border-[#FDBA74] bg-gradient-to-r from-[#FFF7ED] to-white' : 'border-line')}>
-      <span className="h-12 w-1.5 shrink-0 rounded-full" style={{ background: R.color }} />
-      <ProgressRing value={x.documents.present} max={x.documents.total} size={50} stroke={5} color={R.color}
-        label={<span className="text-[11.5px] leading-none">{x.documents.present}/{x.documents.total}</span>} />
-      <Avatar name={x.patient.name} size={36} />
+    <div onClick={() => nav(to)} className="group relative flex cursor-pointer items-center gap-4 bg-white py-2.5 pl-4 pr-4 transition-colors hover:bg-subtle">
+      <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full" style={{ background: R.color }} aria-hidden />
+      <ProgressRing value={x.documents.present} max={x.documents.total} size={40} stroke={4} color={R.color}
+        label={<span className="text-[10.5px] leading-none">{x.documents.present}/{x.documents.total}</span>} />
+      <Avatar name={x.patient.name} size={32} />
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2"><span className="truncate font-semibold">{x.patient.name}, {x.patient.age}</span><span className="text-[12.5px] text-text3">{x.ward_code} · bed {x.bed}</span></div>
+        <div className="flex items-center gap-2"><span className="truncate font-medium">{x.patient.name}, {x.patient.age}</span><span className="text-[12.5px] text-text3">{x.ward_code} · bed {x.bed}</span></div>
         <div className="truncate text-[13px] text-text2">{x.package.name}</div>
       </div>
       <div className="hidden lg:block"><SchemeChip s={x.scheme} /></div>
-      <div className="hidden w-[170px] text-[13px] font-semibold md:block" style={{ color: x.readiness === 'ready' ? '#0c7a4d' : R.color === '#F59E0B' ? '#b45309' : '#c62839' }}>{x.next_step}</div>
-      <div className={clsx('hidden w-[92px] items-center gap-1 text-[13px] font-semibold sm:flex', x.discharge_today ? 'text-[#c2410c]' : 'text-text2')}>
+      <div className="hidden w-[170px] text-[13px] font-medium md:block" style={{ color: x.readiness === 'ready' ? '#067647' : x.readiness === 'needs_fixes' ? '#93520C' : '#B42318' }}>{x.next_step}</div>
+      <div className={clsx('hidden w-[100px] items-center gap-1 text-[13px] sm:flex', x.discharge_today ? 'font-medium text-[#B54708]' : 'text-text2')}>
         <CalendarClock className="size-4" />{dischargeLabel(x)}
       </div>
       <div className="w-[118px]"><ReadyChip r={x.readiness} /></div>
       {x.owner && <span className="hidden xl:inline"><Avatar name={x.owner} size={28} /></span>}
-      <ChevronRight className="size-4 text-text3 transition group-hover:translate-x-0.5" />
+      <ChevronRight className="size-4 text-[#98a2b3] group-hover:text-text2" />
       <span className="sr-only"><ArrowRight /></span>
     </div>
   )

@@ -37,7 +37,6 @@ function Form({ s }: { s: S }) {
   return (
     <div className="space-y-5 pb-4">
       <PageTitle title="Lab settings" subtitle="Every change goes to the audit log with your name" actions={<>
-        
         <Button variant="secondary" icon={Undo2} disabled={!dirty} onClick={() => setV(s)}>Discard</Button>
         <Button icon={Save} disabled={!dirty} loading={save.isPending} onClick={() => save.mutate()}>Save settings</Button></>} />
       {save.error && <Card className="bg-critical-bg p-3 text-[14px] text-critical">{save.error.message}</Card>}
@@ -56,8 +55,8 @@ function Form({ s }: { s: S }) {
         <Block icon={Languages} title="Languages offered" color="aftercare">
           <div className="space-y-2">
             {(['bn', 'en', 'hi'] as const).map((l) => (
-              <div key={l} className="flex items-center gap-3 rounded-xl bg-mist px-3 py-2">
-                <ProgressRing value={s.wording_coverage[l] ?? 0} max={s.tests_total || 1} size={44} stroke={5} color="#8B5CF6" label={<span className="text-[11px]">{s.wording_coverage[l]}</span>} />
+              <div key={l} className="flex items-center gap-3 rounded-lg bg-mist px-3 py-2">
+                <ProgressRing value={s.wording_coverage[l] ?? 0} max={s.tests_total || 1} size={44} stroke={5} color="#7A5AC8" label={<span className="text-[11px]">{s.wording_coverage[l]}</span>} />
                 <div className="flex-1 leading-tight"><b>{LANG_LABEL[l]}</b><div className="text-[12.5px] text-text3">{s.wording_coverage[l]} of {s.tests_total} tests worded</div></div>
                 <Toggle checked={v.languages.includes(l)} onChange={(on) => setV({ ...v, languages: toggle(v.languages, l, on) })} />
               </div>
@@ -65,7 +64,7 @@ function Form({ s }: { s: S }) {
             <div className="grid gap-3 pt-1 sm:grid-cols-2">
               <Field label="For a new patient"><Select value={b.default_language} onChange={(e) => setB({ default_language: e.target.value })}>
                 {v.languages.map((l) => <option key={l} value={l}>{LANG_NAME[l]}</option>)}</Select></Field>
-              <div className="flex items-end gap-2 pb-2"><Mic className="size-4 text-[#8B5CF6]" /><Toggle checked={b.voice_note} onChange={(x) => setB({ voice_note: x })} label="Voice note with every message" /></div>
+              <div className="flex items-end gap-2 pb-2"><Mic className="size-4 text-[#7A5AC8]" /><Toggle checked={b.voice_note} onChange={(x) => setB({ voice_note: x })} label="Voice note with every message" /></div>
             </div>
           </div>
         </Block>
@@ -75,7 +74,7 @@ function Form({ s }: { s: S }) {
             {[{ k: 'api', label: 'Lab system', icon: Server, hint: 'Finalised reports straight from the lab system' },
               { k: 'watched_folder', label: 'Watched folder', icon: FolderOpen, hint: b.watched_folder },
               { k: 'email', label: 'Email inbox', icon: Mail, hint: b.email }].map((x) => (
-              <div key={x.k} className="flex items-center gap-3 rounded-xl bg-mist px-3 py-2">
+              <div key={x.k} className="flex items-center gap-3 rounded-lg bg-mist px-3 py-2">
                 <IconBubble icon={x.icon} color="eldercare" size="sm" solid />
                 <div className="min-w-0 flex-1 leading-tight"><b>{x.label}</b><div className="truncate text-[12.5px] text-text3">{x.hint}</div></div>
                 {intakeErr?.source === x.k && <Link to="/reports"><StatusChip status="critical" icon={AlertTriangle}>1 PDF failed</StatusChip></Link>}
@@ -95,7 +94,7 @@ function Form({ s }: { s: S }) {
                 <option value="any_pathologist">Any pathologist</option><option value="lab_manager">Lab manager only</option></Select></Field>
               <Field label="Not released in (minutes)"><Input type="number" value={hr.escalate_minutes} onChange={(e) => setH({ escalate_minutes: +e.target.value })} /></Field>
             </div>
-            <div className="flex items-center gap-2 rounded-xl bg-watch-bg px-3 py-2 text-[13.5px] text-watch"><BellRing className="size-4" />Then also alert <b>{hr.escalate_to}</b></div>
+            <div className="flex items-center gap-2 rounded-lg bg-watch-bg px-3 py-2 text-[13.5px] text-watch"><BellRing className="size-4" />Then also alert <b>{hr.escalate_to}</b></div>
           </div>
         </Block>
       </div>
@@ -114,9 +113,9 @@ function Block({ icon, title, color, children }: { icon: typeof Server; title: s
 
 function Rule({ label, hint, locked, children }: { label: string; hint: string; locked?: boolean; children: ReactNode }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl bg-mist px-3 py-2">
+    <div className="flex items-center gap-3 rounded-lg bg-mist px-3 py-2">
       <div className="flex-1 leading-tight"><b className="text-[14px]">{label}</b><div className="text-[12.5px] text-text3">{hint}</div></div>
-      {locked ? <span className="inline-flex items-center gap-1 rounded-full bg-[#F1EAFF] px-2.5 py-1 text-[12px] font-semibold text-[#6d28d9]"><Lock className="size-3.5" />Always on</span> : children}
+      {locked ? <span className="inline-flex items-center gap-1 rounded-md bg-[#F3F0FA] px-2 py-1 text-[12px] font-semibold text-[#5E43A3]"><Lock className="size-3.5" />Always on</span> : children}
     </div>
   )
 }

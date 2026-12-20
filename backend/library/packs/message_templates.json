@@ -1,0 +1,1739 @@
+{
+ "pack": "message_templates",
+ "kind": "message_template",
+ "version": "2026.12.1",
+ "title": "Patient and family message templates",
+ "publisher": "Euphoria Health clinical content",
+ "sources": [
+  {
+   "key": "dpdp",
+   "citation": "Digital Personal Data Protection Act, 2023 (India): notice and consent in clear, plain language; withdrawal as easy as giving consent",
+   "url": "https://www.meity.gov.in/data-protection-framework"
+  },
+  {
+   "key": "abdm_consent",
+   "citation": "ABDM Health Data Management Policy (NHA, 2022) and consent manager artefact: requester, purpose, date range",
+   "url": "https://abdm.gov.in"
+  },
+  {
+   "key": "trai_tccpr",
+   "citation": "TRAI Telecom Commercial Communications Customer Preference Regulations, 2018 (DLT template registration; transactional/service messages)",
+   "url": "https://www.trai.gov.in"
+  },
+  {
+   "key": "who_hand_hygiene",
+   "citation": "WHO Guidelines on Hand Hygiene in Health Care (2009) and 'Clean hands save lives' campaign wording",
+   "url": "https://www.who.int/campaigns/world-hand-hygiene-day"
+  },
+  {
+   "key": "health_literacy",
+   "citation": "CDC Clear Communication Index and plain-language guidance (short sentences, one action per message)",
+   "url": "https://www.cdc.gov/ccindex/"
+  },
+  {
+   "key": "euphoria_style",
+   "citation": "Euphoria Health wording style (seed templates in reports, aftercare, physio, eldercare, claims): short, plain, kind, never diagnostic"
+  }
+ ],
+ "review": {
+  "status": "draft",
+  "note": "Draft for review by clinicians, the patient-communication lead and native Bengali and Hindi speakers. Messages never give a diagnosis or medicine advice. SMS wording must be registered as DLT templates before sending in India; placeholders are filled by the sending module. Keys reports.report_ready_sms, reports.opening, reports.closing, aftercare.day3_call, physio.exercise_reminder, eldercare.family_alert, claims.query_reply and scribe.recording_consent match existing core.template keys / Scribe consent wording ({hospital}/{lab}/{claim_number}/{minutes} placeholders replace the hard-coded sample names)."
+ },
+ "items": [
+  {
+   "code": "platform.otp_sign_in",
+   "display": "Sign-in code",
+   "labels": {
+    "bn": "সাইন-ইন কোড",
+    "hi": "साइन-इन कोड"
+   },
+   "properties": {
+    "module": "platform",
+    "key": "otp_sign_in",
+    "channel": "sms",
+    "placeholders": [
+     "hospital",
+     "minutes",
+     "otp"
+    ],
+    "body": {
+     "en": "{otp} is your {hospital} sign-in code. It works for {minutes} minutes. Do not share it with anyone, not even our staff.",
+     "bn": "{otp} হলো আপনার {hospital} সাইন-ইন কোড। {minutes} মিনিট কাজ করবে। কাউকে, এমনকি আমাদের কর্মীদেরও, এই কোড বলবেন না।",
+     "hi": "{otp} आपका {hospital} साइन-इन कोड है। यह {minutes} मिनट तक चलेगा। इसे किसी को न बताएँ, हमारे स्टाफ़ को भी नहीं।"
+    }
+   }
+  },
+  {
+   "code": "platform.otp_records",
+   "display": "Code to open records",
+   "labels": {
+    "bn": "রেকর্ড খোলার কোড",
+    "hi": "रिकॉर्ड खोलने का कोड"
+   },
+   "properties": {
+    "module": "platform",
+    "key": "otp_records",
+    "channel": "sms",
+    "placeholders": [
+     "hospital",
+     "minutes",
+     "otp"
+    ],
+    "body": {
+     "en": "{otp} is your code to open your health records at {hospital}. It works for {minutes} minutes. Never share this code.",
+     "bn": "{hospital}-এ আপনার স্বাস্থ্য রেকর্ড খোলার কোড {otp}। {minutes} মিনিট কাজ করবে। এই কোড কাউকে বলবেন না।",
+     "hi": "{hospital} में अपने स्वास्थ्य रिकॉर्ड खोलने का कोड {otp} है। यह {minutes} मिनट तक चलेगा। यह कोड किसी को न बताएँ।"
+    }
+   }
+  },
+  {
+   "code": "platform.new_sign_in",
+   "display": "New sign-in notice",
+   "labels": {
+    "bn": "নতুন সাইন-ইনের খবর",
+    "hi": "नए साइन-इन की सूचना"
+   },
+   "properties": {
+    "module": "platform",
+    "key": "new_sign_in",
+    "channel": "sms",
+    "placeholders": [
+     "hospital",
+     "phone",
+     "time"
+    ],
+    "body": {
+     "en": "Your {hospital} account was signed in on a new device at {time}. If this was not you, please call {phone}.",
+     "bn": "{time}-এ একটি নতুন যন্ত্র থেকে আপনার {hospital} অ্যাকাউন্টে সাইন-ইন হয়েছে। এটি আপনি না হলে {phone}-এ ফোন করুন।",
+     "hi": "{time} पर एक नए डिवाइस से आपके {hospital} खाते में साइन-इन हुआ है। अगर यह आप नहीं थे, तो {phone} पर फ़ोन करें।"
+    }
+   }
+  },
+  {
+   "code": "platform.staff_invite",
+   "display": "Staff invitation",
+   "labels": {
+    "bn": "কর্মীকে আমন্ত্রণ",
+    "hi": "स्टाफ़ को आमंत्रण"
+   },
+   "properties": {
+    "module": "platform",
+    "key": "staff_invite",
+    "channel": "sms",
+    "placeholders": [
+     "hospital",
+     "link"
+    ],
+    "body": {
+     "en": "{hospital} has added you to Euphoria Health. Open {link} to finish setting up your account.",
+     "bn": "{hospital} আপনাকে ইউফোরিয়া হেলথে যুক্ত করেছে। অ্যাকাউন্ট তৈরি শেষ করতে {link} খুলুন।",
+     "hi": "{hospital} ने आपको यूफ़ोरिया हेल्थ में जोड़ा है। अपना खाता पूरा करने के लिए {link} खोलें।"
+    }
+   }
+  },
+  {
+   "code": "platform.language_choice",
+   "display": "Choose language",
+   "labels": {
+    "bn": "ভাষা বেছে নিন",
+    "hi": "भाषा चुनें"
+   },
+   "properties": {
+    "module": "platform",
+    "key": "language_choice",
+    "channel": "whatsapp",
+    "placeholders": [
+     "hospital"
+    ],
+    "body": {
+     "en": "Namaskar from {hospital}. Which language would you like our messages in? Reply 1 for English, 2 for বাংলা, 3 for हिन्दी.",
+     "bn": "{hospital} থেকে নমস্কার। কোন ভাষায় বার্তা পেতে চান? English-এর জন্য 1, বাংলার জন্য 2, हिन्दी-র জন্য 3 লিখে পাঠান।",
+     "hi": "{hospital} से नमस्ते। आप हमारे संदेश किस भाषा में चाहते हैं? English के लिए 1, বাংলা के लिए 2, हिन्दी के लिए 3 लिखकर भेजें।"
+    }
+   }
+  },
+  {
+   "code": "platform.appointment_confirmed",
+   "display": "Appointment confirmed",
+   "labels": {
+    "bn": "অ্যাপয়েন্টমেন্ট নিশ্চিত",
+    "hi": "अपॉइंटमेंट पक्का"
+   },
+   "properties": {
+    "module": "platform",
+    "key": "appointment_confirmed",
+    "channel": "whatsapp",
+    "placeholders": [
+     "date",
+     "doctor",
+     "hospital",
+     "phone",
+     "time"
+    ],
+    "body": {
+     "en": "Your appointment with {doctor} at {hospital} is booked for {date} at {time}. Please bring your old prescriptions and reports. To change it, call {phone}.",
+     "bn": "{hospital}-এ {doctor}-এর সঙ্গে আপনার অ্যাপয়েন্টমেন্ট {date}, {time}-এ বুক হয়েছে। পুরনো প্রেসক্রিপশন ও রিপোর্ট আনবেন। বদলাতে {phone}-এ ফোন করুন।",
+     "hi": "{hospital} में {doctor} के साथ आपका अपॉइंटमेंट {date} को {time} बजे बुक है। पुराने पर्चे और रिपोर्ट साथ लाएँ। बदलने के लिए {phone} पर फ़ोन करें।"
+    }
+   }
+  },
+  {
+   "code": "platform.appointment_reminder_day_before",
+   "display": "Appointment reminder, day before",
+   "labels": {
+    "bn": "অ্যাপয়েন্টমেন্টের আগের দিন মনে করানো",
+    "hi": "अपॉइंटमेंट से एक दिन पहले याद दिलाना"
+   },
+   "properties": {
+    "module": "platform",
+    "key": "appointment_reminder_day_before",
+    "channel": "sms",
+    "placeholders": [
+     "date",
+     "doctor",
+     "hospital",
+     "phone",
+     "time"
+    ],
+    "body": {
+     "en": "Reminder: you have an appointment with {doctor} tomorrow, {date}, at {time} at {hospital}. Reply 1 to confirm or call {phone} to change.",
+     "bn": "মনে করিয়ে দিচ্ছি: আগামীকাল {date}, {time}-এ {hospital}-এ {doctor}-এর সঙ্গে আপনার অ্যাপয়েন্টমেন্ট। নিশ্চিত করতে 1 লিখুন, বদলাতে {phone}-এ ফোন করুন।",
+     "hi": "याद दिला रहे हैं: कल {date} को {time} बजे {hospital} में {doctor} के साथ आपका अपॉइंटमेंट है। पक्का करने के लिए 1 लिखें, बदलने के लिए {phone} पर फ़ोन करें।"
+    }
+   }
+  },
+  {
+   "code": "platform.appointment_reminder_today",
+   "display": "Appointment reminder, same day",
+   "labels": {
+    "bn": "আজকের অ্যাপয়েন্টমেন্ট মনে করানো",
+    "hi": "आज के अपॉइंटमेंट की याद"
+   },
+   "properties": {
+    "module": "platform",
+    "key": "appointment_reminder_today",
+    "channel": "sms",
+    "placeholders": [
+     "doctor",
+     "hospital",
+     "time"
+    ],
+    "body": {
+     "en": "See you today at {time} with {doctor}, {hospital}. Please come 15 minutes early.",
+     "bn": "আজ {time}-এ {hospital}-এ {doctor}-এর কাছে দেখা হবে। ১৫ মিনিট আগে আসবেন।",
+     "hi": "आज {time} बजे {hospital} में {doctor} से मिलना है। कृपया 15 मिनट पहले आएँ।"
+    }
+   }
+  },
+  {
+   "code": "platform.appointment_rescheduled",
+   "display": "Appointment moved",
+   "labels": {
+    "bn": "অ্যাপয়েন্টমেন্টের সময় বদল",
+    "hi": "अपॉइंटमेंट का समय बदला"
+   },
+   "properties": {
+    "module": "platform",
+    "key": "appointment_rescheduled",
+    "channel": "sms",
+    "placeholders": [
+     "date",
+     "doctor",
+     "phone",
+     "time"
+    ],
+    "body": {
+     "en": "Your appointment with {doctor} has been moved to {date} at {time}. We are sorry for the change. Call {phone} if this time does not suit you.",
+     "bn": "{doctor}-এর সঙ্গে আপনার অ্যাপয়েন্টমেন্ট সরে {date}, {time}-এ হয়েছে। পরিবর্তনের জন্য দুঃখিত। এই সময় অসুবিধা হলে {phone}-এ ফোন করুন।",
+     "hi": "{doctor} के साथ आपका अपॉइंटमेंट बदलकर {date} को {time} बजे हो गया है। बदलाव के लिए खेद है। यह समय ठीक न हो तो {phone} पर फ़ोन करें।"
+    }
+   }
+  },
+  {
+   "code": "platform.appointment_cancelled",
+   "display": "Appointment cancelled",
+   "labels": {
+    "bn": "অ্যাপয়েন্টমেন্ট বাতিল",
+    "hi": "अपॉइंटमेंट रद्द"
+   },
+   "properties": {
+    "module": "platform",
+    "key": "appointment_cancelled",
+    "channel": "sms",
+    "placeholders": [
+     "date",
+     "doctor",
+     "phone",
+     "time"
+    ],
+    "body": {
+     "en": "Your appointment on {date} at {time} with {doctor} is cancelled. To book again, call {phone} or use the app.",
+     "bn": "{date}, {time}-এ {doctor}-এর সঙ্গে আপনার অ্যাপয়েন্টমেন্ট বাতিল হয়েছে। আবার বুক করতে {phone}-এ ফোন করুন বা অ্যাপ ব্যবহার করুন।",
+     "hi": "{date} को {time} बजे {doctor} के साथ आपका अपॉइंटमेंट रद्द हो गया है। फिर से बुक करने के लिए {phone} पर फ़ोन करें या ऐप इस्तेमाल करें।"
+    }
+   }
+  },
+  {
+   "code": "platform.appointment_missed",
+   "display": "Missed appointment",
+   "labels": {
+    "bn": "অ্যাপয়েন্টমেন্টে আসা হয়নি",
+    "hi": "अपॉइंटमेंट छूट गया"
+   },
+   "properties": {
+    "module": "platform",
+    "key": "appointment_missed",
+    "channel": "sms",
+    "placeholders": [
+     "doctor",
+     "hospital",
+     "phone"
+    ],
+    "body": {
+     "en": "We missed you today at {hospital}. We hope you are well. Call {phone} to book a new time with {doctor}.",
+     "bn": "আজ {hospital}-এ আপনাকে দেখতে পেলাম না। আশা করি ভালো আছেন। {doctor}-এর সঙ্গে নতুন সময় নিতে {phone}-এ ফোন করুন।",
+     "hi": "आज {hospital} में आप नहीं आ पाए। आशा है आप ठीक हैं। {doctor} के साथ नया समय लेने के लिए {phone} पर फ़ोन करें।"
+    }
+   }
+  },
+  {
+   "code": "platform.consent_share_records",
+   "display": "Consent request: share records",
+   "labels": {
+    "bn": "রেকর্ড দেখার অনুমতি চাওয়া",
+    "hi": "रिकॉर्ड देखने की अनुमति का अनुरोध"
+   },
+   "properties": {
+    "module": "platform",
+    "key": "consent_share_records",
+    "channel": "app",
+    "placeholders": [
+     "from_date",
+     "purpose",
+     "requester",
+     "to_date"
+    ],
+    "body": {
+     "en": "{requester} is asking to see your health records from {from_date} to {to_date} for {purpose}. You can allow or refuse in the app. You can withdraw later.",
+     "bn": "{purpose}-এর জন্য {requester} আপনার {from_date} থেকে {to_date} পর্যন্ত স্বাস্থ্য রেকর্ড দেখতে চাইছে। অ্যাপে অনুমতি দিন বা না বলুন। পরে অনুমতি তুলে নিতে পারবেন।",
+     "hi": "{purpose} के लिए {requester} आपके {from_date} से {to_date} तक के स्वास्थ्य रिकॉर्ड देखना चाहता है। ऐप में अनुमति दें या मना करें। आप बाद में अनुमति वापस ले सकते हैं।"
+    }
+   }
+  },
+  {
+   "code": "platform.consent_withdrawn",
+   "display": "Consent withdrawn",
+   "labels": {
+    "bn": "অনুমতি তুলে নেওয়া হয়েছে",
+    "hi": "अनुमति वापस ली गई"
+   },
+   "properties": {
+    "module": "platform",
+    "key": "consent_withdrawn",
+    "channel": "sms",
+    "placeholders": [
+     "hospital",
+     "phone",
+     "requester"
+    ],
+    "body": {
+     "en": "As you asked, {requester} can no longer see your records from {hospital}. Call {phone} if you did not ask for this.",
+     "bn": "আপনার কথামতো {requester} আর {hospital}-এর আপনার রেকর্ড দেখতে পাবে না। আপনি এটা না চেয়ে থাকলে {phone}-এ ফোন করুন।",
+     "hi": "आपके कहने पर {requester} अब {hospital} के आपके रिकॉर्ड नहीं देख पाएगा। अगर आपने यह नहीं कहा था, तो {phone} पर फ़ोन करें।"
+    }
+   }
+  },
+  {
+   "code": "platform.feedback_request",
+   "display": "Feedback request",
+   "labels": {
+    "bn": "মতামত চাওয়া",
+    "hi": "राय का अनुरोध"
+   },
+   "properties": {
+    "module": "platform",
+    "key": "feedback_request",
+    "channel": "whatsapp",
+    "placeholders": [
+     "hospital"
+    ],
+    "body": {
+     "en": "Thank you for visiting {hospital}. How was your visit today? Reply with a number from 1 (poor) to 5 (very good). Your answer helps us improve.",
+     "bn": "{hospital}-এ আসার জন্য ধন্যবাদ। আজকের অভিজ্ঞতা কেমন ছিল? 1 (খারাপ) থেকে 5 (খুব ভালো) একটি নম্বর লিখে পাঠান। আপনার উত্তর আমাদের উন্নতিতে সাহায্য করে।",
+     "hi": "{hospital} आने के लिए धन्यवाद। आज आपका अनुभव कैसा रहा? 1 (खराब) से 5 (बहुत अच्छा) तक एक नंबर लिखकर भेजें। आपका जवाब हमें बेहतर बनाता है।"
+    }
+   }
+  },
+  {
+   "code": "platform.bill_ready",
+   "display": "Bill ready",
+   "labels": {
+    "bn": "বিল তৈরি",
+    "hi": "बिल तैयार"
+   },
+   "properties": {
+    "module": "platform",
+    "key": "bill_ready",
+    "channel": "sms",
+    "placeholders": [
+     "amount",
+     "date",
+     "hospital",
+     "link",
+     "phone"
+    ],
+    "body": {
+     "en": "Your bill of {amount} from {hospital} dated {date} is ready. View or pay at {link}. For questions, call the billing desk at {phone}.",
+     "bn": "{hospital}-এর {date} তারিখের {amount} টাকার বিল তৈরি। {link}-এ দেখুন বা জমা দিন। প্রশ্ন থাকলে বিলিং ডেস্কে {phone}-এ ফোন করুন।",
+     "hi": "{hospital} का {date} का {amount} रुपये का बिल तैयार है। {link} पर देखें या भुगतान करें। सवाल हो तो बिलिंग डेस्क को {phone} पर फ़ोन करें।"
+    }
+   }
+  },
+  {
+   "code": "platform.opt_out_confirm",
+   "display": "Message opt-out confirmed",
+   "labels": {
+    "bn": "বার্তা বন্ধ নিশ্চিত",
+    "hi": "संदेश बंद होने की पुष्टि"
+   },
+   "properties": {
+    "module": "platform",
+    "key": "opt_out_confirm",
+    "channel": "sms",
+    "placeholders": [
+     "hospital",
+     "topic"
+    ],
+    "body": {
+     "en": "You will no longer get {topic} messages from {hospital}. Important messages about your care may still be sent. Reply START to turn them back on.",
+     "bn": "{hospital} থেকে আর {topic} বার্তা পাবেন না। চিকিৎসা সংক্রান্ত জরুরি বার্তা তবুও আসতে পারে। আবার চালু করতে START লিখুন।",
+     "hi": "अब आपको {hospital} से {topic} संदेश नहीं मिलेंगे। इलाज से जुड़े ज़रूरी संदेश फिर भी आ सकते हैं। फिर से चालू करने के लिए START लिखें।"
+    }
+   }
+  },
+  {
+   "code": "reports.report_ready_sms",
+   "display": "Report ready message",
+   "labels": {
+    "bn": "রিপোর্ট তৈরির বার্তা",
+    "hi": "रिपोर्ट तैयार होने का संदेश"
+   },
+   "properties": {
+    "module": "reports",
+    "key": "report_ready_sms",
+    "channel": "sms",
+    "placeholders": [
+     "lab"
+    ],
+    "body": {
+     "en": "Your report from {lab} is ready. Open the app to read it.",
+     "bn": "{lab} থেকে আপনার রিপোর্ট তৈরি। অ্যাপ খুলে পড়ুন।",
+     "hi": "{lab} से आपकी रिपोर्ट तैयार है। ऐप खोलकर पढ़ें।"
+    }
+   }
+  },
+  {
+   "code": "reports.report_ready_link",
+   "display": "Report ready with link",
+   "labels": {
+    "bn": "লিংক সহ রিপোর্ট তৈরির বার্তা",
+    "hi": "लिंक के साथ रिपोर्ट तैयार संदेश"
+   },
+   "properties": {
+    "module": "reports",
+    "key": "report_ready_link",
+    "channel": "whatsapp",
+    "placeholders": [
+     "date",
+     "lab",
+     "link",
+     "name"
+    ],
+    "body": {
+     "en": "Namaskar {name}. Your report from {lab} dated {date} is ready. Read it here: {link}. Please show it to your doctor.",
+     "bn": "নমস্কার {name}। {lab} থেকে আপনার {date}-এর রিপোর্ট তৈরি। এখানে পড়ুন: {link}। রিপোর্টটি আপনার ডাক্তারকে দেখান।",
+     "hi": "नमस्ते {name}। {lab} से आपकी {date} की रिपोर्ट तैयार है। यहाँ पढ़ें: {link}। रिपोर्ट अपने डॉक्टर को दिखाएँ।"
+    }
+   }
+  },
+  {
+   "code": "reports.opening",
+   "display": "Opening with counts",
+   "labels": {
+    "bn": "শুরুর বার্তা (সংখ্যা সহ)",
+    "hi": "शुरुआती संदेश (गिनती के साथ)"
+   },
+   "properties": {
+    "module": "reports",
+    "key": "opening",
+    "channel": "whatsapp",
+    "placeholders": [
+     "date",
+     "in_range",
+     "lab",
+     "name",
+     "outside",
+     "total"
+    ],
+    "body": {
+     "en": "Namaskar {name}. Your report of {date} from {lab} is here. {in_range} of {total} tests are within the normal range and {outside} are outside it.",
+     "bn": "নমস্কার {name}। {lab} থেকে আপনার {date}-এর রিপোর্ট পাঠানো হলো। {total}টি পরীক্ষার মধ্যে {in_range}টি স্বাভাবিক সীমার মধ্যে আছে, {outside}টি সীমার বাইরে।",
+     "hi": "नमस्ते {name}। {lab} से आपकी {date} की रिपोर्ट आ गई है। {total} जाँचों में से {in_range} सामान्य सीमा में हैं, {outside} सीमा से बाहर हैं।"
+    }
+   }
+  },
+  {
+   "code": "reports.closing",
+   "display": "Closing, not a diagnosis",
+   "labels": {
+    "bn": "শেষের বার্তা: রোগ নির্ণয় নয়",
+    "hi": "अंतिम संदेश: निदान नहीं"
+   },
+   "properties": {
+    "module": "reports",
+    "key": "closing",
+    "channel": "whatsapp",
+    "placeholders": [],
+    "body": {
+     "en": "This message is not a diagnosis or medicine advice. Please talk to your doctor about your report.",
+     "bn": "এই বার্তা রোগ নির্ণয় বা ওষুধের পরামর্শ নয়। রিপোর্ট নিয়ে আপনার ডাক্তারের সঙ্গে কথা বলুন।",
+     "hi": "यह संदेश निदान या दवा की सलाह नहीं है। अपनी रिपोर्ट के बारे में अपने डॉक्टर से बात करें।"
+    }
+   }
+  },
+  {
+   "code": "reports.report_partial",
+   "display": "Some results ready",
+   "labels": {
+    "bn": "কিছু ফল তৈরি",
+    "hi": "कुछ नतीजे तैयार"
+   },
+   "properties": {
+    "module": "reports",
+    "key": "report_partial",
+    "channel": "sms",
+    "placeholders": [
+     "date",
+     "lab"
+    ],
+    "body": {
+     "en": "Some of your test results from {lab} are ready. The rest will follow by {date}. We will message you again.",
+     "bn": "{lab} থেকে আপনার কিছু পরীক্ষার ফল তৈরি। বাকিগুলো {date}-এর মধ্যে আসবে। আমরা আবার বার্তা পাঠাব।",
+     "hi": "{lab} से आपकी कुछ जाँचों के नतीजे तैयार हैं। बाकी {date} तक आ जाएँगे। हम फिर से संदेश भेजेंगे।"
+    }
+   }
+  },
+  {
+   "code": "reports.report_delayed",
+   "display": "Report delayed",
+   "labels": {
+    "bn": "রিপোর্টে দেরি",
+    "hi": "रिपोर्ट में देरी"
+   },
+   "properties": {
+    "module": "reports",
+    "key": "report_delayed",
+    "channel": "sms",
+    "placeholders": [
+     "date",
+     "lab"
+    ],
+    "body": {
+     "en": "Your report from {lab} will take a little longer than planned. We expect it by {date}. We are sorry for the wait.",
+     "bn": "{lab} থেকে আপনার রিপোর্ট আসতে একটু বেশি সময় লাগবে। {date}-এর মধ্যে আশা করছি। অপেক্ষার জন্য দুঃখিত।",
+     "hi": "{lab} से आपकी रिपोर्ट आने में थोड़ा ज़्यादा समय लगेगा। {date} तक आने की उम्मीद है। इंतज़ार के लिए खेद है।"
+    }
+   }
+  },
+  {
+   "code": "reports.critical_callback",
+   "display": "Call-back request (critical result)",
+   "labels": {
+    "bn": "ফোন করার অনুরোধ (জরুরি ফল)",
+    "hi": "फ़ोन करने का अनुरोध (गंभीर नतीजा)"
+   },
+   "properties": {
+    "module": "reports",
+    "key": "critical_callback",
+    "channel": "sms",
+    "placeholders": [
+     "date",
+     "lab",
+     "name",
+     "phone"
+    ],
+    "body": {
+     "en": "Namaskar {name}. A doctor at {lab} would like to speak to you about your test of {date}. Please call {phone} today.",
+     "bn": "নমস্কার {name}। {lab}-এর একজন ডাক্তার আপনার {date}-এর পরীক্ষা নিয়ে কথা বলতে চান। আজই {phone}-এ ফোন করুন।",
+     "hi": "नमस्ते {name}। {lab} के एक डॉक्टर आपकी {date} की जाँच के बारे में बात करना चाहते हैं। कृपया आज ही {phone} पर फ़ोन करें।"
+    }
+   }
+  },
+  {
+   "code": "reports.critical_callback_retry",
+   "display": "Call-back request, second attempt",
+   "labels": {
+    "bn": "ফোন করার অনুরোধ, দ্বিতীয় বার",
+    "hi": "फ़ोन करने का अनुरोध, दूसरी बार"
+   },
+   "properties": {
+    "module": "reports",
+    "key": "critical_callback_retry",
+    "channel": "sms",
+    "placeholders": [
+     "lab",
+     "name",
+     "phone"
+    ],
+    "body": {
+     "en": "We tried to call you from {lab}. Please call {phone} as soon as you can. If someone else reads this, please ask {name} to call us.",
+     "bn": "{lab} থেকে আপনাকে ফোন করার চেষ্টা করেছি। যত তাড়াতাড়ি পারেন {phone}-এ ফোন করুন। অন্য কেউ এটা পড়লে {name}-কে আমাদের ফোন করতে বলুন।",
+     "hi": "हमने {lab} से आपको फ़ोन करने की कोशिश की। जितनी जल्दी हो सके {phone} पर फ़ोन करें। कोई और यह पढ़े तो {name} से हमें फ़ोन करने को कहें।"
+    }
+   }
+  },
+  {
+   "code": "reports.sample_collected",
+   "display": "Sample received",
+   "labels": {
+    "bn": "নমুনা পাওয়া গেছে",
+    "hi": "नमूना मिल गया"
+   },
+   "properties": {
+    "module": "reports",
+    "key": "sample_collected",
+    "channel": "sms",
+    "placeholders": [
+     "date",
+     "lab",
+     "ready_time"
+    ],
+    "body": {
+     "en": "We have received your sample at {lab} on {date}. Your report is expected by {ready_time}.",
+     "bn": "{date}-এ {lab}-এ আপনার নমুনা পেয়েছি। রিপোর্ট {ready_time}-এর মধ্যে আসার কথা।",
+     "hi": "{date} को {lab} में आपका नमूना मिल गया है। रिपोर्ट {ready_time} तक आने की उम्मीद है।"
+    }
+   }
+  },
+  {
+   "code": "reports.home_collection_booked",
+   "display": "Home sample collection booked",
+   "labels": {
+    "bn": "বাড়ি থেকে নমুনা নেওয়া বুক",
+    "hi": "घर से नमूना लेना बुक"
+   },
+   "properties": {
+    "module": "reports",
+    "key": "home_collection_booked",
+    "channel": "sms",
+    "placeholders": [
+     "date",
+     "instructions",
+     "phone",
+     "time"
+    ],
+    "body": {
+     "en": "Home sample collection is booked for {date} between {time}. {instructions} Our staff will show an ID card. Call {phone} to change.",
+     "bn": "{date}, {time}-এর মধ্যে বাড়ি থেকে নমুনা নেওয়া বুক হয়েছে। {instructions} আমাদের কর্মী পরিচয়পত্র দেখাবেন। বদলাতে {phone}-এ ফোন করুন।",
+     "hi": "{date} को {time} के बीच घर से नमूना लेना बुक है। {instructions} हमारे कर्मचारी पहचान पत्र दिखाएँगे। बदलने के लिए {phone} पर फ़ोन करें।"
+    }
+   }
+  },
+  {
+   "code": "reports.sample_recollect",
+   "display": "Sample needs to be taken again",
+   "labels": {
+    "bn": "আবার নমুনা নিতে হবে",
+    "hi": "दोबारा नमूना लेना होगा"
+   },
+   "properties": {
+    "module": "reports",
+    "key": "sample_recollect",
+    "channel": "sms",
+    "placeholders": [
+     "date",
+     "phone"
+    ],
+    "body": {
+     "en": "We are sorry: your sample of {date} could not be tested. We need to take it again at no cost. Please call {phone} to choose a time.",
+     "bn": "দুঃখিত: আপনার {date}-এর নমুনা পরীক্ষা করা যায়নি। বিনা খরচে আবার নমুনা নিতে হবে। সময় ঠিক করতে {phone}-এ ফোন করুন।",
+     "hi": "खेद है: आपके {date} के नमूने की जाँच नहीं हो पाई। बिना किसी खर्च के दोबारा नमूना लेना होगा। समय तय करने के लिए {phone} पर फ़ोन करें।"
+    }
+   }
+  },
+  {
+   "code": "reports.scan_preparation",
+   "display": "Scan preparation reminder",
+   "labels": {
+    "bn": "স্ক্যানের প্রস্তুতি মনে করানো",
+    "hi": "स्कैन की तैयारी की याद"
+   },
+   "properties": {
+    "module": "reports",
+    "key": "scan_preparation",
+    "channel": "whatsapp",
+    "placeholders": [
+     "date",
+     "hospital",
+     "phone",
+     "preparation",
+     "test",
+     "time"
+    ],
+    "body": {
+     "en": "Your {test} is on {date} at {time} at {hospital}. How to prepare: {preparation} Bring earlier reports. Call {phone} with questions.",
+     "bn": "{hospital}-এ {date}, {time}-এ আপনার {test}। প্রস্তুতি: {preparation} আগের রিপোর্ট আনুন। প্রশ্ন থাকলে {phone}-এ ফোন করুন।",
+     "hi": "{hospital} में {date} को {time} बजे आपका {test} है। तैयारी: {preparation} पिछली रिपोर्ट लाएँ। सवाल हो तो {phone} पर फ़ोन करें।"
+    }
+   }
+  },
+  {
+   "code": "aftercare.day3_call",
+   "display": "Day 3 call script",
+   "labels": {
+    "bn": "তৃতীয় দিনের ফোনের স্ক্রিপ্ট",
+    "hi": "तीसरे दिन की कॉल स्क्रिप्ट"
+   },
+   "properties": {
+    "module": "aftercare",
+    "key": "day3_call",
+    "channel": "call",
+    "placeholders": [
+     "hospital"
+    ],
+    "body": {
+     "en": "Hello, this is the care team at {hospital}. How is your breathing today? Any pain?",
+     "bn": "নমস্কার, {hospital}-এর যত্ন দল থেকে বলছি। আজ শ্বাস নিতে কেমন লাগছে? কোনো ব্যথা আছে?",
+     "hi": "नमस्ते, {hospital} की देखभाल टीम से बोल रहे हैं। आज साँस कैसी है? कोई दर्द?"
+    }
+   }
+  },
+  {
+   "code": "aftercare.call_intro",
+   "display": "Call introduction",
+   "labels": {
+    "bn": "ফোনের শুরু",
+    "hi": "कॉल की शुरुआत"
+   },
+   "properties": {
+    "module": "aftercare",
+    "key": "call_intro",
+    "channel": "call",
+    "placeholders": [
+     "hospital",
+     "name"
+    ],
+    "body": {
+     "en": "Namaskar, this is {hospital} calling for {name}. We are checking how you are after going home. It takes about 3 minutes. Is this a good time?",
+     "bn": "নমস্কার, {hospital} থেকে {name}-এর জন্য ফোন করছি। বাড়ি ফেরার পর কেমন আছেন জানতে চাইছি। প্রায় ৩ মিনিট লাগবে। এখন কথা বলা যাবে?",
+     "hi": "नमस्ते, {hospital} से {name} के लिए फ़ोन कर रहे हैं। घर जाने के बाद आप कैसे हैं, यह जानना चाहते हैं। करीब 3 मिनट लगेंगे। क्या अभी बात हो सकती है?"
+    }
+   }
+  },
+  {
+   "code": "aftercare.call_close_well",
+   "display": "Call close: all well",
+   "labels": {
+    "bn": "ফোনের শেষ: সব ঠিক",
+    "hi": "कॉल का अंत: सब ठीक"
+   },
+   "properties": {
+    "module": "aftercare",
+    "key": "call_close_well",
+    "channel": "call",
+    "placeholders": [
+     "name",
+     "next_date",
+     "phone"
+    ],
+    "body": {
+     "en": "Thank you, {name}. Everything sounds fine. We will call again on {next_date}. If you feel unwell before then, call {phone}.",
+     "bn": "ধন্যবাদ, {name}। সব ঠিক আছে মনে হচ্ছে। {next_date}-এ আবার ফোন করব। তার আগে শরীর খারাপ লাগলে {phone}-এ ফোন করুন।",
+     "hi": "धन्यवाद, {name}। सब ठीक लग रहा है। हम {next_date} को फिर फ़ोन करेंगे। उससे पहले तबीयत खराब लगे तो {phone} पर फ़ोन करें।"
+    }
+   }
+  },
+  {
+   "code": "aftercare.call_close_callback",
+   "display": "Call close: nurse will call back",
+   "labels": {
+    "bn": "ফোনের শেষ: নার্স ফোন করবেন",
+    "hi": "कॉल का अंत: नर्स फ़ोन करेंगी"
+   },
+   "properties": {
+    "module": "aftercare",
+    "key": "call_close_callback",
+    "channel": "call",
+    "placeholders": [
+     "emergency",
+     "hospital",
+     "minutes"
+    ],
+    "body": {
+     "en": "Thank you for telling us. A nurse from {hospital} will call you within {minutes} minutes. If you feel worse before that, go to the nearest emergency or call {emergency}.",
+     "bn": "জানানোর জন্য ধন্যবাদ। {hospital}-এর একজন নার্স {minutes} মিনিটের মধ্যে আপনাকে ফোন করবেন। তার আগে বেশি খারাপ লাগলে নিকটতম জরুরি বিভাগে যান বা {emergency}-এ ফোন করুন।",
+     "hi": "बताने के लिए धन्यवाद। {hospital} की एक नर्स {minutes} मिनट के अंदर आपको फ़ोन करेंगी। उससे पहले तबीयत और बिगड़े तो नज़दीकी इमरजेंसी जाएँ या {emergency} पर फ़ोन करें।"
+    }
+   }
+  },
+  {
+   "code": "aftercare.missed_call",
+   "display": "Missed aftercare call",
+   "labels": {
+    "bn": "আফটারকেয়ার ফোন ধরা হয়নি",
+    "hi": "आफ़्टरकेयर कॉल छूट गई"
+   },
+   "properties": {
+    "module": "aftercare",
+    "key": "missed_call",
+    "channel": "sms",
+    "placeholders": [
+     "hospital",
+     "phone",
+     "time"
+    ],
+    "body": {
+     "en": "We called from {hospital} to check how you are after going home. We will try again at {time}. You can also call us at {phone}.",
+     "bn": "বাড়ি ফেরার পর কেমন আছেন জানতে {hospital} থেকে ফোন করেছিলাম। {time}-এ আবার চেষ্টা করব। আপনিও {phone}-এ ফোন করতে পারেন।",
+     "hi": "घर जाने के बाद आप कैसे हैं, यह जानने के लिए {hospital} से फ़ोन किया था। हम {time} पर फिर कोशिश करेंगे। आप भी {phone} पर फ़ोन कर सकते हैं।"
+    }
+   }
+  },
+  {
+   "code": "aftercare.enrolment_welcome",
+   "display": "Aftercare welcome",
+   "labels": {
+    "bn": "আফটারকেয়ারে স্বাগত",
+    "hi": "आफ़्टरकेयर में स्वागत"
+   },
+   "properties": {
+    "module": "aftercare",
+    "key": "enrolment_welcome",
+    "channel": "whatsapp",
+    "placeholders": [
+     "call_days",
+     "hospital",
+     "name"
+    ],
+    "body": {
+     "en": "Namaskar {name}. {hospital} will call you on days {call_days} after you go home, to see how you are. You can talk in Bengali, Hindi or English.",
+     "bn": "নমস্কার {name}। বাড়ি ফেরার পর {call_days} দিনে {hospital} আপনাকে ফোন করে খোঁজ নেবে। বাংলা, হিন্দি বা ইংরেজিতে কথা বলতে পারেন।",
+     "hi": "नमस्ते {name}। घर जाने के बाद {call_days} दिन {hospital} आपको फ़ोन करके हालचाल पूछेगा। आप बांग्ला, हिंदी या अंग्रेज़ी में बात कर सकते हैं।"
+    }
+   }
+  },
+  {
+   "code": "aftercare.discharge_follow_up",
+   "display": "Follow-up visit after discharge",
+   "labels": {
+    "bn": "ছুটির পর ফলো-আপ",
+    "hi": "छुट्टी के बाद फ़ॉलो-अप"
+   },
+   "properties": {
+    "module": "aftercare",
+    "key": "discharge_follow_up",
+    "channel": "sms",
+    "placeholders": [
+     "date",
+     "doctor",
+     "phone",
+     "time"
+    ],
+    "body": {
+     "en": "Please come for your follow-up with {doctor} on {date} at {time}. Bring your discharge papers and medicines. Call {phone} to change.",
+     "bn": "{date}, {time}-এ {doctor}-এর কাছে ফলো-আপে আসুন। ছুটির কাগজ ও ওষুধ সঙ্গে আনুন। বদলাতে {phone}-এ ফোন করুন।",
+     "hi": "{date} को {time} बजे {doctor} के पास फ़ॉलो-अप के लिए आएँ। छुट्टी के कागज़ और दवाइयाँ साथ लाएँ। बदलने के लिए {phone} पर फ़ोन करें।"
+    }
+   }
+  },
+  {
+   "code": "aftercare.medicine_reminder",
+   "display": "Medicine reminder",
+   "labels": {
+    "bn": "ওষুধ মনে করানো",
+    "hi": "दवा की याद"
+   },
+   "properties": {
+    "module": "aftercare",
+    "key": "medicine_reminder",
+    "channel": "app",
+    "placeholders": [
+     "time"
+    ],
+    "body": {
+     "en": "It is time for your {time} medicines, as written on your prescription. Tap Done when you have taken them.",
+     "bn": "প্রেসক্রিপশনে লেখা মতো আপনার {time}-এর ওষুধের সময় হয়েছে। খাওয়া হলে 'হয়ে গেছে' চাপুন।",
+     "hi": "पर्चे में लिखे अनुसार आपकी {time} की दवाइयों का समय हो गया है। ले लें तो 'हो गया' दबाएँ।"
+    }
+   }
+  },
+  {
+   "code": "aftercare.medicine_refill",
+   "display": "Medicines running out",
+   "labels": {
+    "bn": "ওষুধ ফুরিয়ে আসছে",
+    "hi": "दवा खत्म होने वाली है"
+   },
+   "properties": {
+    "module": "aftercare",
+    "key": "medicine_refill",
+    "channel": "sms",
+    "placeholders": [
+     "date",
+     "hospital"
+    ],
+    "body": {
+     "en": "Your medicines from {hospital} may run out around {date}. Please ask your doctor before it ends. Do not stop any medicine on your own.",
+     "bn": "{hospital}-এর ওষুধ {date} নাগাদ ফুরিয়ে যেতে পারে। শেষ হওয়ার আগে ডাক্তারের সঙ্গে কথা বলুন। নিজে থেকে কোনো ওষুধ বন্ধ করবেন না।",
+     "hi": "{hospital} की दवाइयाँ {date} के आसपास खत्म हो सकती हैं। खत्म होने से पहले डॉक्टर से बात करें। अपने आप कोई दवा बंद न करें।"
+    }
+   }
+  },
+  {
+   "code": "aftercare.stop_calls_confirm",
+   "display": "Aftercare calls stopped",
+   "labels": {
+    "bn": "আফটারকেয়ার ফোন বন্ধ",
+    "hi": "आफ़्टरकेयर कॉल बंद"
+   },
+   "properties": {
+    "module": "aftercare",
+    "key": "stop_calls_confirm",
+    "channel": "sms",
+    "placeholders": [
+     "hospital",
+     "phone"
+    ],
+    "body": {
+     "en": "As you asked, {hospital} will not make more follow-up calls. If you need us, call {phone}. Take care.",
+     "bn": "আপনার কথামতো {hospital} আর ফলো-আপ ফোন করবে না। দরকার হলে {phone}-এ ফোন করুন। ভালো থাকবেন।",
+     "hi": "आपके कहने पर {hospital} अब फ़ॉलो-अप फ़ोन नहीं करेगा। ज़रूरत हो तो {phone} पर फ़ोन करें। अपना ख्याल रखें।"
+    }
+   }
+  },
+  {
+   "code": "scribe.recording_consent",
+   "display": "Recording consent",
+   "labels": {
+    "bn": "রেকর্ডিংয়ের সম্মতি",
+    "hi": "रिकॉर्डिंग की सहमति"
+   },
+   "properties": {
+    "module": "scribe",
+    "key": "recording_consent",
+    "channel": "app",
+    "placeholders": [],
+    "body": {
+     "en": "This conversation will be recorded to help the doctor write the note. The recording is deleted once the note is signed. Do you agree?",
+     "bn": "এই আলাপ রেকর্ড করা হবে যাতে ডাক্তারবাবুর নোট লেখা সহজ হয়। নোটে সই হলে রেকর্ডিং মুছে দেওয়া হবে। আপনি কি রাজি?",
+     "hi": "यह बातचीत रिकॉर्ड होगी ताकि डॉक्टर नोट लिख सकें। नोट पर हस्ताक्षर होते ही रिकॉर्डिंग मिटा दी जाएगी। क्या आप सहमत हैं?"
+    }
+   }
+  },
+  {
+   "code": "scribe.recording_deleted",
+   "display": "Recording deleted",
+   "labels": {
+    "bn": "রেকর্ডিং মুছে ফেলা হয়েছে",
+    "hi": "रिकॉर्डिंग मिटा दी गई"
+   },
+   "properties": {
+    "module": "scribe",
+    "key": "recording_deleted",
+    "channel": "app",
+    "placeholders": [
+     "date"
+    ],
+    "body": {
+     "en": "The recording of your visit on {date} has been deleted. Your doctor's signed note is kept in your records.",
+     "bn": "{date}-এর ভিজিটের রেকর্ডিং মুছে ফেলা হয়েছে। ডাক্তারের সই করা নোট আপনার রেকর্ডে রাখা আছে।",
+     "hi": "{date} की विज़िट की रिकॉर्डिंग मिटा दी गई है। डॉक्टर का हस्ताक्षरित नोट आपके रिकॉर्ड में रखा है।"
+    }
+   }
+  },
+  {
+   "code": "scribe.visit_summary_ready",
+   "display": "Visit summary ready",
+   "labels": {
+    "bn": "ভিজিটের সারাংশ তৈরি",
+    "hi": "विज़िट का सारांश तैयार"
+   },
+   "properties": {
+    "module": "scribe",
+    "key": "visit_summary_ready",
+    "channel": "whatsapp",
+    "placeholders": [
+     "date",
+     "doctor",
+     "link",
+     "name",
+     "phone"
+    ],
+    "body": {
+     "en": "Namaskar {name}. The summary of your visit with {doctor} on {date} is ready: {link}. Call {phone} if anything is unclear.",
+     "bn": "নমস্কার {name}। {date}-এ {doctor}-এর কাছে আপনার ভিজিটের সারাংশ তৈরি: {link}। কিছু বুঝতে না পারলে {phone}-এ ফোন করুন।",
+     "hi": "नमस्ते {name}। {date} को {doctor} के साथ आपकी विज़िट का सारांश तैयार है: {link}। कुछ समझ न आए तो {phone} पर फ़ोन करें।"
+    }
+   }
+  },
+  {
+   "code": "scribe.prescription_ready",
+   "display": "Prescription ready",
+   "labels": {
+    "bn": "প্রেসক্রিপশন তৈরি",
+    "hi": "पर्चा तैयार"
+   },
+   "properties": {
+    "module": "scribe",
+    "key": "prescription_ready",
+    "channel": "whatsapp",
+    "placeholders": [
+     "date",
+     "doctor",
+     "link"
+    ],
+    "body": {
+     "en": "Your prescription from {doctor}, {date}, is here: {link}. Take medicines only as written. Ask your doctor or pharmacist if you have questions.",
+     "bn": "{date}-এ {doctor}-এর প্রেসক্রিপশন এখানে: {link}। শুধু লেখা মতো ওষুধ খান। প্রশ্ন থাকলে ডাক্তার বা ফার্মাসিস্টকে জিজ্ঞেস করুন।",
+     "hi": "{date} को {doctor} का पर्चा यहाँ है: {link}। दवाइयाँ सिर्फ़ लिखे अनुसार लें। सवाल हो तो डॉक्टर या फ़ार्मासिस्ट से पूछें।"
+    }
+   }
+  },
+  {
+   "code": "scribe.tests_reminder",
+   "display": "Tests to do before next visit",
+   "labels": {
+    "bn": "পরের ভিজিটের আগে পরীক্ষা",
+    "hi": "अगली विज़िट से पहले जाँच"
+   },
+   "properties": {
+    "module": "scribe",
+    "key": "tests_reminder",
+    "channel": "sms",
+    "placeholders": [
+     "date",
+     "tests"
+    ],
+    "body": {
+     "en": "Your doctor asked for these tests: {tests}. Please get them done before your next visit on {date}.",
+     "bn": "ডাক্তার এই পরীক্ষাগুলো করাতে বলেছেন: {tests}। পরের ভিজিট {date}-এর আগে করিয়ে নিন।",
+     "hi": "डॉक्टर ने ये जाँचें कराने को कहा है: {tests}। अगली विज़िट {date} से पहले करा लें।"
+    }
+   }
+  },
+  {
+   "code": "scribe.follow_up_reminder",
+   "display": "Review visit reminder",
+   "labels": {
+    "bn": "আবার দেখানোর কথা মনে করানো",
+    "hi": "दोबारा दिखाने की याद"
+   },
+   "properties": {
+    "module": "scribe",
+    "key": "follow_up_reminder",
+    "channel": "sms",
+    "placeholders": [
+     "date",
+     "doctor",
+     "phone"
+    ],
+    "body": {
+     "en": "{doctor} asked to see you again on {date}. Call {phone} to book a time. Bring this visit's prescription and any new reports.",
+     "bn": "{doctor} আপনাকে {date}-এ আবার দেখাতে বলেছেন। সময় নিতে {phone}-এ ফোন করুন। এবারের প্রেসক্রিপশন ও নতুন রিপোর্ট আনুন।",
+     "hi": "{doctor} ने आपको {date} को फिर दिखाने को कहा है। समय लेने के लिए {phone} पर फ़ोन करें। इस बार का पर्चा और नई रिपोर्ट साथ लाएँ।"
+    }
+   }
+  },
+  {
+   "code": "claims.query_reply",
+   "display": "Payer query reply",
+   "labels": {
+    "bn": "বিমা সংস্থার প্রশ্নের উত্তর",
+    "hi": "बीमा कंपनी के सवाल का जवाब"
+   },
+   "properties": {
+    "module": "claims",
+    "key": "query_reply",
+    "channel": "email",
+    "placeholders": [
+     "claim_number"
+    ],
+    "body": {
+     "en": "Please find the requested documents attached for claim {claim_number}.",
+     "bn": "দাবি {claim_number}-এর জন্য চাওয়া নথি সংযুক্ত করা হলো।",
+     "hi": "दावा {claim_number} के लिए माँगे गए दस्तावेज़ संलग्न हैं।"
+    }
+   }
+  },
+  {
+   "code": "claims.preauth_submitted",
+   "display": "Pre-authorisation sent",
+   "labels": {
+    "bn": "ক্যাশলেস আবেদন পাঠানো হয়েছে",
+    "hi": "कैशलेस अनुरोध भेजा गया"
+   },
+   "properties": {
+    "module": "claims",
+    "key": "preauth_submitted",
+    "channel": "sms",
+    "placeholders": [
+     "date",
+     "name",
+     "payer",
+     "phone"
+    ],
+    "body": {
+     "en": "We have sent the cashless request for {name} to {payer} on {date}. We will tell you as soon as they reply. Billing desk: {phone}.",
+     "bn": "{name}-এর ক্যাশলেস আবেদন {date}-এ {payer}-কে পাঠানো হয়েছে। উত্তর এলেই জানাব। বিলিং ডেস্ক: {phone}।",
+     "hi": "{name} का कैशलेस अनुरोध {date} को {payer} को भेज दिया गया है। जवाब आते ही बताएँगे। बिलिंग डेस्क: {phone}।"
+    }
+   }
+  },
+  {
+   "code": "claims.preauth_approved",
+   "display": "Pre-authorisation approved",
+   "labels": {
+    "bn": "ক্যাশলেস মঞ্জুর",
+    "hi": "कैशलेस मंज़ूर"
+   },
+   "properties": {
+    "module": "claims",
+    "key": "preauth_approved",
+    "channel": "sms",
+    "placeholders": [
+     "amount",
+     "hospital",
+     "name",
+     "payer"
+    ],
+    "body": {
+     "en": "Good news: {payer} has approved {amount} for {name}'s treatment at {hospital}. The billing desk will explain any amount not covered.",
+     "bn": "সুখবর: {hospital}-এ {name}-এর চিকিৎসার জন্য {payer} {amount} টাকা মঞ্জুর করেছে। যা কভার হয়নি, বিলিং ডেস্ক বুঝিয়ে দেবে।",
+     "hi": "अच्छी खबर: {payer} ने {hospital} में {name} के इलाज के लिए {amount} रुपये मंज़ूर किए हैं। जो शामिल नहीं है, बिलिंग डेस्क समझा देगा।"
+    }
+   }
+  },
+  {
+   "code": "claims.preauth_query",
+   "display": "Insurer asked a question",
+   "labels": {
+    "bn": "বিমা সংস্থা প্রশ্ন করেছে",
+    "hi": "बीमा कंपनी ने सवाल पूछा"
+   },
+   "properties": {
+    "module": "claims",
+    "key": "preauth_query",
+    "channel": "sms",
+    "placeholders": [
+     "name",
+     "payer"
+    ],
+    "body": {
+     "en": "{payer} has asked for more information on {name}'s claim. Our team is preparing the reply. We may call you if we need a document from you.",
+     "bn": "{payer} {name}-এর দাবি নিয়ে আরও তথ্য চেয়েছে। আমাদের দল উত্তর তৈরি করছে। আপনার কাছ থেকে কোনো নথি লাগলে ফোন করব।",
+     "hi": "{payer} ने {name} के दावे के बारे में और जानकारी माँगी है। हमारी टीम जवाब तैयार कर रही है। आपसे कोई दस्तावेज़ चाहिए होगा तो फ़ोन करेंगे।"
+    }
+   }
+  },
+  {
+   "code": "claims.documents_needed",
+   "display": "Documents needed from patient",
+   "labels": {
+    "bn": "রোগীর কাছ থেকে নথি দরকার",
+    "hi": "मरीज़ से दस्तावेज़ चाहिए"
+   },
+   "properties": {
+    "module": "claims",
+    "key": "documents_needed",
+    "channel": "whatsapp",
+    "placeholders": [
+     "date",
+     "documents",
+     "name"
+    ],
+    "body": {
+     "en": "To process {name}'s claim we need: {documents}. Please bring them to the billing desk or send a clear photo here by {date}.",
+     "bn": "{name}-এর দাবির জন্য দরকার: {documents}। {date}-এর মধ্যে বিলিং ডেস্কে আনুন বা এখানে পরিষ্কার ছবি পাঠান।",
+     "hi": "{name} के दावे के लिए चाहिए: {documents}। {date} तक बिलिंग डेस्क पर लाएँ या यहाँ साफ़ फ़ोटो भेजें।"
+    }
+   }
+  },
+  {
+   "code": "claims.claim_submitted",
+   "display": "Claim submitted",
+   "labels": {
+    "bn": "দাবি পাঠানো হয়েছে",
+    "hi": "दावा भेजा गया"
+   },
+   "properties": {
+    "module": "claims",
+    "key": "claim_submitted",
+    "channel": "sms",
+    "placeholders": [
+     "claim_number",
+     "date",
+     "name",
+     "payer"
+    ],
+    "body": {
+     "en": "{name}'s final claim was sent to {payer} on {date}. Claim number: {claim_number}. We will update you when it is settled.",
+     "bn": "{name}-এর চূড়ান্ত দাবি {date}-এ {payer}-কে পাঠানো হয়েছে। দাবি নম্বর: {claim_number}। নিষ্পত্তি হলে জানাব।",
+     "hi": "{name} का अंतिम दावा {date} को {payer} को भेजा गया। दावा संख्या: {claim_number}। निपटारा होने पर बताएँगे।"
+    }
+   }
+  },
+  {
+   "code": "claims.claim_settled",
+   "display": "Claim settled",
+   "labels": {
+    "bn": "দাবি নিষ্পত্তি",
+    "hi": "दावा निपटा"
+   },
+   "properties": {
+    "module": "claims",
+    "key": "claim_settled",
+    "channel": "sms",
+    "placeholders": [
+     "amount",
+     "claim_number",
+     "payer",
+     "phone"
+    ],
+    "body": {
+     "en": "{payer} has settled claim {claim_number} for {amount}. Thank you for your patience. Billing desk: {phone}.",
+     "bn": "{payer} দাবি {claim_number}-এর {amount} টাকা নিষ্পত্তি করেছে। ধৈর্যের জন্য ধন্যবাদ। বিলিং ডেস্ক: {phone}।",
+     "hi": "{payer} ने दावा {claim_number} का {amount} रुपये में निपटारा कर दिया है। धैर्य के लिए धन्यवाद। बिलिंग डेस्क: {phone}।"
+    }
+   }
+  },
+  {
+   "code": "claims.claim_partly_settled",
+   "display": "Claim partly settled",
+   "labels": {
+    "bn": "দাবির আংশিক নিষ্পত্তি",
+    "hi": "दावे का आंशिक निपटारा"
+   },
+   "properties": {
+    "module": "claims",
+    "key": "claim_partly_settled",
+    "channel": "sms",
+    "placeholders": [
+     "amount",
+     "claim_number",
+     "payer"
+    ],
+    "body": {
+     "en": "{payer} has settled {amount} of claim {claim_number}. Our billing team will call you to explain the difference and the next steps.",
+     "bn": "{payer} দাবি {claim_number}-এর {amount} টাকা নিষ্পত্তি করেছে। বাকিটা ও পরের ধাপ বোঝাতে বিলিং দল আপনাকে ফোন করবে।",
+     "hi": "{payer} ने दावा {claim_number} के {amount} रुपये का निपटारा किया है। बाकी रकम और आगे के कदम समझाने के लिए बिलिंग टीम आपको फ़ोन करेगी।"
+    }
+   }
+  },
+  {
+   "code": "claims.claim_not_approved",
+   "display": "Claim not approved",
+   "labels": {
+    "bn": "দাবি মঞ্জুর হয়নি",
+    "hi": "दावा मंज़ूर नहीं"
+   },
+   "properties": {
+    "module": "claims",
+    "key": "claim_not_approved",
+    "channel": "sms",
+    "placeholders": [
+     "claim_number",
+     "payer"
+    ],
+    "body": {
+     "en": "{payer} has not approved claim {claim_number}. Our billing team will call you to explain why and what can be done next.",
+     "bn": "{payer} দাবি {claim_number} মঞ্জুর করেনি। কেন, এবং এরপর কী করা যায়, বোঝাতে বিলিং দল আপনাকে ফোন করবে।",
+     "hi": "{payer} ने दावा {claim_number} मंज़ूर नहीं किया है। क्यों, और आगे क्या हो सकता है, यह समझाने के लिए बिलिंग टीम आपको फ़ोन करेगी।"
+    }
+   }
+  },
+  {
+   "code": "infection.isolation_visitors",
+   "display": "Isolation: visitor information",
+   "labels": {
+    "bn": "আইসোলেশন: দর্শনার্থীদের জন্য তথ্য",
+    "hi": "आइसोलेशन: मिलने वालों के लिए जानकारी"
+   },
+   "properties": {
+    "module": "infection",
+    "key": "isolation_visitors",
+    "channel": "whatsapp",
+    "placeholders": [
+     "name"
+    ],
+    "body": {
+     "en": "To protect {name} and others, please wear a mask and clean your hands before entering the room. Ask the nurse before visiting. Thank you for helping.",
+     "bn": "{name} ও অন্যদের সুরক্ষার জন্য ঘরে ঢোকার আগে মাস্ক পরুন ও হাত পরিষ্কার করুন। দেখা করার আগে নার্সকে জিজ্ঞেস করুন। সাহায্যের জন্য ধন্যবাদ।",
+     "hi": "{name} और दूसरों की सुरक्षा के लिए कमरे में जाने से पहले मास्क पहनें और हाथ साफ़ करें। मिलने से पहले नर्स से पूछें। मदद के लिए धन्यवाद।"
+    }
+   }
+  },
+  {
+   "code": "infection.hand_hygiene",
+   "display": "Clean hands reminder",
+   "labels": {
+    "bn": "হাত পরিষ্কারের কথা মনে করানো",
+    "hi": "हाथ साफ़ करने की याद"
+   },
+   "properties": {
+    "module": "infection",
+    "key": "hand_hygiene",
+    "channel": "app",
+    "placeholders": [],
+    "body": {
+     "en": "Clean hands save lives. Please wash or rub your hands with sanitiser before and after touching your family member in hospital.",
+     "bn": "পরিষ্কার হাত জীবন বাঁচায়। হাসপাতালে পরিবারের মানুষকে ছোঁয়ার আগে ও পরে হাত ধুয়ে নিন বা স্যানিটাইজার লাগান।",
+     "hi": "साफ़ हाथ जान बचाते हैं। अस्पताल में अपने परिजन को छूने से पहले और बाद में हाथ धोएँ या सैनिटाइज़र लगाएँ।"
+    }
+   }
+  },
+  {
+   "code": "infection.contact_follow_up",
+   "display": "Infection team call-back request",
+   "labels": {
+    "bn": "সংক্রমণ দলের ফোনের অনুরোধ",
+    "hi": "संक्रमण टीम का फ़ोन अनुरोध"
+   },
+   "properties": {
+    "module": "infection",
+    "key": "contact_follow_up",
+    "channel": "sms",
+    "placeholders": [
+     "hospital",
+     "phone",
+     "time"
+    ],
+    "body": {
+     "en": "The infection control team at {hospital} would like to speak with you. This is a routine check. Please call {phone} between {time}.",
+     "bn": "{hospital}-এর সংক্রমণ নিয়ন্ত্রণ দল আপনার সঙ্গে কথা বলতে চায়। এটা নিয়মিত খোঁজখবর। {time}-এর মধ্যে {phone}-এ ফোন করুন।",
+     "hi": "{hospital} की संक्रमण नियंत्रण टीम आपसे बात करना चाहती है। यह एक सामान्य जाँच है। {time} के बीच {phone} पर फ़ोन करें।"
+    }
+   }
+  },
+  {
+   "code": "infection.wound_check",
+   "display": "Wound check after surgery",
+   "labels": {
+    "bn": "অপারেশনের পর ক্ষত দেখা",
+    "hi": "ऑपरेशन के बाद घाव की जाँच"
+   },
+   "properties": {
+    "module": "infection",
+    "key": "wound_check",
+    "channel": "whatsapp",
+    "placeholders": [
+     "date",
+     "days",
+     "name"
+    ],
+    "body": {
+     "en": "Namaskar {name}. It has been {days} days since your operation. Please send a clear photo of the wound here, or come for a wound check on {date}.",
+     "bn": "নমস্কার {name}। অপারেশনের পর {days} দিন হলো। সেলাইয়ের জায়গার একটি পরিষ্কার ছবি এখানে পাঠান, অথবা {date}-এ দেখাতে আসুন।",
+     "hi": "नमस्ते {name}। ऑपरेशन को {days} दिन हो गए। घाव की एक साफ़ फ़ोटो यहाँ भेजें, या {date} को घाव दिखाने आएँ।"
+    }
+   }
+  },
+  {
+   "code": "infection.staff_vaccine_due",
+   "display": "Staff vaccine dose due",
+   "labels": {
+    "bn": "কর্মীর টিকার ডোজ বাকি",
+    "hi": "स्टाफ़ की टीके की खुराक बाकी"
+   },
+   "properties": {
+    "module": "infection",
+    "key": "staff_vaccine_due",
+    "channel": "app",
+    "placeholders": [
+     "date",
+     "time",
+     "vaccine"
+    ],
+    "body": {
+     "en": "Your {vaccine} dose is due on {date}. Please visit the employee health clinic between {time}.",
+     "bn": "আপনার {vaccine}-এর ডোজ {date}-এ দেওয়ার কথা। {time}-এর মধ্যে কর্মী স্বাস্থ্য ক্লিনিকে আসুন।",
+     "hi": "आपकी {vaccine} की खुराक {date} को लगनी है। {time} के बीच कर्मचारी स्वास्थ्य क्लिनिक आएँ।"
+    }
+   }
+  },
+  {
+   "code": "physio.exercise_reminder",
+   "display": "Exercise reminder",
+   "labels": {
+    "bn": "ব্যায়াম মনে করানো",
+    "hi": "व्यायाम की याद"
+   },
+   "properties": {
+    "module": "physio",
+    "key": "exercise_reminder",
+    "channel": "app",
+    "placeholders": [
+     "minutes"
+    ],
+    "body": {
+     "en": "Time for today's exercises. It takes about {minutes} minutes.",
+     "bn": "আজকের ব্যায়ামের সময় হয়েছে। প্রায় {minutes} মিনিট লাগবে।",
+     "hi": "आज के व्यायाम का समय हो गया है। लगभग {minutes} मिनट लगेंगे।"
+    }
+   }
+  },
+  {
+   "code": "physio.encouragement",
+   "display": "Encouragement",
+   "labels": {
+    "bn": "উৎসাহ",
+    "hi": "हौसला"
+   },
+   "properties": {
+    "module": "physio",
+    "key": "encouragement",
+    "channel": "app",
+    "placeholders": [
+     "count",
+     "name"
+    ],
+    "body": {
+     "en": "Well done, {name}! You have done your exercises {count} days in a row. Small steps every day make a big difference.",
+     "bn": "দারুণ, {name}! টানা {count} দিন ব্যায়াম করেছেন। রোজ একটু একটু করেই বড় পরিবর্তন আসে।",
+     "hi": "शाबाश, {name}! आपने लगातार {count} दिन व्यायाम किया है। रोज़ के छोटे कदम बड़ा फ़र्क लाते हैं।"
+    }
+   }
+  },
+  {
+   "code": "physio.missed_sessions",
+   "display": "Missed exercise days",
+   "labels": {
+    "bn": "ব্যায়াম বাদ গেছে",
+    "hi": "व्यायाम छूटे"
+   },
+   "properties": {
+    "module": "physio",
+    "key": "missed_sessions",
+    "channel": "app",
+    "placeholders": [
+     "days",
+     "therapist"
+    ],
+    "body": {
+     "en": "We have not seen your exercises for {days} days. Is something making it hard? Reply here and your physiotherapist {therapist} will help.",
+     "bn": "{days} দিন আপনার ব্যায়াম দেখিনি। কোনো অসুবিধা হচ্ছে? এখানে লিখুন, আপনার ফিজিওথেরাপিস্ট {therapist} সাহায্য করবেন।",
+     "hi": "{days} दिन से आपके व्यायाम नहीं दिखे। कोई परेशानी है? यहाँ लिखें, आपके फ़िज़ियोथेरेपिस्ट {therapist} मदद करेंगे।"
+    }
+   }
+  },
+  {
+   "code": "physio.pain_check",
+   "display": "Pain during exercise",
+   "labels": {
+    "bn": "ব্যায়ামে ব্যথা",
+    "hi": "व्यायाम में दर्द"
+   },
+   "properties": {
+    "module": "physio",
+    "key": "pain_check",
+    "channel": "app",
+    "placeholders": [
+     "therapist"
+    ],
+    "body": {
+     "en": "If an exercise causes sharp pain, stop it and tell {therapist} here. Do not push through sharp pain.",
+     "bn": "কোনো ব্যায়ামে তীব্র ব্যথা হলে থামুন এবং এখানে {therapist}-কে জানান। তীব্র ব্যথা সহ্য করে চালিয়ে যাবেন না।",
+     "hi": "किसी व्यायाम से तेज़ दर्द हो तो रुक जाएँ और यहाँ {therapist} को बताएँ। तेज़ दर्द सहकर व्यायाम न करें।"
+    }
+   }
+  },
+  {
+   "code": "physio.session_booked",
+   "display": "Physiotherapy session booked",
+   "labels": {
+    "bn": "ফিজিওথেরাপি সেশন বুক",
+    "hi": "फ़िज़ियोथेरेपी सत्र बुक"
+   },
+   "properties": {
+    "module": "physio",
+    "key": "session_booked",
+    "channel": "sms",
+    "placeholders": [
+     "date",
+     "hospital",
+     "therapist",
+     "time"
+    ],
+    "body": {
+     "en": "Your physiotherapy session with {therapist} is on {date} at {time} at {hospital}. Wear loose, comfortable clothes.",
+     "bn": "{hospital}-এ {date}, {time}-এ {therapist}-এর সঙ্গে আপনার ফিজিওথেরাপি সেশন। ঢিলেঢালা আরামদায়ক পোশাক পরে আসুন।",
+     "hi": "{hospital} में {date} को {time} बजे {therapist} के साथ आपका फ़िज़ियोथेरेपी सत्र है। ढीले, आरामदायक कपड़े पहनकर आएँ।"
+    }
+   }
+  },
+  {
+   "code": "physio.programme_updated",
+   "display": "Exercise programme updated",
+   "labels": {
+    "bn": "ব্যায়ামের পরিকল্পনা বদল",
+    "hi": "व्यायाम योजना बदली"
+   },
+   "properties": {
+    "module": "physio",
+    "key": "programme_updated",
+    "channel": "app",
+    "placeholders": [
+     "therapist"
+    ],
+    "body": {
+     "en": "{therapist} has updated your exercise plan. Open the app to see the new exercises and videos before your next session.",
+     "bn": "{therapist} আপনার ব্যায়ামের পরিকল্পনা বদলেছেন। পরের সেশনের আগে অ্যাপে নতুন ব্যায়াম ও ভিডিও দেখে নিন।",
+     "hi": "{therapist} ने आपकी व्यायाम योजना बदली है। अगले सत्र से पहले ऐप में नए व्यायाम और वीडियो देख लें।"
+    }
+   }
+  },
+  {
+   "code": "physio.milestone",
+   "display": "Progress milestone",
+   "labels": {
+    "bn": "অগ্রগতির ধাপ",
+    "hi": "प्रगति का पड़ाव"
+   },
+   "properties": {
+    "module": "physio",
+    "key": "milestone",
+    "channel": "app",
+    "placeholders": [
+     "date",
+     "milestone",
+     "name",
+     "therapist"
+    ],
+    "body": {
+     "en": "Great progress, {name}: {milestone}. Keep going with your plan. {therapist} will review it with you on {date}.",
+     "bn": "দারুণ অগ্রগতি, {name}: {milestone}। পরিকল্পনা মতো চালিয়ে যান। {date}-এ {therapist} আপনার সঙ্গে দেখে নেবেন।",
+     "hi": "बढ़िया प्रगति, {name}: {milestone}। अपनी योजना जारी रखें। {date} को {therapist} आपके साथ इसे देखेंगे।"
+    }
+   }
+  },
+  {
+   "code": "eldercare.family_alert",
+   "display": "Family alert message",
+   "labels": {
+    "bn": "পরিবারকে সতর্কবার্তা",
+    "hi": "परिवार को अलर्ट"
+   },
+   "properties": {
+    "module": "eldercare",
+    "key": "family_alert",
+    "channel": "sms",
+    "placeholders": [],
+    "body": {
+     "en": "Less movement at home since the morning. Please call to check.",
+     "bn": "সকাল থেকে বাড়িতে নড়াচড়া কম। একবার ফোন করে দেখুন।",
+     "hi": "सुबह से घर में हलचल कम है। कृपया फ़ोन करके देखें।"
+    }
+   }
+  },
+  {
+   "code": "eldercare.no_check_in",
+   "display": "No daily check-in",
+   "labels": {
+    "bn": "দৈনিক চেক-ইন হয়নি",
+    "hi": "दैनिक चेक-इन नहीं हुआ"
+   },
+   "properties": {
+    "module": "eldercare",
+    "key": "no_check_in",
+    "channel": "sms",
+    "placeholders": [
+     "name",
+     "time"
+    ],
+    "body": {
+     "en": "{name} has not done the daily check-in today. Please call to see that all is well. Our team will also try to call at {time}.",
+     "bn": "{name} আজ দৈনিক চেক-ইন করেননি। সব ঠিক আছে কিনা একবার ফোন করে দেখুন। আমাদের দলও {time}-এ ফোন করার চেষ্টা করবে।",
+     "hi": "{name} ने आज दैनिक चेक-इन नहीं किया है। सब ठीक है या नहीं, एक बार फ़ोन करके देखें। हमारी टीम भी {time} पर फ़ोन करने की कोशिश करेगी।"
+    }
+   }
+  },
+  {
+   "code": "eldercare.possible_fall",
+   "display": "Possible fall detected",
+   "labels": {
+    "bn": "সম্ভাব্য পড়ে যাওয়া",
+    "hi": "गिरने की आशंका"
+   },
+   "properties": {
+    "module": "eldercare",
+    "key": "possible_fall",
+    "channel": "sms",
+    "placeholders": [
+     "emergency",
+     "name",
+     "time"
+    ],
+    "body": {
+     "en": "A possible fall was detected for {name} at {time}. Please call now. If no one answers, ask someone nearby to check, or call {emergency}.",
+     "bn": "{time}-এ {name}-এর সম্ভাব্য পড়ে যাওয়া ধরা পড়েছে। এখনই ফোন করুন। কেউ না ধরলে কাছের কাউকে দেখতে বলুন বা {emergency}-এ ফোন করুন।",
+     "hi": "{time} पर {name} के गिरने की आशंका दर्ज हुई है। अभी फ़ोन करें। कोई न उठाए तो पास के किसी से देखने को कहें या {emergency} पर फ़ोन करें।"
+    }
+   }
+  },
+  {
+   "code": "eldercare.sos_pressed",
+   "display": "SOS button pressed",
+   "labels": {
+    "bn": "সাহায্যের বোতাম টেপা হয়েছে",
+    "hi": "मदद का बटन दबाया गया"
+   },
+   "properties": {
+    "module": "eldercare",
+    "key": "sos_pressed",
+    "channel": "sms",
+    "placeholders": [
+     "name",
+     "time"
+    ],
+    "body": {
+     "en": "{name} pressed the help button at {time}. Our team is calling them now. Please call them too, or go if you are close by.",
+     "bn": "{time}-এ {name} সাহায্যের বোতাম টিপেছেন। আমাদের দল এখন ফোন করছে। আপনিও ফোন করুন, কাছে থাকলে চলে যান।",
+     "hi": "{time} पर {name} ने मदद का बटन दबाया। हमारी टीम अभी फ़ोन कर रही है। आप भी फ़ोन करें, पास हों तो चले जाएँ।"
+    }
+   }
+  },
+  {
+   "code": "eldercare.daily_ok",
+   "display": "Daily update: all well",
+   "labels": {
+    "bn": "দৈনিক খবর: সব ঠিক",
+    "hi": "दैनिक जानकारी: सब ठीक"
+   },
+   "properties": {
+    "module": "eldercare",
+    "key": "daily_ok",
+    "channel": "whatsapp",
+    "placeholders": [
+     "name",
+     "time"
+    ],
+    "body": {
+     "en": "Today's update for {name}: checked in at {time}, usual movement at home. Have a good evening.",
+     "bn": "{name}-এর আজকের খবর: {time}-এ চেক-ইন করেছেন, বাড়িতে স্বাভাবিক নড়াচড়া। শুভ সন্ধ্যা।",
+     "hi": "{name} की आज की जानकारी: {time} पर चेक-इन किया, घर में सामान्य हलचल। शुभ संध्या।"
+    }
+   }
+  },
+  {
+   "code": "eldercare.medicine_missed_family",
+   "display": "Medicine not confirmed",
+   "labels": {
+    "bn": "ওষুধ নিশ্চিত হয়নি",
+    "hi": "दवा की पुष्टि नहीं"
+   },
+   "properties": {
+    "module": "eldercare",
+    "key": "medicine_missed_family",
+    "channel": "sms",
+    "placeholders": [
+     "name",
+     "time"
+    ],
+    "body": {
+     "en": "{name} has not confirmed the {time} medicines today. A gentle call may help.",
+     "bn": "{name} আজ {time}-এর ওষুধ খাওয়া নিশ্চিত করেননি। আলতো করে একবার ফোন করলে ভালো হয়।",
+     "hi": "{name} ने आज {time} की दवा लेने की पुष्टि नहीं की है। एक बार प्यार से फ़ोन कर लें।"
+    }
+   }
+  },
+  {
+   "code": "eldercare.check_in_prompt",
+   "display": "Daily check-in prompt",
+   "labels": {
+    "bn": "দৈনিক চেক-ইনের অনুরোধ",
+    "hi": "दैनिक चेक-इन का अनुरोध"
+   },
+   "properties": {
+    "module": "eldercare",
+    "key": "check_in_prompt",
+    "channel": "app",
+    "placeholders": [
+     "name"
+    ],
+    "body": {
+     "en": "Good morning, {name}. Tap 'I am fine' to let your family know you are well today.",
+     "bn": "সুপ্রভাত, {name}। আজ ভালো আছেন জানাতে 'আমি ভালো আছি' চাপুন।",
+     "hi": "सुप्रभात, {name}। आज आप ठीक हैं, परिवार को बताने के लिए 'मैं ठीक हूँ' दबाएँ।"
+    }
+   }
+  },
+  {
+   "code": "eldercare.device_battery_low",
+   "display": "Device battery low",
+   "labels": {
+    "bn": "যন্ত্রের ব্যাটারি কম",
+    "hi": "उपकरण की बैटरी कम"
+   },
+   "properties": {
+    "module": "eldercare",
+    "key": "device_battery_low",
+    "channel": "sms",
+    "placeholders": [
+     "device",
+     "name"
+    ],
+    "body": {
+     "en": "The {device} at {name}'s home has low battery. Please charge it today so alerts keep working.",
+     "bn": "{name}-এর বাড়ির {device}-এর ব্যাটারি কম। সতর্কবার্তা চালু রাখতে আজই চার্জ দিন।",
+     "hi": "{name} के घर के {device} की बैटरी कम है। अलर्ट चालू रहें, इसलिए आज ही चार्ज करें।"
+    }
+   }
+  },
+  {
+   "code": "eldercare.device_offline",
+   "display": "Device offline",
+   "labels": {
+    "bn": "যন্ত্র বন্ধ",
+    "hi": "उपकरण बंद"
+   },
+   "properties": {
+    "module": "eldercare",
+    "key": "device_offline",
+    "channel": "sms",
+    "placeholders": [
+     "device",
+     "name",
+     "time"
+    ],
+    "body": {
+     "en": "The {device} at {name}'s home has been offline since {time}. Please check that it is switched on and connected.",
+     "bn": "{name}-এর বাড়ির {device} {time} থেকে বন্ধ আছে। চালু ও সংযুক্ত আছে কিনা দেখে নিন।",
+     "hi": "{name} के घर का {device} {time} से बंद है। चालू और जुड़ा हुआ है या नहीं, देख लें।"
+    }
+   }
+  },
+  {
+   "code": "eldercare.visit_scheduled",
+   "display": "Home visit scheduled",
+   "labels": {
+    "bn": "বাড়িতে যাওয়ার সময় ঠিক",
+    "hi": "घर पर मुलाक़ात तय"
+   },
+   "properties": {
+    "module": "eldercare",
+    "key": "visit_scheduled",
+    "channel": "sms",
+    "placeholders": [
+     "date",
+     "name",
+     "phone",
+     "time"
+    ],
+    "body": {
+     "en": "Our care staff will visit {name} on {date} at {time}. They will show an ID card. Call {phone} to change the time.",
+     "bn": "আমাদের যত্নকর্মী {date}, {time}-এ {name}-এর কাছে যাবেন। পরিচয়পত্র দেখাবেন। সময় বদলাতে {phone}-এ ফোন করুন।",
+     "hi": "हमारे देखभाल कर्मचारी {date} को {time} बजे {name} से मिलने आएँगे। वे पहचान पत्र दिखाएँगे। समय बदलने के लिए {phone} पर फ़ोन करें।"
+    }
+   }
+  }
+ ]
+}

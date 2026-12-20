@@ -66,7 +66,6 @@ class _HeldResultScreenState extends State<HeldResultScreen> {
             live: live,
             title: 'Release a held result',
             subtitle: '${h['patient']}',
-            gradient: const LinearGradient(colors: [Color(0xFF6D28D9), EhColors.violet, EhColors.rose]),
             heroBottom: Wrap(spacing: 8, children: [
               StatusChip(released ? 'Released' : 'Held ${h['held_minutes']} min',
                   tone: released ? Tone.good : Tone.critical, icon: released ? Icons.lock_open_rounded : Icons.pan_tool_rounded, big: true)

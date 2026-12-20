@@ -1,0 +1,18 @@
+{
+  "pack": "tst_notes",
+  "kind": "note_template",
+  "version": "2026.12.1",
+  "title": "Test fixture: note templates",
+  "items": [
+    {"code": "TST_SOAP", "display": "TST SOAP note", "labels": {"bn": "সোপ নোট"},
+     "properties": {"specialty": "general_medicine",
+                    "sections": [{"key": "subjective", "title": "Subjective", "required": true, "guidance": "What the patient tells you"},
+                                 {"key": "objective", "title": "Objective", "guidance": "Examination and results"},
+                                 {"key": "assessment", "title": "Assessment"},
+                                 {"key": "plan", "title": "Plan"}]}},
+    {"code": "TST_TERM_ANAEMIA", "kind": "term", "display": "Anaemia", "labels": {"bn": "রক্তাল্পতা", "hi": "एनीमिया"},
+     "definition": "Fewer red blood cells or less haemoglobin than normal.",
+     "refs": [{"system": "mesh", "code": "D000740"}],
+     "properties": {"category": "condition", "definition_bn": "রক্তে লোহিত কণিকা কম।", "definition_hi": "खून की कमी।"}}
+  ]
+}

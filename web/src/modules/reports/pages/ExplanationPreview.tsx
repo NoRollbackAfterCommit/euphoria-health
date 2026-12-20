@@ -41,8 +41,8 @@ export function ExplanationPreview() {
           <Card className="flex flex-wrap items-center gap-4 p-4">
             <Avatar name={r.patient.name} size={44} />
             <div className="flex-1">
-              <div className="font-heading text-[19px]">{r.patient.name} <span className="text-[14px] text-text3">{who(r.patient)}</span></div>
-              <div className="text-[13.5px] text-text2">{r.panel} · {r.tests} tests · {r.outside ? <b className="text-[#be185d]">{r.outside} outside range</b> : <b className="text-good">All in range</b>}</div>
+              <div className="text-[15px] font-semibold">{r.patient.name} <span className="text-[14px] text-text3">{who(r.patient)}</span></div>
+              <div className="text-[13.5px] text-text2">{r.panel} · {r.tests} tests · {r.outside ? <b className="text-[#8E3A5C]">{r.outside} outside range</b> : <b className="text-good">All in range</b>}</div>
             </div>
             <Tabs color="reports" value={lang} onChange={setLang} items={d.languages.map((l) => ({ value: l, label: LANG_LABEL[l], icon: Languages }))} />
             <ReportStatusChip status={r.status} />
@@ -52,11 +52,11 @@ export function ExplanationPreview() {
             <div className="grid gap-5 lg:grid-cols-[420px_minmax(0,1fr)]">
               <Phone d={d} />
               <Card className="p-4">
-                <div className="mb-3 flex items-center gap-2"><BookOpenCheck className="size-5 text-[#8B5CF6]" /><h2 className="flex-1 text-[17px]">Approved wording used</h2></div>
+                <div className="mb-3 flex items-center gap-2"><BookOpenCheck className="size-5 text-[#7A5AC8]" /><h2 className="flex-1 text-[17px]">Approved wording used</h2></div>
                 <div className="space-y-2">
                   {d.parts.map((p) => (
-                    <div key={p.position} className="flex items-center gap-3 rounded-2xl border border-line px-3 py-2.5">
-                      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl font-bold text-white" style={{ background: chartPalette[(p.position + 3) % chartPalette.length] }}>{p.position}</span>
+                    <div key={p.position} className="flex items-center gap-3 rounded-lg border border-line px-3 py-2.5">
+                      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg font-semibold text-white" style={{ background: chartPalette[(p.position + 3) % chartPalette.length] }}>{p.position}</span>
                       <div className="min-w-0 flex-1 leading-tight">
                         <div className="truncate font-semibold text-[14px]">{p.template ?? 'Wording'}</div>
                         <div className="truncate text-[12.5px] text-text3">v{p.version} · {p.approved_by ?? '—'}</div>
@@ -66,9 +66,9 @@ export function ExplanationPreview() {
                   ))}
                 </div>
                 {d.parts.some((p) => p.test) && (
-                  <Link to="/reports/tests" className="mt-3 inline-block text-[13.5px] font-semibold text-[#6d28d9] hover:underline">Open the wording for {d.parts.find((p) => p.test)?.test}</Link>
+                  <Link to="/reports/tests" className="mt-3 inline-block text-[13.5px] font-semibold text-[#5E43A3] hover:underline">Open the wording for {d.parts.find((p) => p.test)?.test}</Link>
                 )}
-                {r.checked_by && <div className="mt-4 flex items-center gap-2 rounded-xl bg-good-bg px-3 py-2 text-[13px] text-good"><CheckCheck className="size-4" />Values confirmed by {r.checked_by} at {fmtTime(r.checked_at)}</div>}
+                {r.checked_by && <div className="mt-4 flex items-center gap-2 rounded-lg bg-good-bg px-3 py-2 text-[13px] text-good"><CheckCheck className="size-4" />Values confirmed by {r.checked_by} at {fmtTime(r.checked_at)}</div>}
               </Card>
             </div>
           )}
@@ -82,7 +82,7 @@ export function ExplanationPreview() {
           {e && (r.status === 'sent' || approve.isSuccess) && (
             <ApprovalBar who="" role="" primary="" onPrimary={() => {}} done={{ by: e.approved_by ?? me?.full_name ?? '', at: e.approved_at ? fmtDateTime(e.approved_at) : 'just now' }} />
           )}
-          {r.status === 'on_hold' && <Card className="flex items-center gap-2 p-4 text-[14px]"><ShieldCheck className="size-5 text-critical" />A result is on hold. <Link className="font-semibold text-[#6d28d9]" to="/reports/holds">Open results on hold</Link></Card>}
+          {r.status === 'on_hold' && <Card className="flex items-center gap-2 p-4 text-[14px]"><ShieldCheck className="size-5 text-critical" />A result is on hold. <Link className="font-semibold text-[#5E43A3]" to="/reports/holds">Open results on hold</Link></Card>}
 
           <Modal open={back} onClose={() => setBack(false)} title="Send back" footer={<Button variant="danger" loading={sendBack.isPending} onClick={() => sendBack.mutate()}>Send back to the lab</Button>}>
             <Field label="What needs to change?"><Textarea value={reason} onChange={(ev) => setReason(ev.target.value)} /></Field>
@@ -103,33 +103,33 @@ function Phone({ d }: { d: Exp }) {
     return () => clearInterval(h)
   }, [playing, total])
   return (
-    <div className="mx-auto w-full max-w-[420px] rounded-[34px] bg-midnight p-3 shadow-2xl">
-      <div className="overflow-hidden rounded-[26px] bg-[#ECE5DD]">
+    <div className="mx-auto w-full max-w-[420px] rounded-[34px] bg-midnight p-3 shadow-[var(--shadow-overlay)]">
+      <div className="overflow-hidden rounded-[10px] bg-[#ECE5DD]">
         <div className="flex items-center gap-3 bg-[#075E54] px-4 py-3 text-white">
-          <span className="inline-flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-[#8b5cf6] to-[#ec4899] font-bold">M</span>
+          <span className="inline-flex size-9 items-center justify-center rounded-full bg-white/20 font-semibold">M</span>
           <div className="leading-tight"><div className="font-semibold">Meghna Diagnostics</div><div className="text-[12px] text-white/75">WhatsApp</div></div>
         </div>
         <div className="max-h-[560px] space-y-2 overflow-y-auto p-3">
-          <div className="flex items-center gap-3 rounded-2xl rounded-tl-sm bg-white p-3 shadow-sm">
-            <span className="inline-flex size-10 items-center justify-center rounded-xl bg-[#FDE7F3] text-[#EC4899]"><FileText className="size-5" /></span>
+          <div className="flex items-center gap-3 rounded-lg rounded-tl-sm bg-white p-3 shadow-sm">
+            <span className="inline-flex size-10 items-center justify-center rounded-lg bg-[#FAF0F4] text-[#B5527A]"><FileText className="size-5" /></span>
             <div className="min-w-0 flex-1 leading-tight"><div className="truncate text-[13.5px] font-semibold">{d.report.patient.name.replace(/\s/g, '-')}-report.pdf</div>
               <div className="text-[12px] text-text3">{d.report.page_count} page{d.report.page_count > 1 ? 's' : ''} · original</div></div>
           </div>
-          <div className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-sm">
-            <button onClick={() => setPlaying(!playing)} className="inline-flex size-10 cursor-pointer items-center justify-center rounded-full bg-[#8B5CF6] text-white">
+          <div className="flex items-center gap-3 rounded-lg bg-white p-3 shadow-sm">
+            <button onClick={() => setPlaying(!playing)} className="inline-flex size-10 cursor-pointer items-center justify-center rounded-full bg-[#7A5AC8] text-white">
               {playing ? <Pause className="size-5" /> : <Play className="size-5" />}
             </button>
             <div className="flex flex-1 items-end gap-[3px]">
               {Array.from({ length: 34 }).map((_, i) => (
-                <span key={i} className="w-[3px] rounded-full" style={{ height: 6 + ((i * 37) % 18), background: i / 34 <= t / total ? '#8B5CF6' : '#D6CCF5' }} />
+                <span key={i} className="w-[3px] rounded-full" style={{ height: 6 + ((i * 37) % 18), background: i / 34 <= t / total ? '#7A5AC8' : '#D6CCF5' }} />
               ))}
             </div>
             <span className="text-[12px] text-text3">{mmss(playing ? t : total)}</span>
           </div>
           {d.parts.map((p) => (
-            <div key={p.position} className="relative rounded-2xl bg-[#DCF8C6] px-3 py-2 pr-8 text-[14.5px] leading-6 shadow-sm">
+            <div key={p.position} className="relative rounded-lg bg-[#DCF8C6] px-3 py-2 pr-8 text-[14.5px] leading-6 shadow-sm">
               {p.text}
-              <span className="absolute right-2 top-2 inline-flex size-5 items-center justify-center rounded-full text-[11px] font-bold text-white" style={{ background: chartPalette[(p.position + 3) % chartPalette.length] }}>{p.position}</span>
+              <span className="absolute right-2 top-2 inline-flex size-5 items-center justify-center rounded-full text-[11px] font-semibold text-white" style={{ background: chartPalette[(p.position + 3) % chartPalette.length] }}>{p.position}</span>
             </div>
           ))}
         </div>

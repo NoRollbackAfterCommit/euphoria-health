@@ -114,14 +114,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, color: EhColors.cobaltText))),
+            child: Text(title.toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, letterSpacing: 0.5, color: EhColors.text3))),
         Card(child: Column(children: tiles))
       ]));
 
   Widget _tile(IconData icon, Color color, String title, String value, VoidCallback onTap) => ListTile(
       minTileHeight: 64,
       leading: IconTile(icon, color: color, size: 40),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, color: EhColors.midnight)),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, color: EhColors.midnight)),
       subtitle: Text(value),
       trailing: const Icon(Icons.chevron_right_rounded),
       onTap: onTap);
@@ -197,10 +197,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: ListTile(
                       minTileHeight: 60,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: EhColors.line)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(EhSpace.radius), side: const BorderSide(color: EhColors.line)),
                       title: Text(l.$2, style: ehHeading(19)),
                       subtitle: Text(l.$3),
-                      trailing: context.lang == l.$1 ? const Icon(Icons.check_circle_rounded, color: EhColors.cobalt) : null,
+                      trailing: context.lang == l.$1 ? const Icon(Icons.radio_button_checked_rounded, color: EhColors.cobalt) : null,
                       onTap: () {
                         appState.setLocale(l.$1);
                         _saveSettings(language: l.$1, ios: ios);
@@ -244,7 +244,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Row(children: [
-                    IconTile(c.$1, color: c.$2, size: 40),
+                    IconTile(c.$1, color: c.$2, size: 36),
                     const SizedBox(width: 12),
                     Expanded(child: Text(c.$3, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5))),
                     StatusChip(context.tr('Active', 'চালু', 'चालू'), tone: Tone.good)
@@ -262,9 +262,9 @@ class _OnDeviceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF0B3B4A), EhColors.midnight]), borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: EhColors.line), borderRadius: BorderRadius.circular(EhSpace.radius)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        LocalAIBadge(dark: true, text: AppLocalizations.of(context).runsOnPhone),
+        LocalAIBadge(text: AppLocalizations.of(context).runsOnPhone),
         const SizedBox(height: 12),
         Row(children: [
           for (final i in [
@@ -275,18 +275,18 @@ class _OnDeviceCard extends StatelessWidget {
             Expanded(
                 child: Column(children: [
               Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(color: EhColors.aqua.withValues(alpha: 0.18), shape: BoxShape.circle),
-                  child: Icon(i.$1, color: EhColors.aqua, size: 28)),
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(color: EhColors.mist, border: Border.all(color: EhColors.line), shape: BoxShape.circle),
+                  child: Icon(i.$1, color: EhColors.text2, size: 24)),
               const SizedBox(height: 6),
-              Text(i.$2, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600))
+              Text(i.$2, textAlign: TextAlign.center, style: const TextStyle(color: EhColors.midnight, fontSize: 13, fontWeight: FontWeight.w600))
             ]))
         ]),
         const SizedBox(height: 12),
         Text(
             context.tr('Photos and voice stay on this ${iphone ? 'iPhone' : 'phone'} until you send them to the hospital server.',
                 'ছবি আর কথা হাসপাতালে না পাঠানো পর্যন্ত এই ফোনেই থাকে।', 'फ़ोटो और आवाज़ भेजने तक इसी फ़ोन में रहते हैं।'),
-            style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 14))
+            style: const TextStyle(color: EhColors.text2, fontSize: 14))
       ]));
 }

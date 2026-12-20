@@ -10,6 +10,7 @@ import '../../../../data/services/locator.dart';
 import '../../../core/i18n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/eh_widgets.dart';
+import 'physio_figure.dart';
 
 const _m = EhModule.physio;
 
@@ -53,20 +54,19 @@ class PhysioTodayScreen extends StatelessWidget {
               heroBottom: Row(children: [
                 ProgressRing(
                     value: ex.isEmpty ? 0 : done / ex.length,
-                    color: Colors.white,
-                    track: Colors.white24,
+                    color: EhColors.cobalt,
                     size: 62,
-                    center: Text('${context.n(done)}/${context.n(ex.length)}', style: ehHeading(16, color: Colors.white))),
+                    center: Text('${context.n(done)}/${context.n(ex.length)}', style: ehHeading(16))),
                 const SizedBox(width: 12),
                 Expanded(
                     child: Text(
                         context.tr('${ex.length} exercises, about $minutes minutes',
                             '${context.n(ex.length)}টি ব্যায়াম, প্রায় ${context.n(minutes)} মিনিট লাগবে', '${ex.length} व्यायाम, लगभग $minutes मिनट'),
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16)))
+                        style: const TextStyle(color: EhColors.midnight, fontWeight: FontWeight.w700, fontSize: 16)))
               ]),
               bottom: Column(mainAxisSize: MainAxisSize.min, children: [
                 FilledButton.icon(
-                    style: FilledButton.styleFrom(backgroundColor: _m.color, minimumSize: const Size.fromHeight(58)),
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(58)),
                     onPressed: () async {
                       await r.startSession(ex);
                       if (context.mounted) unawaited(context.push('/physio/session/phone-setup'));
@@ -109,13 +109,14 @@ class _ExerciseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = exerciseColors[i % exerciseColors.length];
     return EhCard(
-        strip: c,
         child: Row(children: [
-          Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(color: EhColors.midnight, borderRadius: BorderRadius.circular(16)),
-              child: Icon(exerciseIcons[i % exerciseIcons.length], color: EhColors.aqua, size: 36)),
+          e.drawing.isNotEmpty
+              ? PhysioFigure(e: e, size: 64)
+              : Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(color: EhColors.midnight, borderRadius: BorderRadius.circular(EhSpace.radius)),
+                  child: Icon(exerciseIcons[i % exerciseIcons.length], color: EhColors.aqua, size: 36)),
           const SizedBox(width: 12),
           Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -248,11 +249,8 @@ class PhysioProgressScreen extends StatelessWidget {
                               BarChartRodData(
                                   toY: a.toDouble(),
                                   width: 34,
-                                  borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
-                                  gradient: LinearGradient(
-                                      begin: Alignment.bottomCenter,
-                                      end: Alignment.topCenter,
-                                      colors: i == angles.length - 1 ? [EhColors.green, const Color(0xFF86EFAC)] : [EhColors.sky, const Color(0xFF7DD3FC)]))
+                                  borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+                                  color: i == angles.length - 1 ? EhColors.cobalt : const Color(0xFFB9C3F5))
                             ])
                         ])))
               ])),
@@ -315,7 +313,6 @@ class _PhysioMessageScreenState extends State<PhysioMessageScreen> {
                 Expanded(
                     flex: 2,
                     child: FilledButton.icon(
-                        style: FilledButton.styleFrom(backgroundColor: _m.color),
                         onPressed: () => context.go('/physio/today'),
                         icon: const Icon(Icons.fitness_center_rounded),
                         label: Text(context.tr("Today's exercises", 'আজকের ব্যায়াম দেখুন', 'आज के व्यायाम'))))

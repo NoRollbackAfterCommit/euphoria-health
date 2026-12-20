@@ -10,9 +10,9 @@ type Line = { id: string; line_no: number; description: string; amount: string; 
 type Bill_ = Header & { lines: Line[]; counts: Record<string, number>; totals: { bill: string; bill_lines: number; outside: string; outside_lines: number; package_rate: string; rule_version: number | null } }
 
 const COV = {
-  outside_package: { icon: XCircle, color: '#F43F5E', bg: '#FFF1F3' },
-  unclear: { icon: CircleHelp, color: '#F59E0B', bg: '#FFFBEB' },
-  in_package: { icon: CheckCircle2, color: '#22C55E', bg: '#FFFFFF' },
+  outside_package: { icon: XCircle, color: '#D92D20', bg: '#FDF2F2' },
+  unclear: { icon: CircleHelp, color: '#D48806', bg: '#FFFAEB' },
+  in_package: { icon: CheckCircle2, color: '#17A05D', bg: '#FFFFFF' },
 }
 
 export function Bill() {
@@ -41,10 +41,10 @@ export function Bill() {
             <ClaimHeader h={b} />
             <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
               <Card className="p-5">
-                <div className="mb-3 flex items-center gap-2"><ReceiptIndianRupee className="size-5 text-[#F97316]" /><span className="font-heading text-[18px]">Final bill against the package</span></div>
-                <div className="flex h-9 overflow-hidden rounded-xl">
+                <div className="mb-3 flex items-center gap-2"><ReceiptIndianRupee className="size-5 text-[#D9822B]" /><span className="text-[15px] font-semibold">Final bill against the package</span></div>
+                <div className="flex h-9 overflow-hidden rounded-lg">
                   {seg.map(([k, v]) => v > 0 && (
-                    <div key={k} className="flex items-center justify-center text-[13px] font-bold text-white" style={{ flex: v, background: COV[k].color }}>{v}</div>
+                    <div key={k} className="flex items-center justify-center text-[13px] font-semibold text-white" style={{ flex: v, background: COV[k].color }}>{v}</div>
                   ))}
                 </div>
                 <div className="mt-2 flex flex-wrap gap-4 text-[12.5px]">
@@ -52,16 +52,16 @@ export function Bill() {
                 </div>
               </Card>
               <div className="grid grid-cols-3 gap-3">
-                <Money label="Bill total" v={b.totals.bill} sub={`${b.totals.bill_lines} lines`} color="#0EA5E9" />
-                <Money label="Package rate" v={b.totals.package_rate} sub={`rules v${b.totals.rule_version ?? '—'}`} color="#8B5CF6" />
-                <Money label="Outside" v={b.totals.outside} sub={`${b.totals.outside_lines} lines`} color="#F43F5E" />
+                <Money label="Bill total" v={b.totals.bill} sub={`${b.totals.bill_lines} lines`} color="#3A7CC0" />
+                <Money label="Package rate" v={b.totals.package_rate} sub={`rules v${b.totals.rule_version ?? '—'}`} color="#7A5AC8" />
+                <Money label="Outside" v={b.totals.outside} sub={`${b.totals.outside_lines} lines`} color="#D92D20" />
               </div>
             </div>
             <Flash msg={msg} />
 
             <Card className="overflow-hidden">
               <div className="flex flex-wrap items-center gap-2 border-b border-line px-5 py-3">
-                <span className="font-heading text-[18px]">Bill lines</span>
+                <span className="text-[15px] font-semibold">Bill lines</span>
                 <span className="text-[13px] text-text3">{sel.length ? `${sel.length} selected` : 'Tick the lines to take off'}</span>
                 <Button className="ml-auto" variant="danger" icon={Eraser} disabled={!(n.outside_package ?? 0)} loading={remove.isPending} onClick={() => remove.mutate()}>
                   {sel.length ? `Ask Billing to remove ${sel.length}` : 'Ask Billing to remove all outside'}</Button>
@@ -71,14 +71,14 @@ export function Bill() {
                   const C = COV[l.covered]
                   return (
                     <div key={l.id} className="flex flex-wrap items-center gap-4 px-5 py-3" style={{ background: C.bg }}>
-                      <input type="checkbox" className="size-4 accent-[#F43F5E]" disabled={l.covered !== 'outside_package'} checked={sel.includes(l.id)}
+                      <input type="checkbox" className="size-4 accent-[#D92D20]" disabled={l.covered !== 'outside_package'} checked={sel.includes(l.id)}
                         onChange={(e) => setSel((s) => e.target.checked ? [...s, l.id] : s.filter((x) => x !== l.id))} />
-                      <span className="w-8 text-[12px] font-bold text-text3">#{l.line_no}</span>
+                      <span className="w-8 text-[12px] font-semibold text-text3">#{l.line_no}</span>
                       <C.icon className="size-5" style={{ color: C.color }} />
                       <div className="min-w-[200px] flex-1"><div className="font-semibold">{l.description}</div>{l.note && <div className="text-[12.5px] text-text2">{l.note}</div>}</div>
                       <SourceChip onClick={l.document_id ? () => setDoc(l.document_id) : undefined}>{l.source}</SourceChip>
                       <span className="w-[90px] text-right text-[13px] font-semibold text-text2">{l.amount}</span>
-                      <span className={clsx('w-[130px] rounded-full px-2.5 py-1 text-center text-[12px] font-bold')} style={{ background: `${C.color}1F`, color: C.color === '#F59E0B' ? '#b45309' : C.color }}>{l.covered_word}</span>
+                      <span className={clsx('w-[130px] rounded-md px-2 py-1 text-center text-[12px] font-semibold')} style={{ background: `${C.color}1F`, color: C.color === '#D48806' ? '#b45309' : C.color }}>{l.covered_word}</span>
                       <div className="w-[150px] text-right">
                         {l.covered === 'outside_package' && <Button size="sm" variant="secondary" icon={BadgeCheck} onClick={() => setAppr(l)}>Payer approved</Button>}
                       </div>
@@ -93,7 +93,7 @@ export function Bill() {
       <Modal open={!!appr} onClose={() => setAppr(null)} title="Record a payer approval"
         footer={<><Button variant="secondary" onClick={() => setAppr(null)}>Cancel</Button><Button icon={BadgeCheck} loading={approve.isPending} onClick={() => approve.mutate()}>Record approval</Button></>}>
         <div className="space-y-3">
-          <div className="flex items-center gap-3 rounded-xl bg-mist p-3"><FileWarning className="size-5 text-[#F43F5E]" /><b>{appr?.description}</b></div>
+          <div className="flex items-center gap-3 rounded-lg bg-mist p-3"><FileWarning className="size-5 text-[#D92D20]" /><b>{appr?.description}</b></div>
           <Input placeholder="Approval reference or note" value={note} onChange={(e) => setNote(e.target.value)} />
           <p className="text-[12.5px] text-text3">The line will count as covered. This is written to the audit log.</p>
         </div>
@@ -108,7 +108,7 @@ function Money({ label, v, sub, color }: { label: string; v: string; sub: string
     <Card className="p-4">
       <div className="mb-2 h-1.5 w-10 rounded-full" style={{ background: color }} />
       <div className="text-[12px] text-text3">{label}</div>
-      <div className="font-heading text-[18px]" style={{ color }}>{v}</div>
+      <div className="text-[15px] font-semibold" style={{ color }}>{v}</div>
       <div className="text-[12px] text-text2">{sub}</div>
     </Card>
   )

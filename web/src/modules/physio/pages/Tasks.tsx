@@ -34,8 +34,8 @@ export function Tasks() {
                   {d.items.map((x) => {
                     const m = taskMeta(x.kind)
                     return (
-                      <button key={x.id} onClick={() => setSel(x.id)} className={clsx('flex w-full items-center gap-3 rounded-2xl border-2 bg-white p-3 text-left cursor-pointer', t.id === x.id ? 'border-physio-500' : 'border-line')}>
-                        <span className="inline-flex size-10 items-center justify-center rounded-xl text-white" style={{ background: m.hex }}><m.icon className="size-5" /></span>
+                      <button key={x.id} onClick={() => setSel(x.id)} className={clsx('flex w-full items-center gap-3 rounded-lg border-2 bg-white p-3 text-left cursor-pointer', t.id === x.id ? 'border-physio-500' : 'border-line')}>
+                        <span className="inline-flex size-9 items-center justify-center rounded-lg border border-line bg-white" style={{ color: m.hex }}><m.icon className="size-[18px]" /></span>
                         <div className="min-w-0 flex-1"><div className="font-semibold truncate">{x.patient}</div><div className="text-[12.5px] text-text3 truncate">{x.detail}</div></div>
                         <span className="text-[12px] text-text3">{ago(x.created_at)}</span>
                       </button>
@@ -46,23 +46,23 @@ export function Tasks() {
                   <Card className="p-5" accent="physio">
                     <div className="flex flex-wrap items-center gap-3">
                       <Avatar name={t.patient ?? ''} size={48} />
-                      <div className="flex-1"><div className="font-heading text-[20px]">{t.patient}</div><div className="text-[13px] text-text3">{t.condition} · {t.phone}</div></div>
+                      <div className="flex-1"><div className="text-[19px] font-semibold leading-7">{t.patient}</div><div className="text-[13px] text-text3">{t.condition} · {t.phone}</div></div>
                       <MetaChip m={(taskMeta(t.kind))} />
                     </div>
-                    <div className="mt-4 space-y-2">{t.evidence.map((e, i: number) => <div key={i} className="flex items-center gap-2 rounded-xl bg-mist px-3 py-2"><span className="flex-1 font-medium">{e.label}</span><SourceChip>{e.source}</SourceChip></div>)}</div>
+                    <div className="mt-4 space-y-2">{t.evidence.map((e, i: number) => <div key={i} className="flex items-center gap-2 rounded-lg bg-mist px-3 py-2"><span className="flex-1 font-medium">{e.label}</span><SourceChip>{e.source}</SourceChip></div>)}</div>
                     {status === 'open' ? (
                       <div className="mt-4 grid gap-2 sm:grid-cols-3">
                         <a href={`tel:${t.phone}`}><Button variant="secondary" icon={Phone} className="w-full">Call the patient</Button></a>
                         <Button variant="secondary" icon={SlidersHorizontal} onClick={() => nav(`/physio/patients/${t.patient_id}/prescribe`)}>Adjust the programme</Button>
-                        <Button className="bg-physio-500 hover:bg-physio-700 shadow-none" icon={Check} loading={seen.isPending} onClick={() => seen.mutate(t.id)}>Mark as seen</Button>
+                        <Button  icon={Check} loading={seen.isPending} onClick={() => seen.mutate(t.id)}>Mark as seen</Button>
                       </div>
-                    ) : <div className="mt-4 rounded-xl bg-good-bg px-3 py-2.5 text-[14px] text-good"><b>Closed by {t.closed_by}</b> · {fmtDateTime(t.closed_at)} · {t.outcome}</div>}
+                    ) : <div className="mt-4 rounded-lg bg-good-bg px-3 py-2.5 text-[14px] text-good"><b>Closed by {t.closed_by}</b> · {fmtDateTime(t.closed_at)} · {t.outcome}</div>}
                   </Card>
                   <div className="grid gap-4 md:grid-cols-2">
                     <Panel title="Last four sessions" icon={Activity} color="physio" action={<Button size="sm" variant="ghost" icon={TrendingUp} onClick={() => nav(`/physio/patients/${t.patient_id}`)}>Progress</Button>} bodyClass="space-y-2">
                       {t.last_sessions.map((s) => (
-                        <button key={s.id} onClick={() => nav(`/physio/sessions/${s.id}`)} className="flex w-full items-center gap-3 rounded-xl border border-line px-3 py-2 text-left hover:bg-mist cursor-pointer">
-                          <span className="inline-flex size-9 items-center justify-center rounded-lg font-heading text-white" style={{ background: painColor(s.pain_score) }}>{s.pain_score}</span>
+                        <button key={s.id} onClick={() => nav(`/physio/sessions/${s.id}`)} className="flex w-full items-center gap-3 rounded-lg border border-line px-3 py-2 text-left hover:bg-mist cursor-pointer">
+                          <span className="inline-flex size-9 items-center justify-center rounded-lg font-semibold text-white" style={{ background: painColor(s.pain_score) }}>{s.pain_score}</span>
                           <span className="flex-1 text-[14px]">{fmtDay(s.started_at)}</span>
                           {s.status === 'completed' ? <StatusChip status="good">Completed</StatusChip> : <StatusChip status="critical">Ended early</StatusChip>}
                         </button>

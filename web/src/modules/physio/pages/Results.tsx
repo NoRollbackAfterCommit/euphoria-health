@@ -25,16 +25,16 @@ export function Results() {
           </div>
           <Panel title="Sessions each week" icon={CalendarCheck} color="physio" action={d.weekly.some((w) => w.in_progress) && <StatusChip status="info">This week still in progress</StatusChip>}>
             <BarsChart data={d.weekly.map((w) => ({ week: w.week + (w.in_progress ? ' •' : ''), Planned: w.planned, Done: w.done }))} x="week"
-              series={[{ key: 'Planned', label: 'Planned', color: '#C9D1E3' }, { key: 'Done', label: 'Done', color: '#22C55E' }]} height={260} />
+              series={[{ key: 'Planned', label: 'Planned', color: '#D0D5DD' }, { key: 'Done', label: 'Done', color: '#17A05D' }]} height={260} />
           </Panel>
           <Card className="p-4">
             <h2 className="mb-3 text-[18px]">Change in range by programme</h2>
             <DataTable rows={d.by_programme} rowKey={(r) => r.patient + r.condition} columns={[
               { key: 'c', header: 'Programme', render: (r) => <div><div className="font-semibold">{r.condition}</div><div className="text-[12.5px] text-text3">{r.patient}</div></div> },
               { key: 's', header: 'Stage', render: (r) => <StatusChip status="info">{r.stage}</StatusChip> },
-              { key: 'a', header: 'Start → now', render: (r) => r.first_angle != null ? <span className="font-heading">{Math.round(r.first_angle)}° → {Math.round(r.last_angle!)}°</span> : '—' },
-              { key: 'ch', header: 'Change', render: (r) => r.change == null ? <StatusChip status="neutral">No sessions</StatusChip> : <b style={{ color: r.change >= 0 ? '#0c7a4d' : '#c62839' }}>{r.change > 0 ? '+' : ''}{r.change}°</b> },
-              { key: 'ad', header: 'Sessions done', render: (r) => r.adherence == null ? '—' : <div className="flex w-40 items-center gap-2"><ProgressBar value={r.adherence} color={r.adherence >= 75 ? '#22C55E' : '#F59E0B'} /><span className="text-[13px]">{r.adherence}%</span></div> },
+              { key: 'a', header: 'Start → now', render: (r) => r.first_angle != null ? <span className="font-semibold">{Math.round(r.first_angle)}° → {Math.round(r.last_angle!)}°</span> : '—' },
+              { key: 'ch', header: 'Change', render: (r) => r.change == null ? <StatusChip status="neutral">No sessions</StatusChip> : <b style={{ color: r.change >= 0 ? '#067647' : '#B42318' }}>{r.change > 0 ? '+' : ''}{r.change}°</b> },
+              { key: 'ad', header: 'Sessions done', render: (r) => r.adherence == null ? '—' : <div className="flex w-40 items-center gap-2"><ProgressBar value={r.adherence} color={r.adherence >= 75 ? '#17A05D' : '#D48806'} /><span className="text-[13px]">{r.adherence}%</span></div> },
               { key: 'p', header: 'Average pain', render: (r) => r.avg_pain ?? '—' },
             ]} />
           </Card>

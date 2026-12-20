@@ -1,4 +1,4 @@
-package health.euphoria.euphoria_health
+package com.euphoriainfotech.health
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 

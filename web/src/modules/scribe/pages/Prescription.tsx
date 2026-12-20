@@ -49,7 +49,7 @@ function Body({ d, noteId }: { d: Rx; noteId: string }) {
       <div className="flex flex-wrap items-center gap-4">
         <Avatar name={d.patient.name} size={48} />
         <div className="flex-1 min-w-[220px]">
-          <h1 className="text-[26px] leading-8">Prescription draft · {d.patient.name}, {d.patient.age}</h1>
+          <h1 className="text-[21px] leading-7">Prescription draft · {d.patient.name}, {d.patient.age}</h1>
           <div className="text-[13.5px] text-text2">Only from what you said at {fmtTime(d.started_at)} · anything not said is left empty</div>
         </div>
         <StepHeader step={1} />
@@ -58,8 +58,8 @@ function Body({ d, noteId }: { d: Rx; noteId: string }) {
       {d.interactions.length > 0 && (
         <div className="grid gap-2 md:grid-cols-2">
           {d.interactions.map((w) => (
-            <Card key={w.between.join()} className="flex items-center gap-3 p-3.5" style={w.severity === 'critical' ? { background: '#FFF1F3', borderColor: '#FDA4AF' } : { background: '#FFFBEB', borderColor: '#FCD34D' }}>
-              <span className={clsx('inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-white', w.severity === 'critical' ? 'bg-critical' : 'bg-[#F59E0B]')}><ShieldAlert className="size-5" /></span>
+            <Card key={w.between.join()} className="flex items-center gap-3 p-3.5" style={w.severity === 'critical' ? { background: '#FDF2F2', borderColor: '#F2B8BB' } : { background: '#FFFAEB', borderColor: '#EBCB7A' }}>
+              <span className={clsx('inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-white', w.severity === 'critical' ? 'bg-critical' : 'bg-[#D48806]')}><ShieldAlert className="size-5" /></span>
               <div className="min-w-0"><div className="flex flex-wrap items-center gap-1.5 font-semibold">{w.between.map((b, i) => <span key={b} className="contents">{i > 0 && <span className="text-text3">+</span>}<span>{b}</span></span>)}</div>
                 <div className="text-[13px] text-text2">{w.message}</div></div>
             </Card>
@@ -70,14 +70,14 @@ function Body({ d, noteId }: { d: Rx; noteId: string }) {
       <Panel title="Medicines" color="scribe" icon={Pill}
         action={<div className="flex gap-2"><StatusChip status="good">{d.counts.matched} matched</StatusChip>{d.counts.to_check > 0 && <StatusChip status="watch" icon={AlertTriangle}>{d.counts.to_check} to check</StatusChip>}</div>}>
         <div className="space-y-2">
-          {d.items.length === 0 && <div className="rounded-xl border border-dashed border-line p-4 text-center text-text3">No medicine was spoken</div>}
+          {d.items.length === 0 && <div className="rounded-lg border border-dashed border-line p-4 text-center text-text3">No medicine was spoken</div>}
           {d.items.map((i) => {
             const um = i.match_state === 'unmatched'
             const f = i.formulary?.form ?? (i.medicine_as_spoken.toLowerCase().includes('syrup') ? 'syrup' : 'tablet')
             return (
-              <div key={i.id} className={clsx('rounded-2xl border-2 p-3', um ? 'border-watch/60 bg-[#FFFBEB]' : 'border-line')}>
+              <div key={i.id} className={clsx('rounded-lg border-2 p-3', um ? 'border-watch/60 bg-[#FFFAEB]' : 'border-line')}>
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="inline-flex size-10 items-center justify-center rounded-xl text-white" style={{ background: FORM_HEX[f] ?? '#14B8A6' }}><Pill className="size-5" /></span>
+                  <span className="inline-flex size-9 items-center justify-center rounded-lg border border-line bg-white" style={{ color: FORM_HEX[f] ?? '#108A80' }}><Pill className="size-[18px]" /></span>
                   <div className="min-w-[160px] flex-1">
                     <div className="font-semibold text-[15px]">{i.formulary ? i.formulary.generic_name : i.medicine_as_spoken}</div>
                     <div className="text-[12.5px] text-text3">{f}{um ? ' · written as heard' : i.medicine_as_spoken !== i.formulary?.generic_name ? ` · said “${i.medicine_as_spoken}”` : ''}</div>
@@ -90,10 +90,10 @@ function Body({ d, noteId }: { d: Rx; noteId: string }) {
                   {!signed && <button type="button" onClick={() => rm.mutate(i.id)} className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-text3 hover:bg-mist hover:text-critical"><Trash2 className="size-4" /></button>}
                 </div>
                 {um && !signed && (
-                  <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-white p-3">
+                  <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-white p-3">
                     <span className="text-[13.5px]"><b>“{i.medicine_as_spoken}”</b> is not in the clinic formulary</span>
                     <div className="ml-auto flex flex-wrap gap-2">
-                      {i.suggestions[0] && <Button size="sm" loading={choose.isPending} onClick={() => choose.mutate({ item: i.id, fid: i.suggestions[0].id })} className="!bg-[#14B8A6]">Use {i.suggestions[0].generic_name} {i.suggestions[0].form}</Button>}
+                      {i.suggestions[0] && <Button size="sm" loading={choose.isPending} onClick={() => choose.mutate({ item: i.id, fid: i.suggestions[0].id })} className="!bg-[#108A80]">Use {i.suggestions[0].generic_name} {i.suggestions[0].form}</Button>}
                       <Button size="sm" variant="secondary" icon={Search} onClick={() => setPick(i)}>Pick another</Button>
                       <Button size="sm" variant="ghost" onClick={() => choose.mutate({ item: i.id, keep: true })}>Keep as spoken</Button>
                     </div>
@@ -109,7 +109,7 @@ function Body({ d, noteId }: { d: Rx; noteId: string }) {
         <Panel title="Tests" color="scribe" icon={FlaskConical}>
           <div className="flex flex-wrap gap-2">
             {d.investigations.map((t) => (
-              <span key={t.id} className="inline-flex h-9 items-center gap-2 rounded-xl bg-[#E0F4FE] pl-3 pr-1 text-[13.5px] font-semibold text-[#0369a1]">
+              <span key={t.id} className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#EEF4FA] pl-3 pr-1 text-[13.5px] font-semibold text-[#285E96]">
                 {t.test_name}<span className="text-[11.5px] font-medium text-text3">{t.source_label}</span>
                 {!signed && <button type="button" onClick={() => rmTest.mutate(t.id)} className="inline-flex size-7 cursor-pointer items-center justify-center rounded-lg hover:bg-white"><X className="size-3.5" /></button>}
               </span>
@@ -122,7 +122,7 @@ function Body({ d, noteId }: { d: Rx; noteId: string }) {
           {!d.follow_up_on && <div className="mt-1 text-[13px] text-watch font-semibold">Date not heard clearly · choose it</div>}
           {d.follow_up_on && <div className="mt-1 text-[13px] text-text2">{fmtDate(d.follow_up_on)}</div>}
           {d.follow_up_source && (
-            <div className="mt-3 rounded-xl bg-mist p-3 text-[14px]">
+            <div className="mt-3 rounded-lg bg-mist p-3 text-[14px]">
               <div className="mb-1 flex items-center gap-2 text-[12px] text-text3">You said <SourceChip>{d.follow_up_source.label}</SourceChip></div>
               “<Spoken parts={d.follow_up_source.parts} />”
             </div>
@@ -130,7 +130,7 @@ function Body({ d, noteId }: { d: Rx; noteId: string }) {
         </Panel>
         <Panel title="Advice" color="scribe" icon={MessageSquareText}>
           {d.advice.length ? <ul className="space-y-1">{d.advice.map((a) => <li key={a} className="text-[14px]">• {a}</li>)}</ul>
-            : <div className="rounded-xl border border-dashed border-line p-3 text-[13px] text-text3">No advice was spoken, so this is empty</div>}
+            : <div className="rounded-lg border border-dashed border-line p-3 text-[13px] text-text3">No advice was spoken, so this is empty</div>}
           {!signed && <div className="mt-3 flex gap-2"><Input value={advice} placeholder="Type advice" onChange={(e) => setAdvice(e.target.value)} /><Button size="sm" icon={Plus} disabled={!advice} onClick={() => change.mutate({ advice: [...d.advice, advice] })}>Add</Button></div>}
         </Panel>
       </div>
@@ -156,8 +156,8 @@ function PickModal({ item, onClose, onPick }: { item: Item; onClose: () => void;
       <div className="relative mb-3"><Search className="absolute left-3 top-3 size-4 text-text3" /><Input value={s} onChange={(e) => setS(e.target.value)} className="pl-9" placeholder="Search the formulary" /></div>
       <div className="space-y-1.5">
         {q.data?.items.map((f) => (
-          <button key={f.id} type="button" onClick={() => onPick(f.id)} className="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-line p-2.5 text-left hover:border-[#14B8A6] hover:bg-[#F0FDFA]">
-            <span className="inline-flex size-8 items-center justify-center rounded-lg text-white" style={{ background: FORM_HEX[f.form ?? ''] ?? '#14B8A6' }}><Pill className="size-4" /></span>
+          <button key={f.id} type="button" onClick={() => onPick(f.id)} className="flex w-full cursor-pointer items-center gap-3 rounded-lg border border-line p-2.5 text-left hover:border-[#108A80] hover:bg-[#F0FDFA]">
+            <span className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-white" style={{ color: FORM_HEX[f.form ?? ''] ?? '#108A80' }}><Pill className="size-4" /></span>
             <span className="flex-1"><b>{f.generic_name}</b> <span className="text-text3 text-[13px]">{f.form}</span><div className="text-[12px] text-text3">{f.aliases.join(', ')}</div></span>
           </button>
         ))}

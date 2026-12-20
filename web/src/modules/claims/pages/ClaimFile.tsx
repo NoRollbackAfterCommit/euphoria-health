@@ -12,9 +12,9 @@ type Doc = { id: string; doc_type: string; label: string; who: string; when: str
 type File_ = Header & { documents: Doc[]; counts: Record<string, number>; with_ward: number }
 
 const STATE = {
-  missing: { label: 'Missing', icon: FileX2, color: '#F43F5E', bg: 'bg-[#FFF1F3]' },
-  unreadable: { label: 'Unreadable', icon: ScanEye, color: '#EC4899', bg: 'bg-[#FDF2F8]' },
-  present: { label: 'Added', icon: CheckCircle2, color: '#22C55E', bg: 'bg-white' },
+  missing: { label: 'Missing', icon: FileX2, color: '#D92D20', bg: 'bg-[#FDF2F2]' },
+  unreadable: { label: 'Unreadable', icon: ScanEye, color: '#B5527A', bg: 'bg-[#FDF2F8]' },
+  present: { label: 'Added', icon: CheckCircle2, color: '#17A05D', bg: 'bg-white' },
 }
 
 export function ClaimFile() {
@@ -40,19 +40,19 @@ export function ClaimFile() {
           <>
             <ClaimHeader h={f} />
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <Tile icon={FileCheck2} color="#22C55E" value={`${present}/${f.counts.all}`} label="documents in" bar={{ v: present, m: f.counts.all }} />
-              <Tile icon={FileX2} color="#F43F5E" value={f.counts.missing ?? 0} label="missing" onClick={() => setFilter('missing')} active={filter === 'missing'} />
-              <Tile icon={ScanEye} color="#EC4899" value={f.counts.unreadable ?? 0} label="cannot be read" onClick={() => setFilter('unreadable')} active={filter === 'unreadable'} />
-              <Tile icon={Camera} color="#8B5CF6" value={f.with_ward} label="with the ward" />
+              <Tile icon={FileCheck2} color="#17A05D" value={`${present}/${f.counts.all}`} label="documents in" bar={{ v: present, m: f.counts.all }} />
+              <Tile icon={FileX2} color="#D92D20" value={f.counts.missing ?? 0} label="missing" onClick={() => setFilter('missing')} active={filter === 'missing'} />
+              <Tile icon={ScanEye} color="#B5527A" value={f.counts.unreadable ?? 0} label="cannot be read" onClick={() => setFilter('unreadable')} active={filter === 'unreadable'} />
+              <Tile icon={Camera} color="#7A5AC8" value={f.with_ward} label="with the ward" />
             </div>
             <Flash msg={flash} />
 
             <Card className="overflow-hidden">
               <div className="flex flex-wrap items-center gap-2 border-b border-line px-5 py-3">
-                <span className="font-heading text-[18px]">Checklist</span>
+                <span className="text-[15px] font-semibold">Checklist</span>
                 <div className="ml-2 flex gap-1">
                   {(['all', 'missing', 'unreadable', 'present'] as const).map((k) => (
-                    <button key={k} onClick={() => setFilter(k)} className={clsx('h-7 rounded-full px-3 text-[12.5px] font-semibold', filter === k ? 'bg-[#F59E0B] text-white' : 'bg-mist text-text2')}>
+                    <button key={k} onClick={() => setFilter(k)} className={clsx('h-7 rounded-md border px-2 text-[12.5px] font-medium cursor-pointer', filter === k ? 'border-[#b8c3fb] bg-cobalt-tint text-cobalt-text' : 'border-line bg-white text-text2 hover:text-midnight')}>
                       {k === 'all' ? 'All' : STATE[k].label} {k === 'all' ? f.counts.all : f.counts[k] ?? 0}
                     </button>
                   ))}
@@ -80,7 +80,7 @@ function DocRow({ d, claimId, onView, onAsk, onDone }: { d: Doc; claimId: string
   })
   return (
     <div className={clsx('flex flex-wrap items-center gap-4 px-5 py-3', S.bg)}>
-      <span className="inline-flex size-10 items-center justify-center rounded-xl" style={{ background: `${S.color}1F`, color: S.color }}><S.icon className="size-5" /></span>
+      <span className="inline-flex size-10 items-center justify-center rounded-lg" style={{ background: `${S.color}1F`, color: S.color }}><S.icon className="size-5" /></span>
       <div className="min-w-[200px] flex-1">
         <div className="font-semibold">{d.label}</div>
         <div className="text-[12.5px] text-text2">
@@ -90,7 +90,7 @@ function DocRow({ d, claimId, onView, onAsk, onDone }: { d: Doc; claimId: string
       <WhoChip who={d.who} />
       <span className="w-[100px] text-[12.5px] font-semibold" style={{ color: S.color }}>{S.label}</span>
       <div className="flex w-[260px] justify-end gap-2">
-        {d.with_ward && <span className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-full bg-[#EDE9FE] px-3 text-[12px] font-semibold text-[#6d28d9]"><UserRound className="size-3.5" />With ward</span>}
+        {d.with_ward && <span className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-md bg-[#F0ECFA] px-2 text-[12px] font-semibold text-[#5E43A3]"><UserRound className="size-3.5" />With ward</span>}
         {d.state !== 'present' && !d.with_ward && <Button size="sm" variant="secondary" icon={Send} onClick={onAsk}>Ask ward</Button>}
         {d.state !== 'present' && <>
           <input ref={ref} type="file" className="hidden" accept="image/*,application/pdf" onChange={(e) => e.target.files?.[0] && up.mutate(e.target.files[0])} />
@@ -103,10 +103,10 @@ function DocRow({ d, claimId, onView, onAsk, onDone }: { d: Doc; claimId: string
 
 function Tile({ icon: Icon, color, value, label, bar, onClick, active }: { icon: typeof Eye; color: string; value: React.ReactNode; label: string; bar?: { v: number; m: number }; onClick?: () => void; active?: boolean }) {
   return (
-    <button onClick={onClick} className={clsx('rounded-2xl border bg-white p-4 text-left transition', active ? 'border-[#F59E0B] ring-2 ring-[#F59E0B]/30' : 'border-line', onClick && 'hover:shadow-sm')}>
+    <button onClick={onClick} className={clsx('rounded-lg border bg-white p-4 text-left transition', active ? 'border-[#D48806] ring-2 ring-[#D48806]/30' : 'border-line', onClick && 'hover:shadow-sm')}>
       <div className="flex items-center gap-3">
-        <span className="inline-flex size-11 items-center justify-center rounded-2xl text-white" style={{ background: color }}><Icon className="size-5.5" /></span>
-        <div><div className="font-heading text-[26px] leading-7">{value}</div><div className="text-[12.5px] text-text2">{label}</div></div>
+        <span className="inline-flex size-9 items-center justify-center rounded-lg border border-line bg-white" style={{ color: color }}><Icon className="size-[18px]" /></span>
+        <div><div className="text-[24px] font-semibold leading-8 tabular-nums">{value}</div><div className="text-[12.5px] text-text2">{label}</div></div>
       </div>
       {bar && <ProgressBar className="mt-3" value={bar.v} max={bar.m} color={color} />}
     </button>

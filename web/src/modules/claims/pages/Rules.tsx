@@ -16,9 +16,9 @@ type Detail = { id: string; name: string; key: string; state: Pack['state']; ver
   changed_by: string | null; changed_at: string; versions: { version: number; approved_by: string | null; approved_at: string | null; changed_by: string | null; at: string; note: string | null }[] }
 
 const STATE = {
-  in_use: { label: 'In use', color: '#22C55E', icon: CheckCircle2 },
-  draft: { label: 'Draft', color: '#F59E0B', icon: FilePen },
-  waiting: { label: 'Waiting for approval', color: '#8B5CF6', icon: Hourglass },
+  in_use: { label: 'In use', color: '#17A05D', icon: CheckCircle2 },
+  draft: { label: 'Draft', color: '#D48806', icon: FilePen },
+  waiting: { label: 'Waiting for approval', color: '#7A5AC8', icon: Hourglass },
 }
 const WHO = ['Insurance desk', 'Ward nurse', 'Treating doctor', 'Surgeon', 'Anaesthetist', 'Radiology', 'Laboratory', 'Billing']
 const KEEP = ['doc_type', 'label', 'stage', 'mandatory', 'if_missing', 'who', 'when', 'ask_at', 'trigger', 'readable', 'why'] as const
@@ -48,18 +48,18 @@ export function RulesList() {
             const S = STATE[p.state]
             const gov = p.payer_kind === 'government'
             return (
-              <button key={p.id} onClick={() => nav(`/claims/rules/${p.id}`)} className="group relative overflow-hidden rounded-2xl border border-line bg-white p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md">
-                <div className="absolute inset-x-0 top-0 h-1.5" style={{ background: S.color }} />
+              <button key={p.id} onClick={() => nav(`/claims/rules/${p.id}`)} className="group relative overflow-hidden rounded-lg border border-line bg-white p-4 text-left transition hover:border-strong-line">
+                <div className="absolute inset-y-0 left-0 w-[3px]" style={{ background: S.color }} />
                 <div className="flex items-start gap-3">
-                  <span className={clsx('inline-flex size-11 items-center justify-center rounded-2xl text-white bg-gradient-to-br', gov ? 'from-[#0ea5e9] to-[#2545F5]' : 'from-[#ec4899] to-[#f97316]')}>
-                    {gov ? <Landmark className="size-5" /> : <Building2 className="size-5" />}</span>
+                  <span className="inline-flex size-9 items-center justify-center rounded-lg border border-line bg-subtle text-text2">
+                    {gov ? <Landmark className="size-[18px]" /> : <Building2 className="size-[18px]" />}</span>
                   <div className="min-w-0 flex-1"><div className="font-semibold leading-5">{p.name}</div><div className="text-[12.5px] text-text2">{p.scheme}</div></div>
-                  <ChevronRight className="size-5 text-text3 group-hover:translate-x-0.5" />
+                  <ChevronRight className="size-4 text-[#98a2b3]" />
                 </div>
                 <div className="mt-3 flex items-center gap-2">
-                  <span className="rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[12px] font-bold text-[#b45309]">{p.documents} docs</span>
-                  <span className="rounded-full bg-mist px-2.5 py-0.5 text-[12px] font-bold">v{p.version}</span>
-                  <span className="ml-auto inline-flex items-center gap-1 text-[12px] font-bold" style={{ color: S.color }}><S.icon className="size-3.5" />{S.label}</span>
+                  <span className="rounded-md bg-[#FEF6E7] px-2 py-0.5 text-[12px] font-semibold text-[#93520C]">{p.documents} docs</span>
+                  <span className="rounded-md bg-mist px-2 py-0.5 text-[12px] font-semibold">v{p.version}</span>
+                  <span className="ml-auto inline-flex items-center gap-1 text-[12px] font-semibold" style={{ color: S.color }}><S.icon className="size-3.5" />{S.label}</span>
                 </div>
                 <div className="mt-2 text-[12px] text-text3">{p.changed_by} · {ago(p.changed_at)}</div>
               </button>
@@ -102,19 +102,19 @@ export function RuleDetail() {
         return (
           <>
             <Card className="overflow-hidden">
-              <div className="flex flex-wrap items-center gap-4 bg-gradient-to-r from-[#fffbeb] to-white p-5">
-                <span className="inline-flex size-12 items-center justify-center rounded-2xl text-white" style={{ background: S.color }}><S.icon className="size-6" /></span>
-                <div className="flex-1"><h1 className="text-[24px] leading-8">{d.name}</h1><div className="text-[13px] text-text2">{d.key} · {d.items.length} documents</div></div>
+              <div className="flex flex-wrap items-center gap-4 border-b border-line p-5">
+                <span className="inline-flex size-9 items-center justify-center rounded-lg border border-line bg-subtle" style={{ color: S.color }}><S.icon className="size-[18px]" /></span>
+                <div className="flex-1"><h1 className="text-[21px] leading-7">{d.name}</h1><div className="text-[13px] text-text2">{d.key} · {d.items.length} documents</div></div>
                 <div className="flex items-center gap-2">
-                  {d.in_use_version && <VerPill v={d.in_use_version} label="in use" c="#22C55E" />}
+                  {d.in_use_version && <VerPill v={d.in_use_version} label="in use" c="#17A05D" />}
                   {d.state !== 'in_use' && <><ChevronRight className="size-4 text-text3" /><VerPill v={d.version} label={S.label.toLowerCase()} c={S.color} /></>}
                 </div>
               </div>
               {d.state !== 'in_use' && (
                 <div className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-3 text-[13.5px]">
                   <Avatar name={d.changed_by ?? '?'} size={28} /><span><b>{d.changed_by}</b> · {ago(d.changed_at)}</span>
-                  {d.change_note && <span className="rounded-lg bg-[#FFFBEB] px-2.5 py-1 text-[#92400e]">“{d.change_note}”</span>}
-                  <span className="ml-auto rounded-full bg-[#FEF3C7] px-2.5 py-1 text-[12px] font-bold text-[#b45309]">{diff} change{diff === 1 ? '' : 's'}</span>
+                  {d.change_note && <span className="rounded-lg bg-[#FFFAEB] px-2.5 py-1 text-[#92400e]">“{d.change_note}”</span>}
+                  <span className="ml-auto rounded-md bg-[#FEF6E7] px-2 py-1 text-[12px] font-semibold text-[#93520C]">{diff} change{diff === 1 ? '' : 's'}</span>
                 </div>
               )}
             </Card>
@@ -128,18 +128,18 @@ export function RuleDetail() {
                 <div className="divide-y divide-line">
                   {d.items.map((it, i) => {
                     const ch = Object.keys(it.changed)
-                    const hl = (k: string) => ch.includes(k) && 'rounded-md bg-[#FEF3C7] px-1.5 ring-1 ring-[#F59E0B]'
+                    const hl = (k: string) => ch.includes(k) && 'rounded-md bg-[#FEF6E7] px-1.5 ring-1 ring-[#D48806]'
                     return (
-                      <div key={it.doc_type} className={clsx('grid grid-cols-[1fr_140px_150px_110px_70px] items-center gap-3 px-5 py-3', it.new ? 'bg-good-bg/60' : ch.length ? 'bg-[#FFFBEB]/70' : '')}>
+                      <div key={it.doc_type} className={clsx('grid grid-cols-[1fr_140px_150px_110px_70px] items-center gap-3 px-5 py-3', it.new ? 'bg-good-bg/60' : ch.length ? 'bg-[#FFFAEB]/70' : '')}>
                         <div>
-                          <div className="flex items-center gap-2 font-semibold">{it.label}{it.new && <span className="rounded-full bg-good px-2 py-0.5 text-[10.5px] font-bold uppercase text-white">New</span>}
-                            {!it.mandatory && it.mandatory !== undefined && <span className="rounded-full bg-mist px-2 py-0.5 text-[10.5px] font-bold uppercase text-text2">Optional</span>}</div>
+                          <div className="flex items-center gap-2 font-semibold">{it.label}{it.new && <span className="rounded-md bg-good px-2 py-0.5 text-[10.5px] font-semibold uppercase text-white">New</span>}
+                            {!it.mandatory && it.mandatory !== undefined && <span className="rounded-md bg-mist px-2 py-0.5 text-[10.5px] font-semibold uppercase text-text2">Optional</span>}</div>
                           {(it.readable || it.trigger) && <div className={clsx('mt-0.5 w-fit text-[12.5px] text-text2', hl('readable') || hl('trigger'))}>{it.trigger ? `Only if: ${it.trigger.toLowerCase()}` : it.readable}</div>}
                           {ch.map((k) => <div key={k} className="mt-0.5 text-[11.5px] text-text3">was: <s>{String(it.changed[k] ?? 'not set')}</s></div>)}
                         </div>
                         <div className={clsx('w-fit', hl('who'))}><WhoChip who={it.who} /></div>
                         <div className={clsx('w-fit text-[13px]', hl('ask_at') || hl('when'))}>{it.ask_at ?? it.when}</div>
-                        <div className={clsx('w-fit', hl('if_missing'))}><span className={clsx('rounded-full px-2 py-0.5 text-[11.5px] font-bold', it.if_missing === 'needs_fixes' ? 'bg-[#FEF3C7] text-[#b45309]' : 'bg-critical-bg text-critical')}>
+                        <div className={clsx('w-fit', hl('if_missing'))}><span className={clsx('rounded-md px-2 py-0.5 text-[11.5px] font-semibold', it.if_missing === 'needs_fixes' ? 'bg-[#FEF6E7] text-[#93520C]' : 'bg-critical-bg text-critical')}>
                           {it.if_missing === 'needs_fixes' ? 'Needs fix' : 'Not ready'}</span></div>
                         <div className="flex justify-end gap-1">
                           {d.state !== 'waiting' && <>
@@ -157,12 +157,12 @@ export function RuleDetail() {
                 )}
               </Card>
               <Card className="h-fit p-5">
-                <div className="mb-3 font-heading text-[17px]">Versions</div>
+                <div className="mb-3 text-[15px] font-semibold">Versions</div>
                 <ol className="relative space-y-4 border-l-2 border-line pl-5">
                   {d.versions.map((v) => (
                     <li key={v.version} className="relative">
-                      <span className="absolute -left-[29px] top-0.5 inline-flex size-4 rounded-full ring-4 ring-white" style={{ background: v.approved_at ? '#22C55E' : '#F59E0B' }} />
-                      <div className="flex items-center gap-2"><b>v{v.version}</b>{v.version === d.in_use_version && <span className="rounded-full bg-good-bg px-2 py-0.5 text-[11px] font-bold text-[#0c7a4d]">In use</span>}</div>
+                      <span className="absolute -left-[29px] top-0.5 inline-flex size-4 rounded-full ring-4 ring-white" style={{ background: v.approved_at ? '#17A05D' : '#D48806' }} />
+                      <div className="flex items-center gap-2"><b>v{v.version}</b>{v.version === d.in_use_version && <span className="rounded-md bg-good-bg px-2 py-0.5 text-[11px] font-semibold text-[#067647]">In use</span>}</div>
                       <div className="text-[12.5px] text-text2">{v.note}</div>
                       <div className="text-[11.5px] text-text3">{v.approved_by ? `Approved by ${v.approved_by} · ${fmtDate(v.approved_at)}` : `${v.changed_by} · not approved`}</div>
                     </li>
@@ -173,14 +173,14 @@ export function RuleDetail() {
 
             {d.state === 'draft' && (
               <Card className="sticky bottom-4 flex flex-wrap items-center gap-3 px-5 py-3.5 shadow-[0_12px_32px_-12px_rgba(14,22,51,.35)]">
-                <FilePen className="size-5 text-[#F59E0B]" /><span className="flex-1 text-[14px]">Draft v{d.version}. New claims keep using v{d.in_use_version ?? '—'} until it is approved.</span>
+                <FilePen className="size-5 text-[#D48806]" /><span className="flex-1 text-[14px]">Draft v{d.version}. New claims keep using v{d.in_use_version ?? '—'} until it is approved.</span>
                 <Button variant="secondary" icon={Undo2} loading={discard.isPending} onClick={() => discard.mutate()}>Discard draft</Button>
                 <Button icon={Send} loading={submit.isPending} onClick={() => submit.mutate()}>Send for approval</Button>
               </Card>
             )}
             {d.state === 'waiting' && (hasRole('billing_manager')
               ? <ApprovalBar who={me?.full_name ?? ''} role="Billing manager" primary={`Approve v${d.version}`} primaryIcon={ShieldCheck} onPrimary={() => approve.mutate()} loading={approve.isPending} onSendBack={() => discard.mutate()} />
-              : <Card className="flex items-center gap-3 p-4"><Hourglass className="size-5 text-[#8B5CF6]" /><span className="text-[14px]">Waiting for the <b>billing manager</b> to approve v{d.version}.</span></Card>)}
+              : <Card className="flex items-center gap-3 p-4"><Hourglass className="size-5 text-[#7A5AC8]" /><span className="text-[14px]">Waiting for the <b>billing manager</b> to approve v{d.version}.</span></Card>)}
           </>
         )
       }}</Async>
@@ -204,7 +204,7 @@ export function RuleDetail() {
 }
 
 function VerPill({ v, label, c }: { v: number; label: string; c: string }) {
-  return <div className="rounded-xl px-3 py-1.5 text-center" style={{ background: `${c}1A` }}><div className="font-heading text-[18px] leading-5" style={{ color: c }}>v{v}</div><div className="text-[11px] text-text2">{label}</div></div>
+  return <div className="rounded-lg px-3 py-1.5 text-center" style={{ background: `${c}1A` }}><div className="text-[15px] font-semibold leading-5" style={{ color: c }}>v{v}</div><div className="text-[11px] text-text2">{label}</div></div>
 }
 
 function AddDocument({ d, doc, setDoc, saving, onSave }: { d: Detail; doc: NewDoc | null; setDoc: (x: NewDoc | null) => void; saving: boolean; onSave: (b: NewDoc) => void }) {
@@ -241,11 +241,11 @@ function AddDocument({ d, doc, setDoc, saving, onSave }: { d: Detail; doc: NewDo
           <div className="sm:col-span-2">
             <div className="mb-1.5 text-[14px] font-medium">Applies to</div>
             <div className="flex flex-wrap gap-2">
-              <span className="rounded-full bg-[#FEF3C7] px-2.5 py-1 text-[12.5px] font-bold text-[#b45309]">{d.name} · this package</span>
+              <span className="rounded-md bg-[#FEF6E7] px-2 py-1 text-[12.5px] font-semibold text-[#93520C]">{d.name} · this package</span>
               {d.other_packs.map((p) => {
                 const on = doc.also_pack_ids.includes(p.id)
                 return <button key={p.id} type="button" aria-pressed={on} onClick={() => toggle(p.id)}
-                  className={clsx('rounded-full border px-2.5 py-1 text-[12.5px] font-semibold transition', on ? 'border-[#F59E0B] bg-[#FFFBEB] text-[#92400e]' : 'border-line text-text2 hover:bg-mist')}>
+                  className={clsx('rounded-md border px-2 py-1 text-[12.5px] font-semibold transition', on ? 'border-[#D48806] bg-[#FFFAEB] text-[#92400e]' : 'border-line text-text2 hover:bg-mist')}>
                   {on && <CheckCircle2 className="-mt-0.5 mr-1 inline size-3.5" />}{p.name}{p.scheme && <span className="text-text3"> · {p.scheme}</span>}</button>
               })}
             </div>

@@ -25,15 +25,16 @@ export type Engine = {
   avg_seconds?: number | null; recent?: { hour: string; n: number }[]
 }
 
-/** A coloured, square module icon. */
-export function ModuleIcon({ module, size = 40, solid = true }: { module: string; size?: number; solid?: boolean }) {
+/** A small module icon on the module's faint tint (`solid` is accepted for older call sites; the look is always quiet). */
+export function ModuleIcon({ module, size = 32 }: { module: string; size?: number; solid?: boolean }) {
   const k = asModule(module)
   const t = moduleTheme[k]
   const I = moduleByKey[k].icon
+  const s = Math.min(size, 36)
   return (
-    <span className="inline-flex shrink-0 items-center justify-center rounded-xl" title={moduleName[k]}
-      style={{ width: size, height: size, background: solid ? `linear-gradient(135deg, ${t.hex}, ${t.hex2})` : t.tint, color: solid ? '#fff' : t.hex }}>
-      <I style={{ width: size * 0.5, height: size * 0.5 }} strokeWidth={2} />
+    <span className="inline-flex shrink-0 items-center justify-center rounded-lg" title={moduleName[k]}
+      style={{ width: s, height: s, background: t.tint, color: t.textHex }}>
+      <I style={{ width: Math.round(s * 0.5), height: Math.round(s * 0.5) }} strokeWidth={1.9} aria-hidden />
     </span>
   )
 }
@@ -57,7 +58,7 @@ export function RunDots({ runs }: { runs: { status: string }[] }) {
     <span className="inline-flex items-center gap-1">
       {runs.map((r, i) => (
         <span key={i} title={r.status} className="h-4 w-1.5 rounded-full"
-          style={{ background: r.status === 'failed' ? '#F43F5E' : r.status === 'running' ? '#F59E0B' : '#22C55E' }} />
+          style={{ background: r.status === 'failed' ? '#D92D20' : r.status === 'running' ? '#D48806' : '#17A05D' }} />
       ))}
     </span>
   )
@@ -65,7 +66,7 @@ export function RunDots({ runs }: { runs: { status: string }[] }) {
 
 export function Segment<T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: { value: T; label: string }[] }) {
   return (
-    <div className="inline-flex rounded-xl bg-mist p-1">
+    <div className="inline-flex rounded-lg bg-mist p-1">
       {items.map((it) => (
         <button key={it.value} type="button" onClick={() => onChange(it.value)}
           className={`h-8 rounded-lg px-3 text-[13px] font-semibold cursor-pointer transition ${value === it.value ? 'bg-white text-midnight shadow-sm' : 'text-text2 hover:text-midnight'}`}>

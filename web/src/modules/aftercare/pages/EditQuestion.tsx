@@ -47,8 +47,8 @@ function Editor({ d }: { d: Q }) {
     <div className="space-y-5">
       <BackLink to="/aftercare/scripts" label="call scripts" />
       <div className="flex flex-wrap items-center gap-3">
-        <span className="inline-flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#EC4899] to-[#8B5CF6] text-[18px] font-bold text-white">{d.position}</span>
-        <div><h1 className="text-[24px] leading-8">Edit question {d.position}</h1><div className="text-[13.5px] text-text2">{d.condition}, version {d.version_no}</div></div>
+        <span className="inline-flex size-9 items-center justify-center rounded-lg border border-line bg-white text-[15px] font-semibold tabular-nums text-aftercare-700">{d.position}</span>
+        <div><h1 className="text-[21px] leading-7">Edit question {d.position}</h1><div className="text-[13.5px] text-text2">{d.condition}, version {d.version_no}</div></div>
         {!d.editable && <StatusChip status="neutral" icon={Lock}>Signed off — start a new version to edit</StatusChip>}
       </div>
 
@@ -56,12 +56,12 @@ function Editor({ d }: { d: Q }) {
         {(['en', 'bn', 'hi'] as const).map((l) => {
           const state = l === 'en' ? 'source' : checked[l] ? 'checked' : 'drafted'
           return (
-            <Card key={l} className={clsx('p-4', state === 'drafted' && 'border-watch/60 bg-[#FFFBEB]')}>
+            <Card key={l} className={clsx('p-4', state === 'drafted' && 'border-watch/60 bg-[#FFFAEB]')}>
               <div className="mb-2 flex items-center gap-2">
-                <span className="font-heading text-[16px]">{{ en: 'English', bn: 'বাংলা', hi: 'हिंदी' }[l]}</span>
+                <span className="font-semibold text-[16px]">{{ en: 'English', bn: 'বাংলা', hi: 'हिंदी' }[l]}</span>
                 {state === 'checked' && <StatusChip status="good" icon={CheckCircle2}>Checked</StatusChip>}
                 {state === 'drafted' && <LocalAIBadge label="Drafted by local AI" />}
-                <button type="button" onClick={() => speak(text[l], l)} title="Hear the question" className="ml-auto inline-flex size-8 cursor-pointer items-center justify-center rounded-full bg-[#FDE7F3] text-[#EC4899] hover:bg-[#fbcfe8]"><Volume2 className="size-4" /></button>
+                <button type="button" onClick={() => speak(text[l], l)} title="Hear the question" className="ml-auto inline-flex size-8 cursor-pointer items-center justify-center rounded-full bg-[#FAF0F4] text-[#B5527A] hover:bg-[#F2D5E1]"><Volume2 className="size-4" /></button>
               </div>
               <Textarea value={text[l]} disabled={!d.editable} onChange={(e) => setText({ ...text, [l]: e.target.value })} className="min-h-20 text-[16px]" />
               {state === 'drafted' && (
@@ -80,8 +80,8 @@ function Editor({ d }: { d: Q }) {
             <span>English</span><span>বাংলা</span><span>हिंदी</span><span>Red flag</span><span>Then</span><span />
           </div>
           {answers.map((a, i) => (
-            <div key={a.id ?? i} className={clsx('grid grid-cols-[1fr_1fr_1fr_80px_200px_36px] items-center gap-2 rounded-xl p-2',
-              a._new ? 'bg-[#ECFDF5] ring-1 ring-good/30' : a.is_red_flag ? 'bg-[#FFF1F3]' : 'bg-mist')}>
+            <div key={a.id ?? i} className={clsx('grid grid-cols-[1fr_1fr_1fr_80px_200px_36px] items-center gap-2 rounded-lg p-2',
+              a._new ? 'bg-[#ECFDF5] ring-1 ring-good/30' : a.is_red_flag ? 'bg-[#FDF2F2]' : 'bg-mist')}>
               <Input value={a.label_en} disabled={!d.editable} onChange={(e) => upd(i, { label_en: e.target.value })} />
               <Input value={a.label_bn ?? ''} disabled={!d.editable} onChange={(e) => upd(i, { label_bn: e.target.value })} />
               <Input value={a.label_hi ?? ''} disabled={!d.editable} onChange={(e) => upd(i, { label_hi: e.target.value })} />
@@ -92,7 +92,7 @@ function Editor({ d }: { d: Q }) {
               <button type="button" disabled={!d.editable} onClick={() => setAnswers(answers.filter((_, j) => j !== i))} className="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-text3 hover:bg-white hover:text-critical"><Trash2 className="size-4" /></button>
             </div>
           ))}
-          <div className="grid grid-cols-[1fr_200px_36px] items-center gap-2 rounded-xl border border-dashed border-strong-line p-2 text-[13.5px] text-text2">
+          <div className="grid grid-cols-[1fr_200px_36px] items-center gap-2 rounded-lg border border-dashed border-strong-line p-2 text-[13.5px] text-text2">
             <span className="flex items-center gap-2"><Lock className="size-4" />No match</span><span className="font-semibold">{d.no_match_rule}</span><span />
           </div>
         </div>
@@ -105,7 +105,7 @@ function Editor({ d }: { d: Q }) {
             <Button disabled={!reply} loading={test.isPending} onClick={() => test.mutate()}>Test</Button>
           </div>
           {test.data && (
-            <div className={clsx('mt-3 flex items-center gap-3 rounded-2xl p-3', test.data.result === 'red_flag' ? 'bg-[#F43F5E] text-white' : test.data.result === 'no_match' ? 'bg-watch-bg' : 'bg-good-bg')}>
+            <div className={clsx('mt-3 flex items-center gap-3 rounded-lg p-3', test.data.result === 'red_flag' ? 'bg-[#D92D20] text-white' : test.data.result === 'no_match' ? 'bg-watch-bg' : 'bg-good-bg')}>
               {test.data.result === 'red_flag' ? <Siren className="size-6" /> : test.data.result === 'no_match' ? <AlertTriangle className="size-6 text-watch" /> : <CheckCircle2 className="size-6 text-good" />}
               <div><div className="font-semibold">{test.data.matched ? `Matched “${test.data.matched.label_en}”` : 'No answer matched'}</div><div className="text-[13px] opacity-90">{test.data.what_happens}</div></div>
             </div>

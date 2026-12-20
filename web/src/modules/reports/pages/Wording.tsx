@@ -15,7 +15,7 @@ type W = {
   languages: Record<string, Body>; versions: { version: number; state: string; approved_by: string | null; at: string; languages: string[] }[]
   has_draft: boolean; status: string; checks: { label: string; passed: boolean }[]
 }
-const LANG_COLOR: Record<string, string> = { en: '#2545F5', bn: '#8B5CF6', hi: '#EC4899' }
+const LANG_COLOR: Record<string, string> = { en: '#3B5BDB', bn: '#7A5AC8', hi: '#B5527A' }
 
 export function Wording() {
   const { id = '' } = useParams()
@@ -56,9 +56,9 @@ function Editor({ w, c, setC }: { w: W; c: string; setC: (v: string) => void }) 
             const b = texts[l]
             return (
               <Card key={l} className="overflow-hidden">
-                <div className="flex items-center gap-2 px-4 py-2.5 text-white" style={{ background: LANG_COLOR[l] }}>
-                  <b className="flex-1 text-[15px]">{LANG_LABEL[l]}</b>
-                  {b ? <IconButton icon={Play} label="Listen" className="text-white hover:bg-white/20 hover:text-white" /> : <StatusChip status="critical" icon={XCircle}>Missing</StatusChip>}
+                <div className="flex items-center gap-2 border-b border-line px-4 py-2" style={{ boxShadow: `inset 0 2px 0 ${LANG_COLOR[l]}` }}>
+                  <b className="flex-1 text-[14px] font-semibold">{LANG_LABEL[l]}</b>
+                  {b ? <IconButton icon={Play} label="Listen" /> : <StatusChip status="critical" icon={XCircle}>Missing</StatusChip>}
                 </div>
                 {b ? (
                   <div className="space-y-3 p-4">
@@ -71,7 +71,7 @@ function Editor({ w, c, setC }: { w: W; c: string; setC: (v: string) => void }) 
                     <Section label="Questions for the doctor">
                       <div className="space-y-1.5">
                         {(b.questions ?? []).map((qq, i) => (
-                          <div key={i} className={clsx('flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-[13.5px]', b.new_questions?.includes(qq) ? 'bg-[#DCFCE7]' : 'bg-mist')}>
+                          <div key={i} className={clsx('flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13.5px]', b.new_questions?.includes(qq) ? 'bg-[#DCFCE7]' : 'bg-mist')}>
                             {editing ? <Input className="h-8" value={qq} onChange={(e) => { const qs = [...(b.questions ?? [])]; qs[i] = e.target.value; setTexts({ ...texts, [l]: { ...b, questions: qs } }) }} />
                               : <span className="flex-1">{qq}</span>}
                             {b.new_questions?.includes(qq) && <StatusChip status="good">New</StatusChip>}
@@ -92,11 +92,11 @@ function Editor({ w, c, setC }: { w: W; c: string; setC: (v: string) => void }) 
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="p-4">
-          <div className="mb-3 font-heading text-[16px]">Versions</div>
+          <div className="mb-3 font-semibold text-[16px]">Versions</div>
           <div className="space-y-2">
             {w.versions.map((v) => (
-              <div key={v.version} className="flex items-center gap-3 rounded-xl bg-mist px-3 py-2">
-                <span className={clsx('inline-flex size-9 items-center justify-center rounded-xl font-bold text-white', v.state === 'in_use' ? 'bg-good' : v.state === 'draft' ? 'bg-[#F59E0B]' : 'bg-text3')}>v{v.version}</span>
+              <div key={v.version} className="flex items-center gap-3 rounded-lg bg-mist px-3 py-2">
+                <span className={clsx('inline-flex size-9 items-center justify-center rounded-lg font-semibold text-white', v.state === 'in_use' ? 'bg-good' : v.state === 'draft' ? 'bg-[#D48806]' : 'bg-text3')}>v{v.version}</span>
                 <div className="flex-1 leading-tight text-[13.5px]"><b>{v.state === 'in_use' ? 'In use' : v.state === 'draft' ? 'Draft' : 'Earlier'}</b>
                   <div className="text-[12.5px] text-text3">{v.approved_by ? `Approved by ${v.approved_by}` : 'Not approved'} · {fmtDate(v.at)}</div></div>
                 <span className="text-[12px] uppercase text-text3">{v.languages.join(' · ')}</span>
@@ -106,10 +106,10 @@ function Editor({ w, c, setC }: { w: W; c: string; setC: (v: string) => void }) 
           </div>
         </Card>
         <Card className="p-4">
-          <div className="mb-3 font-heading text-[16px]">Automatic checks</div>
+          <div className="mb-3 font-semibold text-[16px]">Automatic checks</div>
           <div className="space-y-2">
             {w.checks.map((ch) => (
-              <div key={ch.label} className={clsx('flex items-center gap-2 rounded-xl px-3 py-2 text-[14px]', ch.passed ? 'bg-good-bg' : 'bg-watch-bg')}>
+              <div key={ch.label} className={clsx('flex items-center gap-2 rounded-lg px-3 py-2 text-[14px]', ch.passed ? 'bg-good-bg' : 'bg-watch-bg')}>
                 {ch.passed ? <CircleCheck className="size-5 text-good" /> : <XCircle className="size-5 text-watch" />}{ch.label}
               </div>
             ))}
@@ -127,7 +127,7 @@ function Editor({ w, c, setC }: { w: W; c: string; setC: (v: string) => void }) 
           <div className="flex justify-end"><Button variant="ghost" icon={Trash2} loading={discard.isPending} onClick={() => discard.mutate()}>Discard draft</Button></div>
           {w.status === 'in_review' ? (
             hasRole('pathologist') ? <ApprovalBar who={me?.full_name ?? ''} role="Second pathologist" primary="Approve wording" primaryIcon={ShieldCheck} loading={approve.isPending} onPrimary={() => approve.mutate()} />
-              : <Card className="flex items-center gap-2 p-4 text-[14px]"><CheckCircle2 className="size-5 text-[#8B5CF6]" />Waiting for a second pathologist. Patients keep version {inUse?.version ?? '—'}.</Card>
+              : <Card className="flex items-center gap-2 p-4 text-[14px]"><CheckCircle2 className="size-5 text-[#7A5AC8]" />Waiting for a second pathologist. Patients keep version {inUse?.version ?? '—'}.</Card>
           ) : (
             <ApprovalBar who={me?.full_name ?? ''} role="Pathologist" primary="Send for approval" primaryIcon={Send} loading={submit.isPending} onPrimary={() => submit.mutate()} />
           )}
@@ -147,7 +147,7 @@ function Filled({ text }: { text: string }) {
   return (
     <p className="text-[14.5px] leading-7">
       {parts.map((p, i) => /^\{[a-z]+\}$/.test(p)
-        ? <span key={i} className="mx-0.5 rounded-md bg-[#F1EAFF] px-1.5 py-0.5 text-[12.5px] font-semibold text-[#6d28d9]">{p.slice(1, -1)}</span>
+        ? <span key={i} className="mx-0.5 rounded-md bg-[#F3F0FA] px-1.5 py-0.5 text-[12.5px] font-semibold text-[#5E43A3]">{p.slice(1, -1)}</span>
         : <Fragment key={i}>{p}</Fragment>)}
     </p>
   )

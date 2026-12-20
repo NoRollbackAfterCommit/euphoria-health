@@ -9,13 +9,13 @@ import { Avatar, BackLink, Button, Card, clsx, type Status, MetaChip } from '../
 import type { Home, HomeList, HomeState } from './types'
 
 export const homeStateMeta: Record<HomeState, { label: string; status: Status; icon: LucideIcon; hex: string; tint: string }> = {
-  alert: { label: 'Alert', status: 'critical', icon: Siren, hex: '#F43F5E', tint: '#FFE6EA' },
-  check_in: { label: 'Check in', status: 'watch', icon: PhoneCall, hex: '#F59E0B', tint: '#FFF4DC' },
+  alert: { label: 'Alert', status: 'critical', icon: Siren, hex: '#D92D20', tint: '#FBEFEF' },
+  check_in: { label: 'Check in', status: 'watch', icon: PhoneCall, hex: '#D48806', tint: '#FBF4EA' },
   offline: { label: 'Home offline', status: 'neutral', icon: WifiOff, hex: '#64748B', tint: '#EEF1F6' },
-  paused: { label: 'Paused', status: 'info', icon: PauseCircle, hex: '#8B5CF6', tint: '#F1ECFF' },
-  learning: { label: 'Learning routine', status: 'info', icon: GraduationCap, hex: '#0EA5E9', tint: '#E0F4FE' },
-  all_well: { label: 'All well', status: 'good', icon: CheckCircle2, hex: '#22C55E', tint: '#E3F9EA' },
-  installing: { label: 'Installing', status: 'neutral', icon: Wrench, hex: '#6366F1', tint: '#ECEBFF' },
+  paused: { label: 'Paused', status: 'info', icon: PauseCircle, hex: '#7A5AC8', tint: '#F3F0FA' },
+  learning: { label: 'Learning routine', status: 'info', icon: GraduationCap, hex: '#3A7CC0', tint: '#EEF4FA' },
+  all_well: { label: 'All well', status: 'good', icon: CheckCircle2, hex: '#17A05D', tint: '#EEF6F0' },
+  installing: { label: 'Installing', status: 'neutral', icon: Wrench, hex: '#5B6BD6', tint: '#ECEBFF' },
 }
 export const stateMeta = (s: string) => homeStateMeta[s as HomeState] ?? homeStateMeta.all_well
 export function HomeStateChip({ state }: { state: string }) {
@@ -24,11 +24,11 @@ export function HomeStateChip({ state }: { state: string }) {
 }
 
 const roomMeta: Record<string, { icon: LucideIcon; hex: string; tint: string }> = {
-  bedroom: { icon: BedDouble, hex: '#8B5CF6', tint: '#F3EEFF' },
-  bathroom: { icon: Bath, hex: '#0EA5E9', tint: '#E6F6FE' },
-  kitchen: { icon: CookingPot, hex: '#F59E0B', tint: '#FFF6E3' },
-  living: { icon: Sofa, hex: '#22C55E', tint: '#E8FAEE' },
-  entrance: { icon: DoorOpen, hex: '#EC4899', tint: '#FDECF5' },
+  bedroom: { icon: BedDouble, hex: '#7A5AC8', tint: '#F3EEFF' },
+  bathroom: { icon: Bath, hex: '#3A7CC0', tint: '#E6F6FE' },
+  kitchen: { icon: CookingPot, hex: '#D48806', tint: '#FFF6E3' },
+  living: { icon: Sofa, hex: '#17A05D', tint: '#E8FAEE' },
+  entrance: { icon: DoorOpen, hex: '#B5527A', tint: '#FDECF5' },
 }
 export const room = (k: string) => roomMeta[k] ?? { icon: House, hex: '#64748B', tint: '#EEF1F6' }
 
@@ -42,25 +42,25 @@ const sensorMeta: Record<string, { label: string; icon: LucideIcon }> = {
 export const sensor = (k: string) => sensorMeta[k] ?? { label: k, icon: Activity }
 
 const sensorStatusMeta: Record<string, { label: string; status: Status; icon: LucideIcon; hex: string }> = {
-  ok: { label: 'Working', status: 'good', icon: Wifi, hex: '#22C55E' },
-  low_battery: { label: 'Low battery', status: 'watch', icon: BatteryLow, hex: '#F59E0B' },
-  offline: { label: 'Offline', status: 'critical', icon: WifiOff, hex: '#F43F5E' },
+  ok: { label: 'Working', status: 'good', icon: Wifi, hex: '#17A05D' },
+  low_battery: { label: 'Low battery', status: 'watch', icon: BatteryLow, hex: '#D48806' },
+  offline: { label: 'Offline', status: 'critical', icon: WifiOff, hex: '#D92D20' },
 }
 export const sensorStatus = (s: string) => sensorStatusMeta[s] ?? sensorStatusMeta.ok
 
 const kindMeta: Record<string, { label: string; icon: LucideIcon; hex: string }> = {
-  possible_fall: { label: 'Possible fall', icon: AlertOctagon, hex: '#F43F5E' },
-  inactivity: { label: 'No movement', icon: Activity, hex: '#F59E0B' },
-  missed_routine: { label: 'Missed routine', icon: CalendarRange, hex: '#F59E0B' },
-  help_request: { label: 'Help button', icon: BellRing, hex: '#F43F5E' },
+  possible_fall: { label: 'Possible fall', icon: AlertOctagon, hex: '#D92D20' },
+  inactivity: { label: 'No movement', icon: Activity, hex: '#D48806' },
+  missed_routine: { label: 'Missed routine', icon: CalendarRange, hex: '#D48806' },
+  help_request: { label: 'Help button', icon: BellRing, hex: '#D92D20' },
   device_offline: { label: 'Home offline', icon: WifiOff, hex: '#64748B' },
 }
-export const alertKind = (k: string) => kindMeta[k] ?? { label: k, icon: Siren, hex: '#F43F5E' }
+export const alertKind = (k: string) => kindMeta[k] ?? { label: k, icon: Siren, hex: '#D92D20' }
 
 export const verdictMeta: Record<string, { label: string; status: Status; icon: LucideIcon; hex: string }> = {
-  real: { label: 'Real', status: 'critical', icon: Siren, hex: '#F43F5E' },
-  false: { label: 'False alarm', status: 'good', icon: XCircle, hex: '#22C55E' },
-  unknown: { label: 'Could not confirm', status: 'watch', icon: HelpCircle, hex: '#F59E0B' },
+  real: { label: 'Real', status: 'critical', icon: Siren, hex: '#D92D20' },
+  false: { label: 'False alarm', status: 'good', icon: XCircle, hex: '#17A05D' },
+  unknown: { label: 'Could not confirm', status: 'watch', icon: HelpCircle, hex: '#D48806' },
   unmarked: { label: 'Not marked', status: 'neutral', icon: HelpCircle, hex: '#94A3B8' },
 }
 
@@ -103,11 +103,11 @@ export function HomeHeader({ home, back = { to: '/eldercare', label: 'homes' }, 
     <div>
       <BackLink to={back.to} label={back.label} />
       <Card className="overflow-hidden">
-        <div className="h-1.5" style={{ background: `linear-gradient(90deg, ${m.hex}, #0EA5E9, #6366F1)` }} />
+        <div className="h-0.5" style={{ background: m.hex }} />
         <div className="flex flex-wrap items-center gap-4 p-5">
-          <Avatar name={home.resident} size={56} />
+          <Avatar name={home.resident} size={44} />
           <div className="min-w-0 flex-1">
-            <h1 className="text-[26px] leading-8">{home.resident}</h1>
+            <h1 className="text-[21px] leading-7">{home.resident}</h1>
             <div className="text-[14px] text-text2">{home.age ? `${home.age} y · ` : ''}{home.address_line}</div>
           </div>
           <HomeStateChip state={home.state} />
@@ -129,7 +129,7 @@ export function HomeHeader({ home, back = { to: '/eldercare', label: 'homes' }, 
 
 export function Notice({ text }: { text: string }) {
   return (
-    <div className="flex items-center gap-2.5 rounded-2xl border border-[#BAE6FD] bg-[#F0F9FF] px-4 py-2.5 text-[13.5px] text-[#075985]">
+    <div className="flex items-center gap-2.5 rounded-lg border border-[#BAE6FD] bg-[#F5F8FC] px-4 py-2.5 text-[13.5px] text-[#075985]">
       <Siren className="size-4 shrink-0" />{text}
     </div>
   )

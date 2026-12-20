@@ -1,4 +1,9 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- API calls (release builds are HTTPS only: res/xml/network_security_config.xml) -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Offline outbox: sync when the connection comes back (connectivity_plus, WorkManager) -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <!-- Physio pose tracking and Claims document photos -->
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
@@ -8,10 +13,22 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- Biometric app lock -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+    <!-- Background outbox sync: WorkManager adds WAKE_LOCK, RECEIVE_BOOT_COMPLETED and its
+         own FOREGROUND_SERVICE/job service through manifest merging; nothing else is needed here.
+         Microphone audio is only used while Scribe is open (no foreground service). -->
+    <!-- camera_android_camerax asks for shared storage to save videos to the gallery. This app only
+         takes still photos into its own cache, so the storage permissions are removed. -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove"/>
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove"/>
     <application
-        android:label="euphoria_health"
+        android:label="Euphoria Health"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules">
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -32,4 +32,6 @@ const staffModules = [
   (EhModule.scribe, '/scribe/today', ['doctor']),
   (EhModule.infection, '/infection/alerts', ['infection_nurse', 'microbiologist']),
   (EhModule.reports, '/staff/holds', ['pathologist', 'lab_manager', 'lab_technician']),
+  // Physio on the staff phone: record a new exercise with the camera (draft, approved on the web).
+  (EhModule.physio, '/physio/record', ['physiotherapist']),
 ];

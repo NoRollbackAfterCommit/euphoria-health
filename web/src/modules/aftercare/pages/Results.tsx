@@ -51,7 +51,7 @@ export function Results() {
             <Panel title="Red flags, by condition" color="aftercare" icon={Siren}>
               <BarsChart height={300} x="condition" stacked
                 data={d.red_flags_by_condition.map((r) => ({ condition: r.condition.replace(/ (surgery|delivery|replacement)$/, '').replace('Any other discharge', 'Other'), admitted: r.admitted, other: r.red_flags - r.admitted }))}
-                series={[{ key: 'admitted', label: 'Admitted', color: '#F43F5E' }, { key: 'other', label: 'Advised or booked', color: '#F9A8D4' }]} />
+                series={[{ key: 'admitted', label: 'Admitted', color: '#D92D20' }, { key: 'other', label: 'Advised or booked', color: '#E9B9CC' }]} />
             </Panel>
           </div>
           <Panel title={`Missed follow-up visits · ${d.missed_visits.length}`} color="aftercare" icon={CalendarX}>

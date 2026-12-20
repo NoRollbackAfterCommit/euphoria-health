@@ -61,14 +61,24 @@ enum Joint {
   const Joint(this.key);
   final String key;
 
-  /// Exercise key (physio.exercise.key) → joint. Unknown keys measure the knee.
-  static Joint forExercise(String key) => switch (key) {
-        'straight_leg_raise' || 'hip_side_lift' => Joint.hip,
-        'arm_raise_forward' || 'arm_raise_side' => Joint.shoulder,
-        'elbow_bend' => Joint.elbow,
-        'ankle_pump' => Joint.ankle,
-        _ => Joint.knee,
-      };
+  /// The joint an exercise measures: the first of the exercise's
+  /// `joints_measured` (from the API) that the camera can measure, else the
+  /// old mapping by exercise key (physio.exercise.key), else the knee.
+  static Joint forExercise(String key, {List<String> joints = const []}) {
+    for (final j in joints) {
+      if (byName(j) case final joint?) return joint;
+    }
+    return switch (key) {
+      'straight_leg_raise' || 'hip_side_lift' => Joint.hip,
+      'arm_raise_forward' || 'arm_raise_side' => Joint.shoulder,
+      'elbow_bend' => Joint.elbow,
+      'ankle_pump' => Joint.ankle,
+      _ => Joint.knee,
+    };
+  }
+
+  /// `knee`, `hip`, `shoulder`, `elbow`, `ankle` → the joint; others (wrist, spine, neck) are not measured by the camera.
+  static Joint? byName(String name) => Joint.values.where((j) => j.key == name.trim().toLowerCase()).firstOrNull;
 
   /// The three landmarks of this joint on one side (outer, joint, outer).
   List<BodyPoint> points(bool left) => switch (this) {

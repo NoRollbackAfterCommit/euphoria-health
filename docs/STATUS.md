@@ -21,4 +21,5 @@
 - Done since: local AI engine layer (documents, speech, LLM JSON), Aftercare telephony (simulated/Asterisk/Exotel), worker container, EH_MODULES, device registration, native phone features (pose, speech, photo quality, push, app lock), code audits of backend/web/mobile.
 - Tests: backend 128, e2e 61, mobile 53; web tsc/oxlint/build clean (0 `any`).
 - Next: GitHub push (needs account link), staging VM (needs GCP account), real models on hospital server, native Android/iOS builds, Firebase config, MSG91 keys, Asterisk event relay.
+- Mobile release builds (20 Dec 2026): app id `com.euphoriainfotech.health`, "Euphoria Health" 1.0.0+1, release signing via `android/key.properties`, R8, HTTPS-only, adaptive icon + splash; Android APKs (arm64/armv7/x86_64) and AAB built locally (debug-signed until the upload keystore exists); iOS via `.github/workflows/mobile-release.yml` / `codemagic.yaml` (needs Apple account). Steps: `docs/MOBILE_RELEASE.md`.
 - Staging deploy: `deploy/gcp/create-vm.sh` + `deploy/gcp/deploy.sh` (Cloud Shell), Docker Compose + Caddy HTTPS on staging.euphoriainfotech.com.

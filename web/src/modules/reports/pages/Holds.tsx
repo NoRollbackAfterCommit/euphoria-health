@@ -44,14 +44,14 @@ export function Holds() {
             <div className="space-y-2">
               {rows.map((h) => (
                 <button key={h.id} onClick={() => setParams({ id: h.id })}
-                  className={clsx('flex w-full cursor-pointer items-center gap-3 rounded-2xl border bg-white p-3 text-left transition',
-                    selected === h.id ? 'border-[#F43F5E] ring-2 ring-[#F43F5E]/15' : 'border-line hover:border-strong-line')}>
-                  <span className={clsx('inline-flex size-12 shrink-0 flex-col items-center justify-center rounded-2xl text-white leading-none',
-                    h.status === 'held' ? 'bg-gradient-to-br from-[#e11d48] to-[#fb923c]' : 'bg-gradient-to-br from-[#16a34a] to-[#22c55e]')}>
-                    <b className="text-[15px]">{h.value}</b><span className="text-[10px] opacity-90">{h.unit}</span>
+                  className={clsx('flex w-full cursor-pointer items-center gap-3 rounded-lg border bg-white p-3 text-left transition',
+                    selected === h.id ? 'border-[#b8c3fb] bg-cobalt-tint/50' : 'border-line hover:border-strong-line hover:bg-subtle')}>
+                  <span className={clsx('inline-flex h-11 w-12 shrink-0 flex-col items-center justify-center rounded-lg border leading-none tabular-nums',
+                    h.status === 'held' ? 'border-[#fecdca] bg-critical-bg text-critical' : 'border-[#abefc6] bg-good-bg text-good')}>
+                    <b className="text-[14px] font-semibold">{h.value}</b><span className="mt-0.5 text-[10px]">{h.unit}</span>
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate font-semibold">{h.test}</div>
+                    <div className="truncate font-medium">{h.test}</div>
                     <div className="truncate text-[13px] text-text3">{h.patient.name}, {who(h.patient)}</div>
                   </div>
                   {h.status === 'held' ? <StatusChip status="critical" icon={Clock}>{h.held_minutes} min</StatusChip>
@@ -87,38 +87,37 @@ function Detail({ id, onDone }: { id: string; onDone: () => void }) {
       const band: [number, number] | undefined = h.range_low != null && h.range_high != null ? [h.range_low, h.range_high] : undefined
       return (
         <div className="space-y-4">
-          <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#e11d48] via-[#f43f5e] to-[#fb923c] p-5 text-white">
-            <AlertTriangle className="pointer-events-none absolute -right-4 -bottom-6 size-36 text-white/15" />
+          <div className="rounded-[10px] border border-line border-l-[3px] border-l-critical bg-white p-5">
             <div className="flex flex-wrap items-center gap-4">
-              <Avatar name={h.patient.name} size={46} />
+              <Avatar name={h.patient.name} size={40} />
               <div className="flex-1">
-                <div className="text-[13px] text-white/85">{h.patient.name}, {who(h.patient)} · {h.panel}</div>
-                <div className="font-heading text-[22px]">{h.test} is {up ? 'above' : 'below'} the critical limit</div>
+                <div className="text-[13px] text-text3">{h.patient.name}, {who(h.patient)} · {h.panel}</div>
+                <h2 className="text-[18px] leading-7">{h.test} is {up ? 'above' : 'below'} the critical limit</h2>
               </div>
-              <div className="rounded-2xl bg-white/20 px-4 py-2 text-center backdrop-blur">
-                <div className="font-heading text-[34px] leading-9">{h.value}</div><div className="text-[12px]">{h.unit}</div>
+              <div className="rounded-lg border border-[#fecdca] bg-critical-bg px-4 py-2 text-center text-critical">
+                <div className="text-[26px] font-semibold leading-8 tabular-nums">{h.value}</div><div className="text-[12px]">{h.unit}</div>
               </div>
             </div>
             <div className="mt-3 flex flex-wrap gap-2 text-[13px]">
-              <span className="rounded-full bg-white/20 px-3 py-1">{h.status === 'held' ? <>Held {h.held_minutes} min · since {fmtTime(h.held_at)}</> : <>Released by {h.released_by} at {fmtTime(h.released_at)}</>}</span>
-              <span className="rounded-full bg-white/20 px-3 py-1">Range {h.range_text} {h.unit}</span>
-              {h.critical_limit && <span className="rounded-full bg-white/20 px-3 py-1">Critical {up ? 'above' : 'below'} {h.critical_limit}</span>}
+              <span className="rounded-md bg-subtle border border-line px-2 py-0.5">{h.status === 'held' ? <>Held {h.held_minutes} min · since {fmtTime(h.held_at)}</> : <>Released by {h.released_by} at {fmtTime(h.released_at)}</>}</span>
+              <span className="rounded-md bg-subtle border border-line px-2 py-0.5">Range {h.range_text} {h.unit}</span>
+              {h.critical_limit && <span className="rounded-md bg-subtle border border-line px-2 py-0.5">Critical {up ? 'above' : 'below'} {h.critical_limit}</span>}
             </div>
           </div>
 
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_280px]">
             <Card className="p-4">
-              <div className="mb-2 flex items-center gap-2"><History className="size-4 text-[#8B5CF6]" /><b>Earlier values</b>
+              <div className="mb-2 flex items-center gap-2"><History className="size-4 text-[#7A5AC8]" /><b>Earlier values</b>
                 <span className="ml-auto"><SourceChip>{h.source}</SourceChip></span></div>
-              <BandTrend data={data} name={h.test} color="#F43F5E" band={band} height={210} />
+              <BandTrend data={data} name={h.test} color="#D92D20" band={band} height={210} />
               <div className="mt-1 text-[12.5px] text-text3"><span className="mr-1 inline-block size-2.5 rounded-sm bg-[#BBF7D0]" />Range on the report</div>
             </Card>
             <div className="space-y-2">
-              <Fact icon={History} label="Last report" value={h.previous ? `${h.previous.value} ${h.unit} · ${shortDate(h.previous.date)}` : '—'} color="#8B5CF6" />
-              <Fact icon={Repeat} label="Repeat run, same sample" value={h.repeat_value ?? 'Not run'} color="#F59E0B" />
-              <Fact icon={FlaskConical} label="Sample note" value={h.sample_note} color="#14B8A6" />
-              <Fact icon={Stethoscope} label="Referring doctor" value={h.referring_doctor} color="#0EA5E9" />
-              <Fact icon={MessageSquareText} label="Message to patient" value="Bengali + voice note" color="#EC4899" />
+              <Fact icon={History} label="Last report" value={h.previous ? `${h.previous.value} ${h.unit} · ${shortDate(h.previous.date)}` : '—'} color="#7A5AC8" />
+              <Fact icon={Repeat} label="Repeat run, same sample" value={h.repeat_value ?? 'Not run'} color="#D48806" />
+              <Fact icon={FlaskConical} label="Sample note" value={h.sample_note} color="#108A80" />
+              <Fact icon={Stethoscope} label="Referring doctor" value={h.referring_doctor} color="#3A7CC0" />
+              <Fact icon={MessageSquareText} label="Message to patient" value="Bengali + voice note" color="#B5527A" />
             </div>
           </div>
 
@@ -148,10 +147,10 @@ function Detail({ id, onDone }: { id: string; onDone: () => void }) {
             <Field label="Reason"><Textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Repeat on a fresh sample" /></Field>
           </Modal>
           <Modal open={preview} onClose={() => setPreview(false)} title="Message after release">
-            <div className="rounded-2xl bg-[#E7FBE9] p-4 text-[14.5px] leading-6">
+            <div className="rounded-lg bg-[#E7FBE9] p-4 text-[14.5px] leading-6">
               নমস্কার {h.patient.name}। আপনার {h.test} {h.value} {h.unit}। একজন প্যাথোলজিস্ট এই মান দেখে ছেড়েছেন। আজই আপনার ডাক্তারের সঙ্গে কথা বলুন।
             </div>
-            <div className="mt-3 flex items-center gap-2 text-[13px] text-text2"><Volume2 className="size-4 text-[#8B5CF6]" />Voice note in Bengali is made on this server</div>
+            <div className="mt-3 flex items-center gap-2 text-[13px] text-text2"><Volume2 className="size-4 text-[#7A5AC8]" />Voice note in Bengali is made on this server</div>
           </Modal>
         </div>
       )

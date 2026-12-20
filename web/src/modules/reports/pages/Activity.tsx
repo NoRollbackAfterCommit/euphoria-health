@@ -28,27 +28,27 @@ export function Activity() {
               { label: 'min with a hold', value: a.median_minutes_held, icon: PauseCircle }, { label: 'values corrected', value: a.values_corrected, icon: PencilLine }]} />
           <div className="grid gap-5 lg:grid-cols-2">
             <Card className="p-4">
-              <div className="mb-2 flex items-center gap-2"><Send className="size-4 text-[#8B5CF6]" /><b className="flex-1">Reports sent per day</b>
+              <div className="mb-2 flex items-center gap-2"><Send className="size-4 text-[#7A5AC8]" /><b className="flex-1">Reports sent per day</b>
                 {a.busiest && <span className="text-[12.5px] text-text3">Busiest: {new Date(a.busiest.day).toLocaleDateString('en-IN', { weekday: 'long' })}</span>}</div>
-              <BarsChart data={data} x="day" series={[{ key: 'sent', label: 'Sent', color: '#8B5CF6' }]} height={240} />
+              <BarsChart data={data} x="day" series={[{ key: 'sent', label: 'Sent', color: '#7A5AC8' }]} height={240} />
               <div className="text-[12px] text-text3">Today so far</div>
             </Card>
             <Card className="p-4">
-              <div className="mb-2 flex items-center gap-2"><Clock className="size-4 text-[#EC4899]" /><b>Minutes from arrival to sent (median)</b></div>
-              <LineTrend data={data} x="day" unit=" m" series={[{ key: 'all', label: 'All reports', color: '#8B5CF6' }, { key: 'held', label: 'With a critical hold', color: '#F43F5E' }]} height={240} />
+              <div className="mb-2 flex items-center gap-2"><Clock className="size-4 text-[#B5527A]" /><b>Minutes from arrival to sent (median)</b></div>
+              <LineTrend data={data} x="day" unit=" m" series={[{ key: 'all', label: 'All reports', color: '#7A5AC8' }, { key: 'held', label: 'With a critical hold', color: '#D92D20' }]} height={240} />
             </Card>
           </div>
           <Card className="p-4">
             <div className="mb-3 flex flex-wrap items-center gap-2">
-              <PencilLine className="size-4 text-[#F59E0B]" /><b className="flex-1">Values corrected by staff · {a.values_corrected} of {a.values_read.toLocaleString('en-IN')}</b>
+              <PencilLine className="size-4 text-[#D48806]" /><b className="flex-1">Values corrected by staff · {a.values_corrected} of {a.values_read.toLocaleString('en-IN')}</b>
               <Link to="/reports"><Button size="sm" variant="secondary">Open the check screen</Button></Link>
             </div>
             <DataTable rows={a.corrections} rowKey={(c) => c.test} columns={[
               { key: 't', header: 'Test', render: (c) => <b>{c.test}</b> },
               { key: 'r', header: 'Read', render: (c) => c.read },
-              { key: 'c', header: 'Corrected', render: (c) => <div className="flex w-40 items-center gap-2"><ProgressBar value={c.corrected} max={max} color="#F59E0B" /><b>{c.corrected}</b></div> },
+              { key: 'c', header: 'Corrected', render: (c) => <div className="flex w-40 items-center gap-2"><ProgressBar value={c.corrected} max={max} color="#D48806" /><b>{c.corrected}</b></div> },
               { key: 'p', header: 'Most common problem', render: (c) => <span className="text-[13px] text-text2">{c.problem ?? '—'}</span> },
-              { key: 's', header: 'Mostly from', render: (c) => <span className="rounded-full bg-[#F1EAFF] px-2.5 py-1 text-[12.5px] font-semibold text-[#6d28d9]">{c.source_label}</span> },
+              { key: 's', header: 'Mostly from', render: (c) => <span className="rounded-md bg-[#F3F0FA] px-2 py-1 text-[12.5px] font-semibold text-[#5E43A3]">{c.source_label}</span> },
             ]} />
             <p className="mt-2 text-[12.5px] text-text3">Every correction is in the audit log with the person's name.</p>
           </Card>

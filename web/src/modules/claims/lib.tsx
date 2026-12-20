@@ -24,9 +24,9 @@ export type Header = {
 }
 
 export const READY: Record<Readiness, { label: string; status: Status; icon: LucideIcon; color: string }> = {
-  not_ready: { label: 'Not ready', status: 'critical', icon: AlertOctagon, color: '#F43F5E' },
-  needs_fixes: { label: 'Needs fixes', status: 'watch', icon: CircleDashed, color: '#F59E0B' },
-  ready: { label: 'Ready', status: 'good', icon: CheckCircle2, color: '#22C55E' },
+  not_ready: { label: 'Not ready', status: 'critical', icon: AlertOctagon, color: '#D92D20' },
+  needs_fixes: { label: 'Needs fixes', status: 'watch', icon: CircleDashed, color: '#D48806' },
+  ready: { label: 'Ready', status: 'good', icon: CheckCircle2, color: '#17A05D' },
 }
 
 export function ReadyChip({ r }: { r: Readiness }) {
@@ -35,18 +35,18 @@ export function ReadyChip({ r }: { r: Readiness }) {
 }
 
 export const KIND: Record<string, { label: string; icon: LucideIcon; color: string }> = {
-  missing_document: { label: 'Missing', icon: FileX2, color: '#F43F5E' },
-  unreadable: { label: 'Unreadable', icon: ScanEye, color: '#EC4899' },
-  mismatch: { label: 'Does not match', icon: GitCompareArrows, color: '#8B5CF6' },
-  bill_outside_package: { label: 'Outside package', icon: ReceiptIndianRupee, color: '#F97316' },
+  missing_document: { label: 'Missing', icon: FileX2, color: '#D92D20' },
+  unreadable: { label: 'Unreadable', icon: ScanEye, color: '#B5527A' },
+  mismatch: { label: 'Does not match', icon: GitCompareArrows, color: '#7A5AC8' },
+  bill_outside_package: { label: 'Outside package', icon: ReceiptIndianRupee, color: '#D9822B' },
   other: { label: 'Other', icon: FileQuestion, color: '#64748B' },
 }
 
 export function SchemeChip({ s }: { s: Header['scheme'] }) {
   const gov = s.payer_kind === 'government'
   return (
-    <span className={clsx('inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[12px] font-semibold', gov ? 'bg-[#E0F2FE] text-[#0369a1]' : 'bg-[#FCE7F3] text-[#be185d]')}>
-      {gov ? <Landmark className="size-3.5" /> : <Hospital className="size-3.5" />}{s.name}
+    <span className="inline-flex h-6 items-center gap-1 rounded-md border border-line bg-white px-2 text-[12px] font-medium text-text2">
+      {gov ? <Landmark className="size-3.5 text-[#285E96]" /> : <Hospital className="size-3.5 text-[#8E3A5C]" />}{s.name}
     </span>
   )
 }
@@ -71,10 +71,10 @@ export function ClaimHeader({ h }: { h: Header }) {
   ]
   return (
     <Card className="overflow-hidden">
-      <div className="flex flex-wrap items-center gap-4 bg-gradient-to-r from-[#fff7ed] via-[#fffbeb] to-white p-4">
-        <Avatar name={h.patient.name} size={50} />
+      <div className="flex flex-wrap items-center gap-4 p-4">
+        <Avatar name={h.patient.name} size={40} />
         <div className="min-w-[200px] flex-1">
-          <div className="flex flex-wrap items-center gap-2"><span className="font-heading text-[21px]">{h.patient.name}, {h.patient.age}</span><ReadyChip r={h.readiness} /></div>
+          <div className="flex flex-wrap items-center gap-2"><h1 className="text-[19px] leading-7">{h.patient.name}, {h.patient.age}</h1><ReadyChip r={h.readiness} /></div>
           <div className="mt-0.5 flex flex-wrap items-center gap-3 text-[13px] text-text2">
             <span className="inline-flex items-center gap-1"><Bed className="size-3.5" />{h.ward}, bed {h.bed}</span>
             {h.doctor && <span className="inline-flex items-center gap-1"><Stethoscope className="size-3.5" />{h.doctor}</span>}
@@ -82,18 +82,18 @@ export function ClaimHeader({ h }: { h: Header }) {
         </div>
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
           <Mini label="Scheme"><SchemeChip s={h.scheme} /></Mini>
-          <Mini label="Package"><span className="line-clamp-1 max-w-[180px] text-[13px] font-semibold" title={h.package.name}>{h.package.name}</span></Mini>
-          <Mini label="Code"><span className="text-[13px] font-semibold text-[#b45309]">{h.package.code}</span></Mini>
-          <Mini label="Discharge"><span className={clsx('inline-flex items-center gap-1 text-[13px] font-semibold', h.discharge_today && 'text-critical')}><CalendarClock className="size-3.5" />{dischargeLabel(h)}</span></Mini>
+          <Mini label="Package"><span className="line-clamp-1 max-w-[180px] text-[13px] font-medium" title={h.package.name}>{h.package.name}</span></Mini>
+          <Mini label="Code"><span className="font-mono text-[12.5px] font-medium">{h.package.code}</span></Mini>
+          <Mini label="Discharge"><span className={clsx('inline-flex items-center gap-1 text-[13px] font-medium', h.discharge_today && 'text-critical')}><CalendarClock className="size-3.5" />{dischargeLabel(h)}</span></Mini>
         </div>
       </div>
       <div className="border-t border-line px-4 pb-3 pt-4"><Steps steps={h.steps} current={h.step} color="claims" /></div>
-      <div className="flex gap-1 overflow-x-auto border-t border-line bg-mist/60 px-3 py-2">
+      <div className="flex gap-1 overflow-x-auto border-t border-line px-3">
         {links.map((l, i) => (
           <NavLink key={l.to} to={l.to} end={l.end}
-            className={({ isActive }) => clsx('inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold transition',
-              isActive ? 'bg-[#F59E0B] text-white' : 'text-text2 hover:bg-white')}>
-            <span className="inline-flex size-5 items-center justify-center rounded-full bg-black/10 text-[11px]">{i + 1}</span>{l.label}
+            className={({ isActive }) => clsx('relative inline-flex h-10 items-center gap-1.5 px-2.5 text-[13px] transition-colors',
+              isActive ? 'font-semibold text-midnight after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-cobalt' : 'font-medium text-text3 hover:text-midnight')}>
+            <span className="inline-flex size-[18px] items-center justify-center rounded-full border border-line bg-subtle text-[10.5px] tabular-nums">{i + 1}</span>{l.label}
           </NavLink>
         ))}
       </div>
@@ -102,16 +102,16 @@ export function ClaimHeader({ h }: { h: Header }) {
 }
 
 function Mini({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div className="rounded-xl bg-white/80 px-3 py-1.5 ring-1 ring-line"><div className="text-[11px] font-medium text-text3">{label}</div>{children}</div>
+  return <div className="rounded-lg border border-line bg-subtle px-3 py-1.5"><div className="text-[11px] font-medium text-text3">{label}</div>{children}</div>
 }
 
 const WHO_COLOR: Record<string, string> = {
-  'Ward nurse': '#EC4899', 'Insurance desk': '#F59E0B', Billing: '#F97316', 'Treating doctor': '#0EA5E9', Radiology: '#8B5CF6',
-  Surgeon: '#14B8A6', Anaesthetist: '#22C55E', Laboratory: '#2545F5', Pathology: '#6366F1', 'Cath lab': '#F43F5E', 'Eye OPD': '#0EA5E9',
+  'Ward nurse': '#B5527A', 'Insurance desk': '#D48806', Billing: '#D9822B', 'Treating doctor': '#3A7CC0', Radiology: '#7A5AC8',
+  Surgeon: '#108A80', Anaesthetist: '#17A05D', Laboratory: '#3B5BDB', Pathology: '#5B6BD6', 'Cath lab': '#D92D20', 'Eye OPD': '#3A7CC0',
 }
 export function WhoChip({ who }: { who: string }) {
   const c = WHO_COLOR[who] ?? '#64748B'
-  return <span className="inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-semibold whitespace-nowrap" style={{ background: `${c}1A`, color: c }}>
+  return <span className="inline-flex h-6 items-center gap-1.5 rounded-md border border-line bg-white px-2 text-[12px] font-medium whitespace-nowrap text-text2">
     <span className="size-2 rounded-full" style={{ background: c }} />{who}</span>
 }
 
@@ -119,8 +119,8 @@ export function WhoChip({ who }: { who: string }) {
 export function Flash({ msg, tone = 'good' }: { msg: string | null; tone?: 'good' | 'bad' }) {
   if (!msg) return null
   return (
-    <div className={clsx('animate-rise flex items-center gap-2 rounded-xl px-4 py-2.5 text-[14px] font-semibold',
-      tone === 'good' ? 'bg-good-bg text-[#0c7a4d]' : 'bg-critical-bg text-critical')}>
+    <div role="status" className={clsx('animate-fade flex items-center gap-2 rounded-lg border px-3.5 py-2.5 text-[13.5px] font-medium',
+      tone === 'good' ? 'border-[#abefc6] bg-good-bg text-good' : 'border-[#fecdca] bg-critical-bg text-critical')}>
       {tone === 'good' ? <CheckCircle2 className="size-4.5" /> : <AlertOctagon className="size-4.5" />}{msg}
     </div>
   )
@@ -138,18 +138,18 @@ export function DocModal({ id, onClose, highlightKey }: { id: string | null; onC
     <Modal open={!!id} onClose={onClose} wide title={q.data?.label ?? 'Document'}>
       {q.isLoading || !q.data ? <Loading /> : (
         <div className="grid gap-4 md:grid-cols-[1.2fr_1fr]">
-          <div className={clsx(q.data.quality !== 'ok' && 'blur-[1.5px]')}><DocumentPreview title={`${q.data.label} · p. ${f?.page_no ?? 1} of ${q.data.pages}`} highlight={f?.line ?? undefined} color="#F59E0B" /></div>
+          <div className={clsx(q.data.quality !== 'ok' && 'blur-[1.5px]')}><DocumentPreview title={`${q.data.label} · p. ${f?.page_no ?? 1} of ${q.data.pages}`} highlight={f?.line ?? undefined} color="#D48806" /></div>
           <div className="space-y-2">
             <div className="flex flex-wrap gap-2 text-[12.5px]">
-              <span className={clsx('rounded-full px-2.5 py-1 font-semibold', q.data.quality === 'ok' ? 'bg-good-bg text-[#0c7a4d]' : 'bg-critical-bg text-critical')}>{q.data.quality === 'ok' ? 'Clear photo' : 'Hard to read'}</span>
-              <span className="rounded-full bg-mist px-2.5 py-1">{q.data.pages} pages</span>
-              <span className="rounded-full bg-mist px-2.5 py-1">{q.data.uploaded_by ?? q.data.source} · {fmtDateTime(q.data.received_at)}</span>
+              <span className={clsx('rounded-md px-2 py-0.5 font-medium', q.data.quality === 'ok' ? 'bg-good-bg text-[#067647]' : 'bg-critical-bg text-critical')}>{q.data.quality === 'ok' ? 'Clear photo' : 'Hard to read'}</span>
+              <span className="rounded-md bg-mist px-2 py-0.5">{q.data.pages} pages</span>
+              <span className="rounded-md bg-mist px-2 py-0.5">{q.data.uploaded_by ?? q.data.source} · {fmtDateTime(q.data.received_at)}</span>
             </div>
             <div className="text-[12px] font-semibold uppercase tracking-wide text-text3">Values read</div>
             {q.data.fields.length === 0 && <div className="text-[13px] text-text3">No values read from this document.</div>}
             {q.data.fields.map((x) => (
               <button key={x.field_key + x.page_no} onClick={() => setSel(x.field_key)}
-                className={clsx('flex w-full items-center gap-2 rounded-xl border px-3 py-2 text-left', sel === x.field_key ? 'border-[#F59E0B] bg-[#FFFBEB]' : 'border-line')}>
+                className={clsx('flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left', sel === x.field_key ? 'border-[#b8c3fb] bg-cobalt-tint/60' : 'border-line hover:bg-subtle')}>
                 <span className="flex-1 text-[13px] text-text2">{x.label}</span><b className="text-[14px]">{x.value_text}</b>
                 <SourceChip>p. {x.page_no}</SourceChip>
               </button>

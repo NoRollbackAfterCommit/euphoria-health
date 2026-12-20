@@ -55,23 +55,23 @@ export function Install() {
                     action={done ? <StatusChip status="good">Done</StatusChip> : isNow ? <StatusChip status="info">Now</StatusChip> : <StatusChip status="neutral">To do</StatusChip>}>
                     {s.key === 'rooms' && (
                       <div className="flex flex-wrap gap-2">
-                        {d.rooms.map((r) => { const m = room(r.kind); return <span key={r.id} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13.5px] font-medium" style={{ background: m.tint, color: m.hex }}><m.icon className="size-4" />{r.name}</span> })}
+                        {d.rooms.map((r) => { const m = room(r.kind); return <span key={r.id} className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[13.5px] font-medium" style={{ background: m.tint, color: m.hex }}><m.icon className="size-4" />{r.name}</span> })}
                       </div>
                     )}
                     {s.key === 'pair_sensors' && (
                       <div className="grid grid-cols-2 gap-2">
-                        {d.sensors.map((x) => { const k = sensor(x.kind); return <div key={x.id} className="flex items-center gap-2 rounded-xl bg-mist px-2.5 py-2 text-[13px]"><k.icon className="size-4 text-[#0EA5E9]" /><span className="truncate">{k.label} · {x.room}</span><Link2 className="ml-auto size-3.5 text-good" /></div> })}
+                        {d.sensors.map((x) => { const k = sensor(x.kind); return <div key={x.id} className="flex items-center gap-2 rounded-lg bg-mist px-2.5 py-2 text-[13px]"><k.icon className="size-4 text-[#3A7CC0]" /><span className="truncate">{k.label} · {x.room}</span><Link2 className="ml-auto size-3.5 text-good" /></div> })}
                       </div>
                     )}
                     {s.key === 'test_sensors' && (
                       <div className="space-y-2">
-                        <div className="mb-1 flex items-center gap-2 text-[13.5px] text-text2"><span className="font-heading text-[20px] text-midnight">{passed}/{d.sensors.length}</span> passed</div>
+                        <div className="mb-1 flex items-center gap-2 text-[13.5px] text-text2"><span className="text-[19px] font-semibold leading-7 text-midnight">{passed}/{d.sensors.length}</span> passed</div>
                         {d.sensors.map((x) => {
                           const k = sensor(x.kind)
                           const next = x.id === d.next_test
                           return (
-                            <div key={x.id} className={clsx('flex items-center gap-3 rounded-xl border-2 px-3 py-2', next ? 'border-eldercare-500 bg-[#F0F9FF]' : 'border-line')}>
-                              <span className="inline-flex size-9 items-center justify-center rounded-lg text-white" style={{ background: x.passed ? '#22C55E' : x.passed === false ? '#F43F5E' : '#94A3B8' }}><k.icon className="size-4.5" /></span>
+                            <div key={x.id} className={clsx('flex items-center gap-3 rounded-lg border-2 px-3 py-2', next ? 'border-eldercare-500 bg-[#F5F8FC]' : 'border-line')}>
+                              <span className="inline-flex size-9 items-center justify-center rounded-lg border border-line bg-white" style={{ color: x.passed ? '#17A05D' : x.passed === false ? '#D92D20' : '#94A3B8' }}><k.icon className="size-[18px]" /></span>
                               <div className="min-w-0 flex-1"><div className="truncate text-[14px] font-medium">{k.label} · {x.room}</div><div className="text-[12px] text-text3">{x.serial_no}</div></div>
                               {x.passed == null || x.passed === false ? (
                                 <div className="flex gap-1.5">

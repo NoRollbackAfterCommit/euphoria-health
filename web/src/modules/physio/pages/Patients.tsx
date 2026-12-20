@@ -30,9 +30,9 @@ export function Patients() {
                   const m = taskMeta(t.kind)
                   return (
                     <Card key={t.id} className="relative overflow-hidden p-4">
-                      <div className="absolute inset-x-0 top-0 h-1.5" style={{ background: m.hex }} />
+                      <div className="absolute inset-x-0 top-0 h-0.5" style={{ background: m.hex }} />
                       <div className="flex items-center gap-3">
-                        <span className="inline-flex size-11 items-center justify-center rounded-2xl text-white" style={{ background: m.hex }}><m.icon className="size-5" /></span>
+                        <span className="inline-flex size-9 items-center justify-center rounded-lg border border-line bg-white" style={{ color: m.hex }}><m.icon className="size-[18px]" /></span>
                         <div className="min-w-0 flex-1"><div className="font-semibold truncate">{t.patient}</div><div className="text-[13px] text-text3 truncate">{t.detail}</div></div>
                       </div>
                       <div className="mt-3 flex items-center gap-2">
@@ -40,7 +40,7 @@ export function Patients() {
                         <span className="text-[12.5px] text-text3">{ago(t.created_at)}</span>
                       </div>
                       <div className="mt-3 flex gap-2">
-                        <Button size="sm" className="flex-1 bg-physio-500 hover:bg-physio-700 shadow-none" onClick={() => nav(`/physio/patients/${t.patient_id}`)}>Review progress</Button>
+                        <Button size="sm" className="flex-1" onClick={() => nav(`/physio/patients/${t.patient_id}`)}>Review progress</Button>
                         {t.subject_table === 'physio.session' && <Button size="sm" variant="secondary" icon={Activity} onClick={() => nav(`/physio/sessions/${t.subject_id}`)}>Session</Button>}
                         <a href={`tel:${t.phone}`}><Button size="sm" variant="secondary" icon={Phone} aria-label="Call patient" /></a>
                       </div>
@@ -68,19 +68,19 @@ export function Patients() {
               const m = taskMeta(p.flag)
               const last = p.rom_trend[p.rom_trend.length - 1]
               return (
-                <Card key={p.programme_id} className="cursor-pointer p-4 transition hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-14px_rgba(14,22,51,.4)]" onClick={() => nav(`/physio/patients/${p.patient_id}`)}>
+                <Card key={p.programme_id} className="cursor-pointer p-4 transition hover:border-strong-line" onClick={() => nav(`/physio/patients/${p.patient_id}`)}>
                   <div className="flex items-center gap-3">
                     <Avatar name={p.name} size={44} />
-                    <div className="min-w-0 flex-1"><div className="font-heading text-[17px] truncate">{p.name}</div><div className="text-[13px] text-text3 truncate">{p.condition}</div></div>
+                    <div className="min-w-0 flex-1"><div className="text-[15px] font-semibold truncate">{p.name}</div><div className="text-[13px] text-text3 truncate">{p.condition}</div></div>
                     <MetaChip m={m} />
                   </div>
                   <div className="mt-4 flex items-center gap-4">
-                    <ProgressRing value={p.sessions_done} max={Math.max(1, p.sessions_planned)} size={58} stroke={6} color="#22C55E" label={`${p.sessions_done}/${p.sessions_planned}`} />
+                    <ProgressRing value={p.sessions_done} max={Math.max(1, p.sessions_planned)} size={58} stroke={6} color="#17A05D" label={`${p.sessions_done}/${p.sessions_planned}`} />
                     <div className="min-w-0 flex-1">
                       <div className="text-[12px] text-text3 truncate">{p.exercise ?? 'No exercise'}</div>
-                      <div className="flex items-end gap-2"><span className="font-heading text-[24px] leading-7">{last != null ? `${Math.round(last)}°` : '—'}</span><span className="pb-0.5 text-[12.5px] text-text3">target {p.target_angle != null ? `${Math.round(p.target_angle)}°` : '—'}</span></div>
+                      <div className="flex items-end gap-2"><span className="text-[19px] font-semibold leading-7">{last != null ? `${Math.round(last)}°` : '—'}</span><span className="pb-0.5 text-[12.5px] text-text3">target {p.target_angle != null ? `${Math.round(p.target_angle)}°` : '—'}</span></div>
                     </div>
-                    <Sparkline data={p.rom_trend.length > 1 ? p.rom_trend : [0, 0]} color={p.flag === 'range_drop' ? '#F59E0B' : '#22C55E'} width={96} height={40} />
+                    <Sparkline data={p.rom_trend.length > 1 ? p.rom_trend : [0, 0]} color={p.flag === 'range_drop' ? '#D48806' : '#17A05D'} width={96} height={40} />
                   </div>
                   <div className="mt-3 flex items-center gap-2 border-t border-line pt-3 text-[12.5px] text-text3">
                     <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: painColor(p.last_pain) }} />Pain {p.last_pain ?? '—'}/10</span>

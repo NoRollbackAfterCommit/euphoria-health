@@ -7,8 +7,8 @@ import type { ReactNode } from 'react'
 import { StatusChip, type Status, MetaChip } from '../../components/ui'
 import type { Patient } from '../../lib/types'
 
-export const VIOLET = '#8B5CF6'
-export const PINK = '#EC4899'
+export const VIOLET = '#7A5AC8'
+export const PINK = '#B5527A'
 
 export type { Patient }
 export type ReportStatus = 'reading' | 'needs_check' | 'on_hold' | 'ready' | 'sent' | 'failed'
@@ -34,12 +34,12 @@ export type ReportDetail = {
 }
 
 export const STATUS: Record<ReportStatus, { label: string; status: Status; icon: LucideIcon; color: string }> = {
-  reading: { label: 'Reading', status: 'info', icon: ScanLine, color: '#0EA5E9' },
-  needs_check: { label: 'Needs a check', status: 'watch', icon: Hourglass, color: '#F59E0B' },
-  on_hold: { label: 'On hold', status: 'critical', icon: PauseCircle, color: '#F43F5E' },
-  ready: { label: 'Ready to send', status: 'good', icon: Send, color: '#8B5CF6' },
-  sent: { label: 'Sent', status: 'neutral', icon: CheckCircle2, color: '#22C55E' },
-  failed: { label: 'Could not open', status: 'critical', icon: FileWarning, color: '#E11D48' },
+  reading: { label: 'Reading', status: 'info', icon: ScanLine, color: '#3A7CC0' },
+  needs_check: { label: 'Needs a check', status: 'watch', icon: Hourglass, color: '#D48806' },
+  on_hold: { label: 'On hold', status: 'critical', icon: PauseCircle, color: '#D92D20' },
+  ready: { label: 'Ready to send', status: 'good', icon: Send, color: '#7A5AC8' },
+  sent: { label: 'Sent', status: 'neutral', icon: CheckCircle2, color: '#17A05D' },
+  failed: { label: 'Could not open', status: 'critical', icon: FileWarning, color: '#C0262D' },
 }
 
 export const SOURCE_ICON: Record<string, LucideIcon> = { api: Server, watched_folder: FolderOpen, email: Mail, upload: Upload, camera: Upload }
@@ -65,8 +65,8 @@ export const who = (p: Patient) => `${p.age ?? ''}${p.sex ? `, ${p.sex[0].toUppe
 /** A small coloured fact tile: icon square + label + value. */
 export function Fact({ icon: I, label, value, color = VIOLET }: { icon: LucideIcon; label: string; value: ReactNode; color?: string }) {
   return (
-    <div className="flex items-center gap-2.5 rounded-2xl bg-mist px-3 py-2.5 min-w-0">
-      <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl text-white" style={{ background: color }}><I className="size-4.5" /></span>
+    <div className="flex items-center gap-2.5 rounded-lg bg-mist px-3 py-2.5 min-w-0">
+      <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-line bg-white" style={{ color: color }}><I className="size-[18px]" /></span>
       <div className="min-w-0 leading-tight"><div className="text-[12px] text-text3">{label}</div><div className="truncate text-[14.5px] font-semibold">{value}</div></div>
     </div>
   )

@@ -1,9 +1,10 @@
-import { Bell, ChevronsLeft, ChevronsRight, Cpu, LogOut, Search } from 'lucide-react'
+import { Bell, ChevronRight, ChevronsLeft, ChevronsRight, LogOut, Search } from 'lucide-react'
 import { Suspense, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Avatar, clsx, IconButton, Loading, SampleDataChip } from '../components/ui'
 import { accessModuleForPath, useAuth } from '../lib/auth'
 import { MODULES } from '../modules/registry'
+import { DictionaryButton } from '../modules/platform/library/Dictionary'
 import { moduleTheme } from '../modules/theme'
 import type { ModuleDef } from '../modules/types'
 import { NoAccess } from './NoAccess'
@@ -17,79 +18,99 @@ export function AppShell() {
   const { pathname } = useLocation()
   const [collapsed, setCollapsed] = useState(false)
   const mod = currentModule(pathname)
-  const t = moduleTheme[mod.key]
   // Rail and tabs show only what the user's roles allow; direct links to anything else show "No access".
   const allowed = (path: string, key: string) => { const m = accessModuleForPath(path, key); return m === null || can(m) }
   const railModules = MODULES.filter((m) => allowed(m.base, m.key))
   const tabs = mod.tabs.filter((tab) => allowed(tab.to, mod.key))
   const blocked = !allowed(pathname, mod.key)
+  const role = me?.roles[0]?.replace(/_/g, ' ')
 
   return (
     <div className="flex h-full">
-      {/* Navigation rail */}
-      <aside className={clsx('relative flex shrink-0 flex-col bg-midnight text-white transition-all', collapsed ? 'w-[76px]' : 'w-[244px]')}>
-        <div className="flex items-center gap-2.5 px-4 pt-5 pb-4">
-          <img src="/favicon.svg" className="size-9" alt="" />
-          {!collapsed && <div className="leading-tight"><div className="font-heading text-[17px]">Euphoria Health</div><div className="text-[12px] text-white/60">{me?.organisation.name ?? 'Meghna Hospital'}</div></div>}
+      {/* Navigation */}
+      <aside className={clsx('flex shrink-0 flex-col border-r border-line bg-white transition-[width] duration-150', collapsed ? 'w-[68px]' : 'w-[232px]')}>
+        <div className={clsx('flex h-14 items-center gap-2.5 border-b border-line', collapsed ? 'justify-center px-2' : 'px-4')}>
+          <img src="/favicon.svg" className="size-7" alt="" />
+          {!collapsed && (
+            <div className="min-w-0 leading-tight">
+              <div className="text-[14px] font-semibold tracking-[-0.01em]">Euphoria Health</div>
+              <div className="truncate text-[12px] text-text3">{me?.organisation.name ?? 'Meghna Hospital'}</div>
+            </div>
+          )}
         </div>
-        <nav className="flex-1 space-y-1 overflow-y-auto px-3">
-          {railModules.map((m) => {
-            const mt = moduleTheme[m.key]
-            const active = m.key === mod.key
-            return (
-              <NavLink key={m.key} to={m.base} end={m.base === '/'} title={m.name}
-                className={clsx('group flex items-center gap-3 rounded-xl px-2.5 py-2 transition', active ? 'bg-rail' : 'hover:bg-white/5')}>
-                <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl transition"
-                  style={{ background: active ? `linear-gradient(135deg, ${mt.hex}, ${mt.hex2})` : `${mt.hex}26`, color: active ? '#fff' : mt.hex }}>
-                  <m.icon className="size-[18px]" strokeWidth={2} />
-                </span>
-                {!collapsed && <span className={clsx('text-[14px] font-medium', active ? 'text-white' : 'text-white/75 group-hover:text-white')}>{m.name}</span>}
-              </NavLink>
-            )
-          })}
+        <nav aria-label="Modules" className="flex-1 overflow-y-auto px-2.5 py-3">
+          {!collapsed && <div className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#8a94a6]">Modules</div>}
+          <div className="space-y-0.5">
+            {railModules.map((m) => {
+              const mt = moduleTheme[m.key]
+              const active = m.key === mod.key
+              return (
+                <NavLink key={m.key} to={m.base} end={m.base === '/'} title={m.name} aria-current={active ? 'page' : undefined}
+                  className={clsx('group relative flex h-9 items-center gap-2.5 rounded-md px-2 text-[13.5px] transition-colors',
+                    collapsed && 'justify-center',
+                    active ? 'bg-mist font-semibold text-midnight' : 'font-medium text-text2 hover:bg-subtle hover:text-midnight')}>
+                  {active && <span className="absolute -left-2.5 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-cobalt" aria-hidden />}
+                  <span className="relative inline-flex size-5 shrink-0 items-center justify-center">
+                    <m.icon className={clsx('size-[17px]', active ? 'text-midnight' : 'text-[#667085] group-hover:text-text2')} strokeWidth={1.9} />
+                    {collapsed && <span className="absolute -right-1 -top-0.5 size-1.5 rounded-full" style={{ background: mt.hex }} aria-hidden />}
+                  </span>
+                  {!collapsed && <span className="flex-1 truncate">{m.name}</span>}
+                  {!collapsed && <span className="size-1.5 shrink-0 rounded-full" style={{ background: mt.hex }} aria-hidden />}
+                </NavLink>
+              )
+            })}
+          </div>
         </nav>
         {/* Local AI is visible on every page */}
-        <div className="m-3 rounded-2xl bg-rail p-3">
-          <div className="flex items-center gap-2">
-            <span className="relative inline-flex size-8 items-center justify-center rounded-lg bg-aqua/20 text-aqua">
-              <Cpu className="size-4" /><span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-[#22C55E] ring-2 ring-rail animate-pulse" />
-            </span>
-            {!collapsed && <div className="text-[12.5px] leading-tight"><div className="font-semibold">Local AI is running</div><div className="text-white/60">Inside the hospital</div></div>}
+        <div className={clsx('border-t border-line', collapsed ? 'px-2 py-3' : 'px-4 py-3')}>
+          <div className={clsx('flex items-center gap-2', collapsed && 'justify-center')} title="Local AI is running inside the hospital">
+            <span className="relative inline-flex size-2 shrink-0"><span className="absolute inset-0 rounded-full bg-[#12b76a]" /><span className="absolute -inset-1 rounded-full bg-[#12b76a]/20" /></span>
+            {!collapsed && <div className="min-w-0 text-[12px] leading-tight"><div className="font-medium text-midnight">Local AI running</div><div className="text-text3">Inside the hospital network</div></div>}
           </div>
         </div>
-        <button onClick={() => setCollapsed(!collapsed)} className="mx-3 mb-3 flex items-center justify-center rounded-xl py-2 text-white/60 hover:bg-white/5 hover:text-white cursor-pointer" aria-label="Collapse menu">
+        <button onClick={() => setCollapsed(!collapsed)} className="flex h-10 items-center justify-center border-t border-line text-[#667085] hover:bg-subtle hover:text-midnight cursor-pointer" aria-label={collapsed ? 'Expand menu' : 'Collapse menu'}>
           {collapsed ? <ChevronsRight className="size-4" /> : <ChevronsLeft className="size-4" />}
         </button>
       </aside>
 
       {/* Main */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 shrink-0 items-center gap-3 border-b border-line bg-white px-6">
-          <div className="h-8 w-1.5 rounded-full" style={{ background: `linear-gradient(${t.hex}, ${t.hex2})` }} />
-          <div className="font-heading text-[18px]">{mod.name}</div>
+        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-white px-6">
+          <div className="flex min-w-0 items-center gap-1.5 text-[14px]">
+            <span className="hidden text-text3 sm:inline">{me?.organisation.name ?? 'Meghna Hospital'}</span>
+            <ChevronRight className="hidden size-3.5 text-[#98a2b3] sm:inline" aria-hidden />
+            <span className="inline-flex items-center gap-2 font-semibold"><span className="size-2 rounded-full" style={{ background: moduleTheme[mod.key].hex }} aria-hidden />{mod.name}</span>
+          </div>
           <SampleDataChip />
-          <div className="ml-6 hidden max-w-md flex-1 items-center gap-2 rounded-xl bg-mist px-3 h-10 md:flex">
-            <Search className="size-4 text-text3" /><input placeholder="Search patients, files, notes" className="flex-1 bg-transparent outline-none text-[14px]" />
+          <div className="ml-4 hidden h-9 max-w-sm flex-1 items-center gap-2 rounded-lg border border-line bg-subtle px-3 md:flex focus-within:border-cobalt focus-within:bg-white focus-within:ring-[3px] focus-within:ring-cobalt/15">
+            <Search className="size-4 text-[#98a2b3]" aria-hidden /><input aria-label="Search" placeholder="Search patients, files, notes" className="flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-[#98a2b3]" />
           </div>
           <div className="ml-auto flex items-center gap-1">
+            <DictionaryButton />
             <NavLink to="/tasks"><IconButton icon={Bell} label="My tasks" /></NavLink>
-            {me && <div className="ml-2 flex items-center gap-2.5"><Avatar name={me.full_name} size={34} /><div className="hidden text-[13px] leading-tight lg:block"><div className="font-semibold">{me.full_name}</div><div className="text-text3">{me.roles[0]?.replace(/_/g, ' ')}</div></div></div>}
-            <IconButton icon={LogOut} label="Sign out" onClick={signOut} />
+            <span className="mx-2 h-6 w-px bg-line" aria-hidden />
+            {me && (
+              <div className="flex items-center gap-2.5">
+                <Avatar name={me.full_name} size={30} />
+                <div className="hidden text-[13px] leading-tight lg:block"><div className="font-medium">{me.full_name}</div><div className="text-[12px] capitalize text-text3">{role}</div></div>
+              </div>
+            )}
+            <IconButton icon={LogOut} label="Sign out" onClick={signOut} className="ml-1" />
           </div>
         </header>
         {tabs.length > 0 && !blocked && (
-          <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-line bg-white px-6 py-2">
+          <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-line bg-white px-6">
             {tabs.map((tab) => (
               <NavLink key={tab.to} to={tab.to} end={tab.end}
-                className={({ isActive }) => clsx('inline-flex h-10 shrink-0 items-center gap-2 rounded-xl px-3.5 text-[14px] font-medium transition', isActive ? 'text-white font-semibold' : 'text-text2 hover:bg-mist')}
-                style={({ isActive }) => (isActive ? { background: t.hex } : undefined)}>
-                <tab.icon className="size-4" strokeWidth={2} />{tab.label}
+                className={({ isActive }) => clsx('relative inline-flex h-11 shrink-0 items-center gap-1.5 px-2.5 text-[13.5px] transition-colors',
+                  isActive ? 'font-semibold text-midnight after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:bg-cobalt' : 'font-medium text-text3 hover:text-midnight')}>
+                <tab.icon className="size-4" strokeWidth={1.9} aria-hidden />{tab.label}
               </NavLink>
             ))}
           </div>
         )}
-        <main className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto max-w-[1400px] p-6">{blocked ? <NoAccess mod={mod} /> : <Suspense fallback={<Loading />}><Outlet /></Suspense>}</div>
+        <main className="min-h-0 flex-1 overflow-y-auto bg-canvas">
+          <div className="mx-auto max-w-[1360px] px-6 py-6">{blocked ? <NoAccess mod={mod} /> : <Suspense fallback={<Loading />}><Outlet /></Suspense>}</div>
         </main>
       </div>
     </div>

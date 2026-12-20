@@ -2,8 +2,10 @@
 
     python -m seeds.run                       # drop + recreate schemas from db/schema.sql (+ db/indexes.sql), then seed all
     python -m seeds.run --only reports,claims # core + just these seed modules
-    python -m seeds.run --indexes-only        # apply db/indexes.sql to an existing database (no reset)
-Seeds: seeds/core.py first, then every other seeds/<module>.py in name order.
+    python -m seeds.run --indexes-only        # apply db/indexes.sql + db/library.sql to an existing database (no reset)
+Seeds: seeds/core.py first, then every other seeds/<module>.py in name order, then the clinical library content packs
+(backend/library/packs/*.json, published as the first `euphoria` release; nothing is adopted into the demo hospital, whose
+own sample catalogue comes from the module seeds).
 Each seed module defines `seed(db, ctx)`; ctx is a dict of shared ids (org, users, patients, wards...).
 All names are sample data (Meghna Hospital, Kolkata is invented).
 """
@@ -20,33 +22,48 @@ SCHEMAS = ["core", "reports", "claims", "aftercare", "scribe", "infection", "phy
 DB_DIR = pathlib.Path(__file__).resolve().parents[2] / "db"
 SCHEMA_SQL = DB_DIR / "schema.sql"
 INDEXES_SQL = DB_DIR / "indexes.sql"  # extra indexes on top of the schema (hot filters found with EXPLAIN)
+LIBRARY_SQL = DB_DIR / "library.sql"  # clinical library schema (additive, idempotent; docs/LIBRARY.md)
 
 
 def reset() -> None:
     with engine.begin() as db:
-        for s in reversed(SCHEMAS):
+        for s in ["library", *reversed(SCHEMAS)]:
             db.execute(text(f"drop schema if exists {s} cascade"))
     raw = engine.raw_connection()
     try:
         cur = raw.cursor()
         cur.execute(SCHEMA_SQL.read_text())
         cur.execute(INDEXES_SQL.read_text())
+        cur.execute(LIBRARY_SQL.read_text())
         raw.commit()
     finally:
         raw.close()
 
 
 def apply_indexes() -> None:
-    """(Re)apply db/indexes.sql to an existing database; every statement is `if not exists`."""
+    """(Re)apply db/indexes.sql and db/library.sql to an existing database; every statement is idempotent."""
     with engine.begin() as db:
         db.exec_driver_sql(INDEXES_SQL.read_text())
+        db.exec_driver_sql(LIBRARY_SQL.read_text())
+
+
+def load_library() -> None:
+    """Content packs on disk -> the first published `euphoria` release (a bad pack is reported and left out)."""
+    from app.library.pipeline import load_packs
+    with engine.begin() as db:
+        out = load_packs(db, publish=True)
+    rel = out.get("release") or {}
+    counts = rel.get("counts") or {}
+    print(f"library packs: {out['status']}" + (f" ({counts.get('items', 0)} items in {len(counts.get('packs') or {})} packs)" if rel else ""))
+    for pack, errs in (out.get("skipped_packs") or {}).items():
+        print(f"  left out pack {pack}: {errs[0]}" + (f" (+{len(errs) - 1} more)" if len(errs) > 1 else ""))
 
 
 def main() -> None:
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", help="comma-separated seed modules to load after core (default: all)")
-    ap.add_argument("--indexes-only", action="store_true", help="only apply db/indexes.sql (keeps the data)")
+    ap.add_argument("--indexes-only", action="store_true", help="only apply db/indexes.sql and db/library.sql (keeps the data)")
     args = ap.parse_args()
     if args.indexes_only:
         apply_indexes()
@@ -64,6 +81,7 @@ def main() -> None:
             if hasattr(mod, "seed"):
                 mod.seed(db, ctx)
                 print(f"seeded {name}")
+    load_library()
     print("done")
 
 

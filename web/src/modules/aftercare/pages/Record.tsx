@@ -28,13 +28,12 @@ export function Record() {
       <Async q={r}>{(d) => {
         return (
           <>
-            <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#db2777] via-[#ec4899] to-[#8b5cf6] p-6 text-white">
-              <ConditionIcon condition={d.condition} className="pointer-events-none absolute right-6 bottom-1 size-28 text-white/15" />
-              <div className="relative flex flex-wrap items-center gap-4">
-                <Avatar name={d.patient.name} size={60} />
+            <Card className="p-5">
+                            <div className="relative flex flex-wrap items-center gap-4">
+                <Avatar name={d.patient.name} size={44} />
                 <div className="flex-1 min-w-[220px]">
-                  <h1 className="text-[28px] leading-9">{d.patient.name}, {d.patient.age}</h1>
-                  <div className="flex flex-wrap items-center gap-2 text-[14px] text-white/90"><ConditionIcon condition={d.condition} className="size-4" />{d.condition} · {d.patient.mrn} · discharged {fmtDate(d.discharged_at)}</div>
+                  <h1 className="text-[21px] leading-7">{d.patient.name}, {d.patient.age}</h1>
+                  <div className="flex flex-wrap items-center gap-2 text-[14px] text-text3"><ConditionIcon condition={d.condition} className="size-4" />{d.condition} · {d.patient.mrn} · discharged {fmtDate(d.discharged_at)}</div>
                 </div>
                 <DayDotsWhite calls={d.calls} />
               </div>
@@ -43,12 +42,12 @@ export function Record() {
                 <Button variant="secondary" icon={d.paused ? Play : Pause} loading={pause.isPending} onClick={() => pause.mutate(!d.paused)}>{d.paused ? 'Resume calls' : 'Pause calls'}</Button>
                 <Button variant="secondary" icon={Pencil} onClick={() => setEdit(true)}>Phone, language, protocol</Button>
               </div>
-            </div>
+            </Card>
 
             <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
               <div className="relative space-y-4 pl-8">
-                <span className="absolute left-[15px] top-2 bottom-2 w-0.5 rounded-full bg-gradient-to-b from-[#EC4899] to-[#8B5CF6] opacity-40" />
-                <Node icon={UserPlus} hex="#8B5CF6">
+                <span className="absolute left-[15px] top-2 bottom-2 w-0.5 rounded-full bg-line" />
+                <Node icon={UserPlus} hex="#7A5AC8">
                   <Card className="p-4">
                     <div className="flex flex-wrap items-center gap-2"><b>Enrolled</b><span className="text-text3 text-[13px]">{fmtDateTime(d.enrolled_at)} · {d.enrolled_by}</span></div>
                     <div className="mt-2 flex flex-wrap gap-2"><StatusChip status="good" icon={ShieldCheck}>Consent {d.consent.method}</StatusChip><LangChip lang={d.language} /><StatusChip status="info">Script v{d.script_version}</StatusChip></div>
@@ -59,17 +58,17 @@ export function Record() {
                   const flag = c.answers.some((a) => a.is_red_flag)
                   const m = CALL_STATE[st] ?? CALL_STATE.scheduled
                   return (
-                    <Node key={c.id} icon={flag ? Siren : m.icon} hex={flag ? '#F43F5E' : m.hex}>
+                    <Node key={c.id} icon={flag ? Siren : m.icon} hex={flag ? '#D92D20' : m.hex}>
                       <Card className="p-4">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-heading text-[17px]">Day {c.day}</span>
+                          <span className="text-[15px] font-semibold">Day {c.day}</span>
                           <span className="text-[13px] text-text3">{fmtDate(c.due_at)}, {fmtTime(c.due_at)}</span>
                           <CallStateChip state={st} />
                           {c.attempts.length > 1 && <span className="text-[12.5px] text-text3">{c.attempts.length} tries</span>}
                         </div>
                         {c.answers.length > 0 && <div className="mt-3"><AnswerGrid answers={c.answers} /></div>}
                         {c.tasks.map((t) => (
-                          <div key={t.id} className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-mist px-3 py-2 text-[13px]">
+                          <div key={t.id} className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-mist px-3 py-2 text-[13px]">
                             {t.status === 'done' ? <CheckCircle2 className="size-4 text-good" /> : <Siren className="size-4 text-critical" />}
                             <b>{t.title}</b>
                             {t.status === 'done'
@@ -82,7 +81,7 @@ export function Record() {
                   )
                 })}
                 {d.follow_ups.map((f) => (
-                  <Node key={f.id} icon={CalendarCheck} hex={f.status === 'missed' ? '#F43F5E' : f.status === 'to_book' ? '#F59E0B' : '#0EA5E9'}>
+                  <Node key={f.id} icon={CalendarCheck} hex={f.status === 'missed' ? '#D92D20' : f.status === 'to_book' ? '#D48806' : '#3A7CC0'}>
                     <Card className="flex flex-wrap items-center gap-3 p-4">
                       <b>Follow-up visit</b><span className="text-[13px] text-text3">{fmtDate(f.due_on)}</span>
                       <StatusChip status={f.status === 'confirmed' || f.status === 'attended' ? 'good' : f.status === 'missed' ? 'critical' : 'watch'}>
@@ -116,7 +115,7 @@ export function Record() {
 
 function DayDotsWhite({ calls }: { calls: Rec['calls'] }) {
   return (
-    <div className="rounded-2xl bg-white/95 px-3 py-2">
+    <div className="rounded-lg border border-line bg-subtle px-3 py-2">
       <DayDots calls={calls.map((c) => ({ day: c.day, status: c.on_call ? 'on_call' : c.status, flag: c.answers.some((a) => a.is_red_flag) }))} />
     </div>
   )
@@ -125,7 +124,7 @@ function DayDotsWhite({ calls }: { calls: Rec['calls'] }) {
 function Node({ icon: Icon, hex, children }: { icon: typeof Phone; hex: string; children: React.ReactNode }) {
   return (
     <div className="relative">
-      <span className="absolute -left-8 top-3 inline-flex size-8 items-center justify-center rounded-full text-white shadow" style={{ background: hex }}><Icon className="size-4" /></span>
+      <span className="absolute -left-8 top-3 inline-flex size-8 items-center justify-center rounded-full border border-line bg-white" style={{ color: hex }}><Icon className="size-4" /></span>
       {children}
     </div>
   )

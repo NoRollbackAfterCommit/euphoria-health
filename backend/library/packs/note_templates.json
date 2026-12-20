@@ -1,0 +1,2007 @@
+{
+ "pack": "note_templates",
+ "kind": "note_template",
+ "version": "2026.12.1",
+ "title": "Clinical note templates",
+ "publisher": "Euphoria Health clinical content",
+ "sources": [
+  {
+   "key": "fhir_composition",
+   "citation": "HL7 FHIR R4 Composition resource and section structure",
+   "url": "https://hl7.org/fhir/R4/composition.html"
+  },
+  {
+   "key": "fhir_ips",
+   "citation": "HL7 FHIR International Patient Summary (IPS) Implementation Guide: sections (problems, allergies, medications, results, procedures, plan of care)",
+   "url": "https://hl7.org/fhir/uv/ips/"
+  },
+  {
+   "key": "abdm_fhir",
+   "citation": "National Health Authority (ABDM) / NRCeS FHIR Implementation Guide for India: OPConsultRecord, DischargeSummaryRecord, PrescriptionRecord, DiagnosticReportRecord",
+   "url": "https://nrces.in/ndhm/fhir/r4/"
+  },
+  {
+   "key": "nabh",
+   "citation": "NABH Accreditation Standards for Hospitals, 5th edition (2020): Care of Patients and Management of Medication chapters (discharge summary and medical record contents)",
+   "url": "https://nabh.co"
+  },
+  {
+   "key": "mohfw_ehr",
+   "citation": "MoHFW Electronic Health Record Standards for India (2016)",
+   "url": "https://mohfw.gov.in"
+  },
+  {
+   "key": "who_ssc",
+   "citation": "WHO Surgical Safety Checklist (2009) and WHO Guidelines for Safe Surgery",
+   "url": "https://www.who.int/teams/integrated-health-services/patient-safety/research/safe-surgery"
+  },
+  {
+   "key": "tpg_2020",
+   "citation": "Telemedicine Practice Guidelines, Board of Governors in supersession of the Medical Council of India, 25 March 2020",
+   "url": "https://www.mohfw.gov.in/pdf/Telemedicine.pdf"
+  },
+  {
+   "key": "mccd",
+   "citation": "WHO International form of medical certificate of cause of death (ICD-11) and Office of the Registrar General of India, Physicians' manual on MCCD (Form 4/4A)",
+   "url": "https://censusindia.gov.in"
+  },
+  {
+   "key": "mohfw_anc",
+   "citation": "MoHFW Guidelines for Antenatal Care and Skilled Attendance at Birth by ANMs/LHVs/SNs; WHO recommendations on antenatal care (2016)"
+  },
+  {
+   "key": "prsb",
+   "citation": "Professional Record Standards Body (UK): outpatient letter, discharge summary and referral headings (used for heading names)",
+   "url": "https://theprsb.org/standards/"
+  },
+  {
+   "key": "asa",
+   "citation": "American Society of Anesthesiologists, ASA Physical Status Classification System (2020)",
+   "url": "https://www.asahq.org/standards-and-practice-parameters/statement-on-asa-physical-status-classification-system"
+  }
+ ],
+ "review": {
+  "status": "draft",
+  "note": "Draft for clinician review in each specialty and by the medical records committee. Section keys complaints/history/examination/assessment/plan and growth/imaging/sugar match the existing Scribe templates; specialty keys general_medicine, paediatrics, orthopaedics, diabetes and ent match existing templates. 'required' marks sections the Scribe treats as [required]. Bengali and Hindi template names need a native-speaker review."
+ },
+ "items": [
+  {
+   "code": "GENERAL_MEDICINE",
+   "display": "General medicine OPD",
+   "labels": {
+    "bn": "জেনারেল মেডিসিন ওপিডি",
+    "hi": "जनरल मेडिसिन ओपीडी"
+   },
+   "properties": {
+    "specialty": "general_medicine",
+    "sections": [
+     {
+      "key": "complaints",
+      "title": "Complaints",
+      "guidance": "What the patient came with, in their words, with duration",
+      "required": true
+     },
+     {
+      "key": "history",
+      "title": "History",
+      "guidance": "Past illness, allergies, medicines already taken"
+     },
+     {
+      "key": "examination",
+      "title": "Examination",
+      "guidance": "Findings and measurements the doctor said aloud"
+     },
+     {
+      "key": "assessment",
+      "title": "Assessment",
+      "guidance": "The doctor's working diagnosis",
+      "required": true
+     },
+     {
+      "key": "plan",
+      "title": "Plan",
+      "guidance": "Medicines, tests and when to come back",
+      "required": true
+     }
+    ]
+   }
+  },
+  {
+   "code": "FOLLOW_UP",
+   "display": "Follow-up visit",
+   "labels": {
+    "bn": "ফলো-আপ ভিজিট",
+    "hi": "फ़ॉलो-अप विज़िट"
+   },
+   "properties": {
+    "specialty": "follow_up",
+    "sections": [
+     {
+      "key": "interval_history",
+      "title": "Since last visit",
+      "guidance": "How the patient has been since the last visit; response to treatment; new symptoms",
+      "required": true
+     },
+     {
+      "key": "adherence",
+      "title": "Medicines and adherence",
+      "guidance": "Medicines taken as advised, missed doses, side effects"
+     },
+     {
+      "key": "results",
+      "title": "Results reviewed",
+      "guidance": "Reports brought or done since last visit, with values"
+     },
+     {
+      "key": "examination",
+      "title": "Examination",
+      "guidance": "Findings and measurements the doctor said aloud"
+     },
+     {
+      "key": "assessment",
+      "title": "Assessment",
+      "guidance": "The doctor's working diagnosis",
+      "required": true
+     },
+     {
+      "key": "plan",
+      "title": "Plan",
+      "guidance": "Medicines, tests and when to come back",
+      "required": true
+     }
+    ]
+   }
+  },
+  {
+   "code": "PAEDIATRICS",
+   "display": "Paediatrics",
+   "labels": {
+    "bn": "শিশুরোগ",
+    "hi": "बाल रोग"
+   },
+   "properties": {
+    "specialty": "paediatrics",
+    "sections": [
+     {
+      "key": "complaints",
+      "title": "Complaints",
+      "guidance": "What the patient came with, in their words, with duration",
+      "required": true
+     },
+     {
+      "key": "history",
+      "title": "History",
+      "guidance": "Past illness, allergies, medicines already taken"
+     },
+     {
+      "key": "growth",
+      "title": "Growth and feeding",
+      "guidance": "Weight, height, head circumference with centiles; feeding / diet"
+     },
+     {
+      "key": "development",
+      "title": "Development and immunisation",
+      "guidance": "Milestones for age; vaccines given and due (as per national schedule)"
+     },
+     {
+      "key": "examination",
+      "title": "Examination",
+      "guidance": "Findings and measurements the doctor said aloud"
+     },
+     {
+      "key": "assessment",
+      "title": "Assessment",
+      "guidance": "The doctor's working diagnosis",
+      "required": true
+     },
+     {
+      "key": "plan",
+      "title": "Plan",
+      "guidance": "Medicines, tests and when to come back",
+      "required": true
+     }
+    ]
+   }
+  },
+  {
+   "code": "OBSTETRICS_ANC",
+   "display": "Obstetrics: antenatal visit",
+   "labels": {
+    "bn": "প্রসূতি: গর্ভকালীন চেকআপ",
+    "hi": "प्रसूति: प्रसवपूर्व जाँच"
+   },
+   "properties": {
+    "specialty": "obstetrics_anc",
+    "sections": [
+     {
+      "key": "pregnancy_details",
+      "title": "Pregnancy details",
+      "guidance": "LMP, EDD, gestational age, gravida/para (GPLA), booking status",
+      "required": true
+     },
+     {
+      "key": "complaints",
+      "title": "Complaints",
+      "guidance": "What the patient came with, in their words, with duration",
+      "required": true
+     },
+     {
+      "key": "obstetric_history",
+      "title": "Obstetric history",
+      "guidance": "Previous pregnancies, mode of delivery, complications"
+     },
+     {
+      "key": "medical_history",
+      "title": "Medical history",
+      "guidance": "Hypertension, diabetes, thyroid, anaemia, infections, allergies, medicines"
+     },
+     {
+      "key": "examination",
+      "title": "Examination",
+      "guidance": "Weight, BP, pallor, oedema; fundal height, lie, presentation, fetal heart rate"
+     },
+     {
+      "key": "investigations",
+      "title": "Investigations",
+      "guidance": "Hb, blood group, sugar (OGTT), urine, HIV/HBsAg/syphilis, TSH, scans with dates"
+     },
+     {
+      "key": "supplements_vaccines",
+      "title": "Supplements and vaccines",
+      "guidance": "Iron-folic acid, calcium, Td doses (as per MoHFW guidelines)"
+     },
+     {
+      "key": "risk",
+      "title": "Risk assessment",
+      "guidance": "High-risk factors identified and plan"
+     },
+     {
+      "key": "birth_plan",
+      "title": "Birth preparedness",
+      "guidance": "Place of delivery, transport, danger signs explained"
+     },
+     {
+      "key": "plan",
+      "title": "Plan",
+      "guidance": "Medicines, tests and when to come back",
+      "required": true
+     }
+    ]
+   }
+  },
+  {
+   "code": "GYNAECOLOGY",
+   "display": "Gynaecology",
+   "labels": {
+    "bn": "স্ত্রীরোগ",
+    "hi": "स्त्री रोग"
+   },
+   "properties": {
+    "specialty": "gynaecology",
+    "sections": [
+     {
+      "key": "complaints",
+      "title": "Complaints",
+      "guidance": "What the patient came with, in their words, with duration",
+      "required": true
+     },
+     {
+      "key": "menstrual_history",
+      "title": "Menstrual history",
+      "guidance": "LMP, cycle length, duration, flow, pain, intermenstrual or post-coital bleeding"
+     },
+     {
+      "key": "obstetric_history",
+      "title": "Obstetric and contraceptive history",
+      "guidance": "Parity, contraception, last cervical screening"
+     },
+     {
+      "key": "history",
+      "title": "History",
+      "guidance": "Past illness, allergies, medicines already taken"
+     },
+     {
+      "key": "examination",
+      "title": "Examination",
+      "guidance": "Findings and measurements the doctor said aloud"
+     },
+     {
+      "key": "pelvic_exam",
+      "title": "Pelvic examination",
+      "guidance": "Per speculum and bimanual findings; chaperone name"
+     },
+     {
+      "key": "assessment",
+      "title": "Assessment",
+      "guidance": "The doctor's working diagnosis",
+      "required": true
+     },
+     {
+      "key": "plan",
+      "title": "Plan",
+      "guidance": "Medicines, tests and when to come back",
+      "required": true
+     }
+    ]
+   }
+  },
+  {
+   "code": "GENERAL_SURGERY",
+   "display": "General surgery",
+   "labels": {
+    "bn": "জেনারেল সার্জারি",
+    "hi": "जनरल सर्जरी"
+   },
+   "properties": {
+    "specialty": "general_surgery",
+    "sections": [
+     {
+      "key": "complaints",
+      "title": "Complaints",
+      "guidance": "What the patient came with, in their words, with duration",
+      "required": true
+     },
+     {
+      "key": "history",
+      "title": "History",
+      "guidance": "Past illness, allergies, medicines already taken"
+     },
+     {
+      "key": "examination",
+      "title": "Examination",
+      "guidance": "Findings and measurements the doctor said aloud"
+     },
+     {
+      "key": "local_exam",
+      "title": "Local examination",
+      "guidance": "Site, size, shape, surface, consistency, tenderness, mobility, skin and nodes of the lump or area"
+     },
+     {
+      "key": "assessment",
+      "title": "Assessment",
+      "guidance": "The doctor's working diagnosis",
+      "required": true
+     },
+     {
+      "key": "plan",
+      "title": "Plan",
+      "guidance": "Medicines, tests and when to come back",
+      "required": true
+     }
+    ]
+   }
+  },
+  {
+   "code": "ORTHOPAEDICS",
+   "display": "Orthopaedics",
+   "labels": {
+    "bn": "অর্থোপেডিক্স",
+    "hi": "ऑर्थोपेडिक्स"
+   },
+   "properties": {
+    "specialty": "orthopaedics",
+    "sections": [
+     {
+      "key": "complaints",
+      "title": "Complaints",
+      "guidance": "What the patient came with, in their words, with duration",
+      "required": true
+     },
+     {
+      "key": "history",
+      "title": "History",
+      "guidance": "Past illness, allergies, medicines already taken"
+     },
+     {
+      "key": "examination",
+      "title": "Examination",
+      "guidance": "Findings and measurements the doctor said aloud"
+     },
+     {
+      "key": "imaging",
+      "title": "Imaging",
+      "guidance": "X-ray or scan findings said aloud"
+     },
+     {
+      "key": "assessment",
+      "title": "Assessment",
+      "guidance": "The doctor's working diagnosis",
+      "required": true
+     },
+     {
+      "key": "plan",
+      "title": "Plan",
+      "guidance": "Medicines, tests and when to come back",
+      "required": true
+     }
+    ]
+   }
+  },
+  {
+   "code": "CARDIOLOGY",
+   "display": "Cardiology",
+   "labels": {
+    "bn": "কার্ডিওলজি",
+    "hi": "कार्डियोलॉजी"
+   },
+   "properties": {
+    "specialty": "cardiology",
+    "sections": [
+     {
+      "key": "complaints",
+      "title": "Complaints",
+      "guidance": "What the patient came with, in their words, with duration",
+      "required": true
+     },
+     {
+      "key": "risk_factors",
+      "title": "Risk factors",
+      "guidance": "Hypertension, diabetes, smoking, lipids, family history, previous cardiac events and procedures"
+     },
+     {
+      "key": "history",
+      "title": "History",
+      "guidance": "Past illness, allergies, medicines already taken"
+     },
+     {
+      "key": "medications",
+      "title": "Current medicines",
+      "guidance": "Medicines the patient takes now, including over-the-counter, AYUSH and supplements"
+     },
+     {
+      "key": "examination",
+      "title": "Examination",
+      "guidance": "Findings and measurements the doctor said aloud"
+     },
+     {
+      "key": "ecg_echo",
+      "title": "ECG and echo",
+      "guidance": "ECG findings; echo (EF, valves, wall motion); other cardiac tests"
+     },
+     {
+      "key": "assessment",
+      "title": "Assessment",
+      "guidance": "The doctor's working diagnosis",
+      "required": true
+     },
+     {
+      "key": "plan",
+      "title": "Plan",
+      "guidance": "Medicines, tests and when to come back",
+      "required": true
+     }
+    ]
+   }
+  },
+  {
+   "code": "PULMONOLOGY",
+   "display": "Pulmonology",
+   "labels": {
+    "bn": "ফুসফুস রোগ (পালমোনোলজি)",
+    "hi": "फेफड़ा रोग (पल्मोनोलॉजी)"
+   },
+   "properties": {
+    "specialty": "pulmonology",
+    "sections": [
+     {
+      "key": "complaints",
+      "title": "Complaints",
+      "guidance": "What the patient came with, in their words, with duration",
+      "required": true
+     },
+     {
+      "key": "exposure",
+      "title": "Smoking and exposures",
+      "guidance": "Pack-years, biomass fuel, occupation, TB contact"
+     },
+     {
+      "key": "history",
+      "title": "History",
+      "guidance": "Past illness, allergies, medicines already taken"
+     },
+     {
+      "key": "examination",
+      "title": "Examination",
+      "guidance": "Findings and measurements the doctor said aloud"
+     },
+     {
+      "key": "lung_function",
+      "title": "Lung function and imaging",
+      "guidance": "Spirometry, SpO2 at rest and on walking, chest X-ray / CT findings"
+     },
+     {
+      "key": "assessment",
+      "title": "Assessment",
+      "guidance": "The doctor's working diagnosis",
+      "required": true
+     },
+     {
+      "key": "plan",
+      "title": "Plan",
+      "guidance": "Medicines, tests and when to come back",
+      "required": true
+     },
+     {
+      "key": "inhaler_technique",
+      "title": "Inhaler technique",
+      "guidance": "Device used, technique checked and corrected"
+     }
+    ]
+   }
+  },
+  {
+   "code": "NEUROLOGY",
+   "display": "Neurology",
+   "labels": {
+    "bn": "নিউরোলজি",
+    "hi": "न्यूरोलॉजी"
+   },
+   "properties": {
+    "specialty": "neurology",
+    "sections": [
+     {
+      "key": "complaints",
+      "title": "Complaints",
+      "guidance": "What the patient came with, in their words, with duration",
+      "required": true
+     },
+     {
+      "key": "history",
+      "title": "History",
+      "guidance": "Past illness, allergies, medicines already taken"
+     },
+     {
+      "key": "neuro_exam",
+      "title": "Neurological examination",
+      "guidance": "Higher functions, cranial nerves, motor, sensory, reflexes, cerebellar, gait"
+     },
+     {
+      "key": "examination",
+      "title": "General examination",
+      "guidance": "Other systems and vital signs"
+     },
+     {
+      "key": "localisation",
+      "title": "Localisation",
+      "guidance": "Where in the nervous system the problem lies"
+     },
+     {
+      "key": "assessment",
+      "title": "Assessment",
+      "guidance": "The doctor's working diagnosis",
+      "required": true
+     },
+     {
+      "key": "plan",
+      "title": "Plan",
+      "guidance": "Medicines, tests and when to come back",
+      "required": true
+     }
+    ]
+   }
+  },
+  {
+   "code": "NEPHROLOGY",
+   "display": "Nephrology",
+   "labels": {
+    "bn": "নেফ্রোলজি (কিডনি)",
+    "hi": "नेफ़्रोलॉजी (किडनी)"
+   },
+   "properties": {
+    "specialty": "nephrology",
+    "sections": [
+     {
+      "key": "complaints",
+      "title": "Complaints",
+      "guidance": "What the patient came with, in their words, with duration",
+      "required": true
+     },
+     {
+      "key": "history",
+      "title": "History",
+      "guidance": "Past illness, allergies, medicines already taken"
+     },
+     {
+      "key": "medications",
+      "title": "Current medicines",
+      "guidance": "Medicines the patient takes now, including over-the-counter, AYUSH and supplements"
+     },
+     {
+      "key": "examination",
+      "title": "Examination",
+      "guidance": "Findings and measurements the doctor said aloud"
+     },
+     {
+      "key": "renal_function",
+      "title": "Renal parameters",
+      "guidance": "Creatinine / eGFR trend, urine protein, electrolytes, Hb, dialysis details if on dialysis"
+     },
+     {
+      "key": "fluid_status",
+      "title": "Fluid status",
+      "guidance": "Weight trend, oedema, BP, urine output"
+     },
+     {
+      "key": "assessment",
+      "title": "Assessment",
+      "guidance": "The doctor's working diagnosis",
+      "required": true
+     },
+     {
+      "key": "plan",
+      "title": "Plan",
+      "guidance": "Medicines, tests and when to come back",
+      "required": true
+     }
+    ]
+   }
+  },
+  {
+   "code": "GASTROENTEROLOGY",
+   "display": "Gastroenterology",
+   "labels": {
+    "bn": "গ্যাস্ট্রোএন্টারোলজি",
+    "hi": "गैस्ट्रोएंटेरोलॉजी"
+   },
+   "properties": {
+    "specialty": "gastroenterology",
+    "sections": [
+     {
+      "key": "complaints",
+      "title": "Complaints",
+      "guidance": "What the patient came with, in their words, with duration",
+      "required": true
+     },
+     {
+      "key": "history",
+      "title": "History",
+      "guidance": "Past illness, allergies, medicines already taken"
+     },
+     {
+      "key": "alarm_features",
+      "title": "Alarm features",
+      "guidance": "Weight loss, bleeding, anaemia, dysphagia, persistent vomiting, jaundice"
+     },
+     {
+      "key": "examination",
+      "title": "Examination",
+      "guidance": "Findings and measurements the doctor said aloud"
+     },
+     {
+      "key": "endoscopy_imaging",
+      "title": "Endoscopy and imaging",
+      "guidance": "Endoscopy, ultrasound, liver tests findings"
+     },
+     {
+      "key": "assessment",
+      "title": "Assessment",
+      "guidance": "The doctor's working diagnosis",
+      "required": true
+     },
+     {
+      "key": "plan",
+      "title": "Plan",
+      "guidance": "Medicines, tests and when to come back",
+      "required": true
+     }
+    ]
+   }
+  },
+  {
+   "code": "DIABETES",
+   "display": "Endocrinology / diabetes review",
+   "labels": {
+    "bn": "এন্ডোক্রিনোলজি / ডায়াবেটিস রিভিউ",
+    "hi": "एंडोक्राइनोलॉजी / डायबिटीज़ रिव्यू"
+   },
+   "properties": {
+    "specialty": "diabetes",
+    "sections": [
+     {
+      "key": "complaints",
+      "title": "Complaints",
+      "guidance": "What the patient came with, in their words, with duration",
+      "required": true
+     },
+     {
+      "key": "history",
+      "title": "History",
+      "guidance": "Past illness, allergies, medicines already taken"
+     },
+     {
+      "key": "sugar",
+      "title": "Sugar readings",
+      "guidance": "Readings the patient brought; HbA1c with date; hypoglycaemia episodes"
+     },
+     {
+      "key": "examination",
+      "title": "Examination",
+      "guidance": "Findings and measurements the doctor said aloud"
+     },
+     {
+      "key": "complications",
+      "title": "Complication screening",
+      "guidance": "Feet (monofilament, pulses), eyes (last retinal exam), kidneys (urine ACR, eGFR), BP, lipids"
+     },
+     {
+      "key": "assessment",
+      "title": "Assessment",
+      "guidance": "The doctor's working diagnosis",
+      "required": true
+     },
+     {
+      "key": "plan",
+      "title": "Plan",
+      "guidance": "Medicines, tests and when to come back",
+      "required": true
+     }
+    ]
+   }
+  },
+  {
+   "code": "DERMATOLOGY",
+   "display": "Dermatology",
+   "labels": {
+    "bn": "চর্মরোগ",
+    "hi": "त्वचा रोग"
+   },
+   "properties": {
+    "specialty": "dermatology",
+    "sections": [
+     {
+      "key": "complaints",
+      "title": "Complaints",
+      "guidance": "What the patient came with, in their words, with duration",
+      "required": true
+     },
+     {
+      "key": "history",
+      "title": "History",
+      "guidance": "Past illness, allergies, medicines already taken"
+     },
+     {
+      "key": "lesion_description",
+      "title": "Lesion description",
+      "guidance": "Morphology, distribution, colour, configuration, secondary changes; photos taken with consent"
+     },
+     {
+      "key": "examination",
+      "title": "Examination",
+      "guidance": "Hair, nails, mucosa, nodes; other findings"
+     },
+     {
+      "key": "assessment",
+      "title": "Assessment",
+      "guidance": "The doctor's working diagnosis",
+      "required": true
+     },
+     {
+      "key": "plan",
+      "title": "Plan",
+      "guidance": "Medicines, tests and when to come back",
+      "required": true
+     }
+    ]
+   }
+  },
+  {
+   "code": "ENT",
+   "display": "ENT",
+   "labels": {
+    "bn": "নাক-কান-গলা (ইএনটি)",
+    "hi": "नाक-कान-गला (ईएनटी)"
+   },
+   "properties": {
+    "specialty": "ent",
+    "sections": [
+     {
+      "key": "complaints",
+      "title": "Complaints",
+      "guidance": "What the patient came with, in their words, with duration",
+      "required": true
+     },
+     {
+      "key": "history",
+      "title": "History",
+      "guidance": "Past illness, allergies, medicines already taken"
+     },
+     {
+      "key": "examination",
+      "title": "Examination",
+      "guidance": "Findings and measurements the doctor said aloud"
+     },
+     {
+      "key": "assessment",
+      "title": "Assessment",
+      "guidance": "The doctor's working diagnosis",
+      "required": true
+     },
+     {
+      "key": "plan",
+      "title": "Plan",
+      "guidance": "Medicines, tests and when to come back",
+      "required": true
+     }
+    ]
+   }
+  },
+  {
+   "code": "OPHTHALMOLOGY",
+   "display": "Ophthalmology",
+   "labels": {
+    "bn": "চক্ষু",
+    "hi": "नेत्र रोग"
+   },
+   "properties": {
+    "specialty": "ophthalmology",
+    "sections": [
+     {
+      "key": "complaints",
+      "title": "Complaints",
+      "guidance": "What the patient came with, in their words, with duration",
+      "required": true
+     },
+     {
+      "key": "history",
+      "title": "History",
+      "guidance": "Past illness, allergies, medicines already taken"
+     },
+     {
+      "key": "visual_acuity",
+      "title": "Visual acuity and refraction",
+      "guidance": "Unaided, with glasses and pinhole, each eye; refraction",
+      "required": true
+     },
+     {
+      "key": "anterior_segment",
+      "title": "Anterior segment",
+      "guidance": "Slit-lamp findings, each eye"
+     },
+     {
+      "key": "iop",
+      "title": "Intraocular pressure",
+      "guidance": "Method and value, each eye"
+     },
+     {
+      "key": "fundus",
+      "title": "Fundus",
+      "guidance": "Dilated fundus findings, each eye"
+     },
+     {
+      "key": "assessment",
+      "title": "Assessment",
+      "guidance": "The doctor's working diagnosis",
+      "required": true
+     },
+     {
+      "key": "plan",
+      "title": "Plan",
+      "guidance": "Medicines, tests and when to come back",
+      "required": true
+     }
+    ]
+   }
+  },
+  {
+   "code": "PSYCHIATRY",
+   "display": "Psychiatry",
+   "labels": {
+    "bn": "মনোরোগ",
+    "hi": "मनोरोग"
+   },
+   "properties": {
+    "specialty": "psychiatry",
+    "sections": [
+     {
+      "key": "complaints",
+      "title": "Complaints",
+      "guidance": "What the patient came with, in their words, with duration",
+      "required": true
+     },
+     {
+      "key": "history",
+      "title": "History",
+      "guidance": "Onset and course, past episodes, medical history, substance use, family history, personal and social history"
+     },
+     {
+      "key": "mse",
+      "title": "Mental state examination",
+      "guidance": "Appearance, behaviour, speech, mood, affect, thought, perception, cognition, insight",
+      "required": true
+     },
+     {
+      "key": "risk",
+      "title": "Risk assessment",
+      "guidance": "Risk to self, to others, from others; safeguarding",
+      "required": true
+     },
+     {
+      "key": "assessment",
+      "title": "Assessment",
+      "guidance": "The doctor's working diagnosis",
+      "required": true
+     },
+     {
+      "key": "plan",
+      "title": "Plan",
+      "guidance": "Medicines, tests and when to come back",
+      "required": true
+     },
+     {
+      "key": "capacity_consent",
+      "title": "Capacity and consent",
+      "guidance": "Capacity for treatment decisions; admission status under the Mental Healthcare Act 2017 if relevant"
+     }
+    ]
+   }
+  },
+  {
+   "code": "ONCOLOGY",
+   "display": "Oncology",
+   "labels": {
+    "bn": "অঙ্কোলজি (ক্যান্সার)",
+    "hi": "ऑन्कोलॉजी (कैंसर)"
+   },
+   "properties": {
+    "specialty": "oncology",
+    "sections": [
+     {
+      "key": "complaints",
+      "title": "Complaints",
+      "guidance": "What the patient came with, in their words, with duration",
+      "required": true
+     },
+     {
+      "key": "diagnosis_stage",
+      "title": "Diagnosis and stage",
+      "guidance": "Primary site, histology, biomarkers, TNM stage, date of diagnosis",
+      "required": true
+     },
+     {
+      "key": "treatment_history",
+      "title": "Treatment so far",
+      "guidance": "Surgery, chemotherapy cycles, radiotherapy, response"
+     },
+     {
+      "key": "performance_status",
+      "title": "Performance status",
+      "guidance": "ECOG score; weight"
+     },
+     {
+      "key": "toxicity",
+      "title": "Toxicity",
+      "guidance": "Side effects by CTCAE grade"
+     },
+     {
+      "key": "examination",
+      "title": "Examination",
+      "guidance": "Findings and measurements the doctor said aloud"
+     },
+     {
+      "key": "investigations",
+      "title": "Investigations",
+      "guidance": "Results reviewed today and tests ordered"
+     },
+     {
+      "key": "assessment",
+      "title": "Assessment",
+      "guidance": "The doctor's working diagnosis",
+      "required": true
+     },
+     {
+      "key": "plan",
+      "title": "Plan",
+      "guidance": "Medicines, tests and when to come back",
+      "required": true
+     },
+     {
+      "key": "goals_of_care",
+      "title": "Goals of care",
+      "guidance": "Intent of treatment, patient's wishes, palliative care involvement"
+     }
+    ]
+   }
+  },
+  {
+   "code": "PHYSIOTHERAPY",
+   "display": "Physiotherapy assessment",
+   "labels": {
+    "bn": "ফিজিওথেরাপি মূল্যায়ন",
+    "hi": "फ़िज़ियोथेरेपी मूल्यांकन"
+   },
+   "properties": {
+    "specialty": "physiotherapy",
+    "sections": [
+     {
+      "key": "complaints",
+      "title": "Complaints",
+      "guidance": "What the patient came with, in their words, with duration",
+      "required": true
+     },
+     {
+      "key": "history",
+      "title": "History",
+      "guidance": "Onset, mechanism, surgery, red flags screened, previous therapy"
+     },
+     {
+      "key": "pain",
+      "title": "Pain",
+      "guidance": "Site, score (NRS 0-10), behaviour, aggravating and easing factors"
+     },
+     {
+      "key": "observation",
+      "title": "Observation",
+      "guidance": "Posture, gait, swelling, wasting, aids used"
+     },
+     {
+      "key": "rom_strength",
+      "title": "Range of movement and strength",
+      "guidance": "Active / passive ROM in degrees; MMT grades; special tests"
+     },
+     {
+      "key": "function",
+      "title": "Function",
+      "guidance": "Functional limitation and outcome measure (e.g. LEFS, ODI, SPADI)"
+     },
+     {
+      "key": "assessment",
+      "title": "Physiotherapy diagnosis",
+      "guidance": "Clinical impression and problem list",
+      "required": true
+     },
+     {
+      "key": "goals",
+      "title": "Goals",
+      "guidance": "Short- and long-term SMART goals agreed with the patient"
+     },
+     {
+      "key": "plan",
+      "title": "Plan",
+      "guidance": "Exercises, modalities, frequency, home programme, review date",
+      "required": true
+     }
+    ]
+   }
+  },
+  {
+   "code": "DENTAL",
+   "display": "Dental",
+   "labels": {
+    "bn": "দন্তচিকিৎসা",
+    "hi": "दंत चिकित्सा"
+   },
+   "properties": {
+    "specialty": "dental",
+    "sections": [
+     {
+      "key": "complaints",
+      "title": "Complaints",
+      "guidance": "What the patient came with, in their words, with duration",
+      "required": true
+     },
+     {
+      "key": "history",
+      "title": "Medical and dental history",
+      "guidance": "Medical conditions, bleeding disorders, medicines (blood thinners, bisphosphonates), allergies, previous dental treatment"
+     },
+     {
+      "key": "extraoral",
+      "title": "Extra-oral examination",
+      "guidance": "Face, TMJ, lymph nodes, mouth opening"
+     },
+     {
+      "key": "intraoral",
+      "title": "Intra-oral examination",
+      "guidance": "Soft tissues, oral hygiene, periodontal status, charting by FDI tooth number"
+     },
+     {
+      "key": "imaging",
+      "title": "Radiographs",
+      "guidance": "IOPA / OPG / CBCT findings"
+     },
+     {
+      "key": "assessment",
+      "title": "Assessment",
+      "guidance": "The doctor's working diagnosis",
+      "required": true
+     },
+     {
+      "key": "plan",
+      "title": "Treatment plan",
+      "guidance": "Treatment by tooth, sequence, consent, review",
+      "required": true
+     }
+    ]
+   }
+  },
+  {
+   "code": "EMERGENCY_TRIAGE",
+   "display": "Emergency / triage",
+   "labels": {
+    "bn": "জরুরি বিভাগ / ট্রায়াজ",
+    "hi": "आपातकाल / ट्राइएज"
+   },
+   "properties": {
+    "specialty": "emergency",
+    "sections": [
+     {
+      "key": "triage",
+      "title": "Triage category",
+      "guidance": "Category (e.g. red / yellow / green per hospital triage system), time of arrival and triage",
+      "required": true
+     },
+     {
+      "key": "primary_survey",
+      "title": "Primary survey (ABCDE)",
+      "guidance": "Airway, breathing, circulation, disability (GCS, pupils, glucose), exposure",
+      "required": true
+     },
+     {
+      "key": "vitals",
+      "title": "Vital signs",
+      "guidance": "Temperature, pulse, BP, respiratory rate, SpO2, weight; pain score"
+     },
+     {
+      "key": "complaints",
+      "title": "Complaints",
+      "guidance": "What the patient came with, in their words, with duration",
+      "required": true
+     },
+     {
+      "key": "history",
+      "title": "Focused history (SAMPLE)",
+      "guidance": "Symptoms, allergies, medicines, past history, last meal, events"
+     },
+     {
+      "key": "examination",
+      "title": "Secondary survey",
+      "guidance": "Head-to-toe findings"
+     },
+     {
+      "key": "interventions",
+      "title": "Interventions",
+      "guidance": "Treatment given in the emergency with times"
+     },
+     {
+      "key": "investigations",
+      "title": "Investigations",
+      "guidance": "Results reviewed today and tests ordered"
+     },
+     {
+      "key": "assessment",
+      "title": "Assessment",
+      "guidance": "The doctor's working diagnosis",
+      "required": true
+     },
+     {
+      "key": "disposition",
+      "title": "Disposition",
+      "guidance": "Admit (ward/ICU), discharge, refer, or LAMA, with time and condition",
+      "required": true
+     },
+     {
+      "key": "medico_legal",
+      "title": "Medico-legal",
+      "guidance": "MLC number and police intimation if applicable"
+     }
+    ]
+   }
+  },
+  {
+   "code": "ADMISSION_NOTE",
+   "display": "Admission note",
+   "labels": {
+    "bn": "ভর্তির নোট",
+    "hi": "भर्ती नोट"
+   },
+   "properties": {
+    "specialty": "admission",
+    "sections": [
+     {
+      "key": "reason",
+      "title": "Reason for admission",
+      "guidance": "Presenting problem and why admission is needed",
+      "required": true
+     },
+     {
+      "key": "history_presenting",
+      "title": "History of present illness",
+      "guidance": "Chronological account"
+     },
+     {
+      "key": "past_history",
+      "title": "Past medical and surgical history",
+      "guidance": "Chronic conditions, operations, hospitalisations"
+     },
+     {
+      "key": "medications",
+      "title": "Current medicines",
+      "guidance": "Medicines the patient takes now, including over-the-counter, AYUSH and supplements"
+     },
+     {
+      "key": "allergies",
+      "title": "Allergies",
+      "guidance": "Drug, food and other allergies with the reaction; write 'No known allergies' if none"
+     },
+     {
+      "key": "social_family",
+      "title": "Social and family history",
+      "guidance": "Occupation, habits, living situation, carer; family illnesses"
+     },
+     {
+      "key": "vitals",
+      "title": "Vital signs",
+      "guidance": "Temperature, pulse, BP, respiratory rate, SpO2, weight; pain score"
+     },
+     {
+      "key": "examination",
+      "title": "Examination",
+      "guidance": "General and systemic examination"
+     },
+     {
+      "key": "investigations",
+      "title": "Investigations",
+      "guidance": "Results reviewed today and tests ordered"
+     },
+     {
+      "key": "diagnosis",
+      "title": "Provisional diagnosis",
+      "guidance": "Working and differential diagnoses",
+      "required": true
+     },
+     {
+      "key": "plan",
+      "title": "Management plan",
+      "guidance": "Orders, monitoring, consults, VTE and fall risk, diet, code status",
+      "required": true
+     },
+     {
+      "key": "consent",
+      "title": "Consent and communication",
+      "guidance": "What was discussed with the patient / family; consents taken"
+     }
+    ]
+   }
+  },
+  {
+   "code": "PROGRESS_SOAP",
+   "display": "Progress note (SOAP)",
+   "labels": {
+    "bn": "অগ্রগতি নোট (SOAP)",
+    "hi": "प्रगति नोट (SOAP)"
+   },
+   "properties": {
+    "specialty": "progress",
+    "sections": [
+     {
+      "key": "subjective",
+      "title": "Subjective",
+      "guidance": "How the patient feels; overnight events; new complaints",
+      "required": true
+     },
+     {
+      "key": "objective",
+      "title": "Objective",
+      "guidance": "Vitals, examination, intake/output, new results",
+      "required": true
+     },
+     {
+      "key": "assessment",
+      "title": "Assessment",
+      "guidance": "Problem-wise status: improving / static / worse",
+      "required": true
+     },
+     {
+      "key": "plan",
+      "title": "Plan",
+      "guidance": "Problem-wise plan; changes to medicines; discharge planning",
+      "required": true
+     }
+    ]
+   }
+  },
+  {
+   "code": "DISCHARGE_SUMMARY",
+   "display": "Discharge summary",
+   "labels": {
+    "bn": "ছুটির সারাংশ (ডিসচার্জ সামারি)",
+    "hi": "डिस्चार्ज सारांश"
+   },
+   "properties": {
+    "specialty": "discharge",
+    "sections": [
+     {
+      "key": "patient_details",
+      "title": "Patient and admission details",
+      "guidance": "Name, age, sex, UHID / IP number, ABHA number if available, ward, consultant, dates of admission and discharge",
+      "required": true
+     },
+     {
+      "key": "diagnosis",
+      "title": "Final diagnosis",
+      "guidance": "Primary and secondary diagnoses (with ICD code if used); procedures done",
+      "required": true
+     },
+     {
+      "key": "presenting_complaints",
+      "title": "Presenting complaints",
+      "guidance": "Reason for admission"
+     },
+     {
+      "key": "history_summary",
+      "title": "Summary of history and examination",
+      "guidance": "Relevant history, examination at admission"
+     },
+     {
+      "key": "investigations",
+      "title": "Key investigations",
+      "guidance": "Significant results with dates; pending results and who will follow them up"
+     },
+     {
+      "key": "course",
+      "title": "Course in hospital",
+      "guidance": "Treatment given, procedures / operations with dates, complications, transfusions",
+      "required": true
+     },
+     {
+      "key": "condition_at_discharge",
+      "title": "Condition at discharge",
+      "guidance": "Clinical status, vitals, mobility"
+     },
+     {
+      "key": "discharge_medications",
+      "title": "Medicines on discharge",
+      "guidance": "Generic name, dose, route, frequency, duration; medicines stopped or changed and why",
+      "required": true
+     },
+     {
+      "key": "allergies",
+      "title": "Allergies",
+      "guidance": "Drug, food and other allergies with the reaction; write 'No known allergies' if none"
+     },
+     {
+      "key": "advice",
+      "title": "Advice",
+      "guidance": "Diet, activity, wound / device care, in the patient's language"
+     },
+     {
+      "key": "warning_signs",
+      "title": "When to seek urgent care",
+      "guidance": "Danger signs and the hospital emergency number",
+      "required": true
+     },
+     {
+      "key": "follow_up",
+      "title": "Follow-up",
+      "guidance": "Date, doctor / department, tests to bring",
+      "required": true
+     },
+     {
+      "key": "signature",
+      "title": "Doctor's name and signature",
+      "guidance": "Name, qualification, registration number, date and time; discharge type (routine / LAMA / referred / death)",
+      "required": true
+     }
+    ]
+   },
+   "definition": "Contents follow NABH Hospital Accreditation Standards (5th ed., COP/MOM discharge summary contents) and MoHFW / NHA ABDM discharge summary record structure."
+  },
+  {
+   "code": "OPERATIVE_NOTE",
+   "display": "Operative note",
+   "labels": {
+    "bn": "অপারেশনের নোট",
+    "hi": "ऑपरेशन नोट"
+   },
+   "properties": {
+    "specialty": "operative",
+    "sections": [
+     {
+      "key": "procedure",
+      "title": "Procedure",
+      "guidance": "Name of operation, side / site, elective or emergency, date, start and end time",
+      "required": true
+     },
+     {
+      "key": "team",
+      "title": "Team",
+      "guidance": "Surgeon, assistants, anaesthetist, scrub nurse"
+     },
+     {
+      "key": "safety_checklist",
+      "title": "WHO Surgical Safety Checklist",
+      "guidance": "Sign in, time out, sign out completed; site marked; antibiotic prophylaxis time; instrument and swab counts correct",
+      "required": true
+     },
+     {
+      "key": "anaesthesia",
+      "title": "Anaesthesia",
+      "guidance": "Type of anaesthesia"
+     },
+     {
+      "key": "indication",
+      "title": "Indication and pre-op diagnosis",
+      "guidance": "Why the operation was done"
+     },
+     {
+      "key": "findings",
+      "title": "Operative findings",
+      "guidance": "What was found",
+      "required": true
+     },
+     {
+      "key": "steps",
+      "title": "Procedure details",
+      "guidance": "Position, incision, steps, closure, drains, implants (with batch / serial numbers)",
+      "required": true
+     },
+     {
+      "key": "blood_loss",
+      "title": "Blood loss and fluids",
+      "guidance": "Estimated blood loss, transfusion, urine output"
+     },
+     {
+      "key": "specimens",
+      "title": "Specimens",
+      "guidance": "Specimens sent for histopathology / culture, labelled"
+     },
+     {
+      "key": "complications",
+      "title": "Complications",
+      "guidance": "Intra-operative complications or 'none'"
+     },
+     {
+      "key": "post_op_orders",
+      "title": "Post-operative instructions",
+      "guidance": "Monitoring, analgesia, antibiotics, VTE prophylaxis, diet, mobilisation, drains",
+      "required": true
+     },
+     {
+      "key": "post_op_diagnosis",
+      "title": "Post-operative diagnosis",
+      "guidance": "Final diagnosis after surgery"
+     }
+    ]
+   },
+   "definition": "Aligned with the WHO Surgical Safety Checklist (2009) and RCS England / NABH operative note standards."
+  },
+  {
+   "code": "ANAESTHESIA_PREOP",
+   "display": "Anaesthesia pre-operative assessment",
+   "labels": {
+    "bn": "অ্যানেস্থেসিয়ার আগে মূল্যায়ন",
+    "hi": "एनेस्थीसिया से पहले मूल्यांकन"
+   },
+   "properties": {
+    "specialty": "anaesthesia",
+    "sections": [
+     {
+      "key": "procedure",
+      "title": "Planned procedure",
+      "guidance": "Operation, urgency, surgeon",
+      "required": true
+     },
+     {
+      "key": "history",
+      "title": "Medical history",
+      "guidance": "Cardiac, respiratory, diabetes, kidney, liver, neurological; functional capacity (METs)"
+     },
+     {
+      "key": "anaesthetic_history",
+      "title": "Previous anaesthesia",
+      "guidance": "Previous anaesthetics and problems; family history of anaesthetic problems"
+     },
+     {
+      "key": "medications",
+      "title": "Current medicines",
+      "guidance": "Medicines the patient takes now, including over-the-counter, AYUSH and supplements"
+     },
+     {
+      "key": "allergies",
+      "title": "Allergies",
+      "guidance": "Drug, food and other allergies with the reaction; write 'No known allergies' if none"
+     },
+     {
+      "key": "airway",
+      "title": "Airway assessment",
+      "guidance": "Mallampati, mouth opening, thyromental distance, neck movement, dentition",
+      "required": true
+     },
+     {
+      "key": "examination",
+      "title": "Examination",
+      "guidance": "Vitals, CVS, RS, spine if regional planned"
+     },
+     {
+      "key": "investigations",
+      "title": "Investigations",
+      "guidance": "Results reviewed today and tests ordered"
+     },
+     {
+      "key": "asa",
+      "title": "ASA physical status",
+      "guidance": "ASA grade (I-VI, E if emergency)",
+      "required": true
+     },
+     {
+      "key": "plan",
+      "title": "Anaesthesia plan",
+      "guidance": "Type of anaesthesia, monitoring, post-op analgesia, ICU need",
+      "required": true
+     },
+     {
+      "key": "instructions",
+      "title": "Pre-operative instructions",
+      "guidance": "Fasting times, medicines to continue or stop, consent for anaesthesia taken"
+     }
+    ]
+   }
+  },
+  {
+   "code": "REFERRAL_LETTER",
+   "display": "Referral letter",
+   "labels": {
+    "bn": "রেফারেল চিঠি",
+    "hi": "रेफ़रल पत्र"
+   },
+   "properties": {
+    "specialty": "referral",
+    "sections": [
+     {
+      "key": "to",
+      "title": "Referred to",
+      "guidance": "Doctor / department / hospital; urgency",
+      "required": true
+     },
+     {
+      "key": "reason",
+      "title": "Reason for referral",
+      "guidance": "The question you want answered",
+      "required": true
+     },
+     {
+      "key": "history",
+      "title": "Relevant history",
+      "guidance": "Brief history and examination"
+     },
+     {
+      "key": "medications",
+      "title": "Current medicines",
+      "guidance": "Medicines the patient takes now, including over-the-counter, AYUSH and supplements"
+     },
+     {
+      "key": "allergies",
+      "title": "Allergies",
+      "guidance": "Drug, food and other allergies with the reaction; write 'No known allergies' if none"
+     },
+     {
+      "key": "investigations",
+      "title": "Investigations",
+      "guidance": "Results reviewed today and tests ordered"
+     },
+     {
+      "key": "treatment_given",
+      "title": "Treatment given",
+      "guidance": "What has been tried so far"
+     },
+     {
+      "key": "from",
+      "title": "Referring doctor",
+      "guidance": "Name, registration number, contact"
+     }
+    ]
+   }
+  },
+  {
+   "code": "DEATH_SUMMARY",
+   "display": "Death summary and MCCD information",
+   "labels": {
+    "bn": "মৃত্যুর সারাংশ ও MCCD তথ্য",
+    "hi": "मृत्यु सारांश और MCCD जानकारी"
+   },
+   "properties": {
+    "specialty": "death",
+    "sections": [
+     {
+      "key": "patient_details",
+      "title": "Patient details",
+      "guidance": "Name, age, sex, UHID / IP number, dates of admission"
+     },
+     {
+      "key": "date_time_death",
+      "title": "Date and time of death",
+      "guidance": "As declared, with the declaring doctor",
+      "required": true
+     },
+     {
+      "key": "clinical_summary",
+      "title": "Clinical summary",
+      "guidance": "Presenting illness, course in hospital, treatment given"
+     },
+     {
+      "key": "terminal_events",
+      "title": "Terminal events",
+      "guidance": "Events leading to death; resuscitation attempted or DNR in place"
+     },
+     {
+      "key": "cause_of_death",
+      "title": "Cause of death (MCCD Form 4/4A)",
+      "guidance": "Part I: (a) immediate cause, (b) antecedent cause, (c) underlying cause, with interval between onset and death; Part II: other significant conditions. Do not write mode of dying (e.g. cardiac arrest) alone.",
+      "required": true
+     },
+     {
+      "key": "manner",
+      "title": "Manner of death",
+      "guidance": "Natural / accident / suicide / homicide / pending investigation; MLC and post-mortem if applicable"
+     },
+     {
+      "key": "maternal_info",
+      "title": "Pregnancy status",
+      "guidance": "If female 15-49: pregnant or delivered within 42 days?"
+     },
+     {
+      "key": "family_informed",
+      "title": "Family informed",
+      "guidance": "Who was informed, when, by whom; body handover"
+     },
+     {
+      "key": "signature",
+      "title": "Certifying doctor",
+      "guidance": "Name, registration number, signature, date"
+     }
+    ]
+   },
+   "definition": "Cause-of-death sections follow the WHO international form of the medical certificate of cause of death and the Registrar General of India MCCD scheme (Form 4 / 4A, RBD Act 1969)."
+  },
+  {
+   "code": "PROCEDURE_NOTE",
+   "display": "Procedure note",
+   "labels": {
+    "bn": "প্রসিডিওর নোট",
+    "hi": "प्रक्रिया नोट"
+   },
+   "properties": {
+    "specialty": "procedure",
+    "sections": [
+     {
+      "key": "procedure",
+      "title": "Procedure",
+      "guidance": "Name, site / side, indication, date and time",
+      "required": true
+     },
+     {
+      "key": "consent",
+      "title": "Consent",
+      "guidance": "Written / verbal consent, risks explained",
+      "required": true
+     },
+     {
+      "key": "time_out",
+      "title": "Time out",
+      "guidance": "Patient, procedure and site confirmed"
+     },
+     {
+      "key": "technique",
+      "title": "Technique",
+      "guidance": "Position, asepsis, local anaesthetic, guidance (ultrasound), equipment, number of attempts",
+      "required": true
+     },
+     {
+      "key": "findings",
+      "title": "Findings",
+      "guidance": "What was seen or obtained (e.g. fluid appearance, volume)"
+     },
+     {
+      "key": "specimens",
+      "title": "Specimens",
+      "guidance": "Samples sent and tests requested"
+     },
+     {
+      "key": "complications",
+      "title": "Complications",
+      "guidance": "Any complications or 'none'"
+     },
+     {
+      "key": "post_procedure",
+      "title": "Post-procedure plan",
+      "guidance": "Monitoring, dressing, imaging, follow-up of results"
+     }
+    ]
+   }
+  },
+  {
+   "code": "TELEMEDICINE",
+   "display": "Telemedicine consultation",
+   "labels": {
+    "bn": "টেলিমেডিসিন পরামর্শ",
+    "hi": "टेलीमेडिसिन परामर्श"
+   },
+   "properties": {
+    "specialty": "telemedicine",
+    "sections": [
+     {
+      "key": "consult_details",
+      "title": "Consultation details",
+      "guidance": "Mode (video / audio / text), first or follow-up consult, date and time, platform",
+      "required": true
+     },
+     {
+      "key": "identification",
+      "title": "Identification",
+      "guidance": "Patient identity verified (name, age, address, ID); doctor's name and registration number shared; who else is present (caregiver)",
+      "required": true
+     },
+     {
+      "key": "consent",
+      "title": "Consent",
+      "guidance": "Implied (patient initiated) or explicit consent recorded",
+      "required": true
+     },
+     {
+      "key": "complaints",
+      "title": "Complaints",
+      "guidance": "What the patient came with, in their words, with duration",
+      "required": true
+     },
+     {
+      "key": "history",
+      "title": "History",
+      "guidance": "Past illness, allergies, medicines already taken"
+     },
+     {
+      "key": "examination",
+      "title": "Observations",
+      "guidance": "What could be seen or reported (vitals measured at home, visible findings); limits of remote examination"
+     },
+     {
+      "key": "suitability",
+      "title": "Suitability for teleconsultation",
+      "guidance": "Whether the case can be managed remotely or needs in-person / emergency care"
+     },
+     {
+      "key": "assessment",
+      "title": "Assessment",
+      "guidance": "The doctor's working diagnosis",
+      "required": true
+     },
+     {
+      "key": "plan",
+      "title": "Plan and prescription",
+      "guidance": "Advice and medicines within the permitted lists (List O / A / B) for this consultation type; tests; follow-up",
+      "required": true
+     },
+     {
+      "key": "documentation",
+      "title": "Records",
+      "guidance": "Prescription sent, records kept as per Telemedicine Practice Guidelines"
+     }
+    ]
+   },
+   "definition": "Elements follow the Telemedicine Practice Guidelines, Board of Governors in supersession of the Medical Council of India, 25 March 2020 (now under NMC)."
+  },
+  {
+   "code": "ICU_DAILY",
+   "display": "ICU daily note",
+   "labels": {
+    "bn": "আইসিইউ দৈনিক নোট",
+    "hi": "आईसीयू दैनिक नोट"
+   },
+   "properties": {
+    "specialty": "icu",
+    "sections": [
+     {
+      "key": "overnight",
+      "title": "Overnight events",
+      "guidance": "Events in the last 24 hours",
+      "required": true
+     },
+     {
+      "key": "neuro",
+      "title": "Neurological",
+      "guidance": "GCS / RASS, sedation, analgesia (CPOT/NRS), delirium (CAM-ICU)"
+     },
+     {
+      "key": "cvs",
+      "title": "Cardiovascular",
+      "guidance": "HR, BP, MAP, vasopressors / inotropes with doses, lactate, fluid balance"
+     },
+     {
+      "key": "respiratory",
+      "title": "Respiratory",
+      "guidance": "Airway, ventilator mode and settings, FiO2, PEEP, ABG, SBT readiness"
+     },
+     {
+      "key": "renal",
+      "title": "Renal and fluids",
+      "guidance": "Urine output, creatinine, electrolytes, renal replacement therapy"
+     },
+     {
+      "key": "gi_nutrition",
+      "title": "GI and nutrition",
+      "guidance": "Feeding route and target, bowels, stress ulcer prophylaxis"
+     },
+     {
+      "key": "infection",
+      "title": "Infection",
+      "guidance": "Temperature, WBC, cultures, antibiotics with day number, lines and dates"
+     },
+     {
+      "key": "haem",
+      "title": "Haematology and VTE",
+      "guidance": "Hb, platelets, coagulation, VTE prophylaxis, transfusions"
+     },
+     {
+      "key": "lines_devices",
+      "title": "Lines and devices",
+      "guidance": "Central line, arterial line, catheter, drains: day and need"
+     },
+     {
+      "key": "assessment",
+      "title": "Assessment",
+      "guidance": "Problem list with status",
+      "required": true
+     },
+     {
+      "key": "plan",
+      "title": "Plan",
+      "guidance": "Plan per system; goals for today; family update; FAST HUGS BID checklist",
+      "required": true
+     }
+    ]
+   }
+  },
+  {
+   "code": "UROLOGY",
+   "display": "Urology",
+   "labels": {
+    "bn": "ইউরোলজি",
+    "hi": "यूरोलॉजी"
+   },
+   "properties": {
+    "specialty": "urology",
+    "sections": [
+     {
+      "key": "complaints",
+      "title": "Complaints",
+      "guidance": "What the patient came with, in their words, with duration",
+      "required": true
+     },
+     {
+      "key": "luts",
+      "title": "Urinary symptoms",
+      "guidance": "Storage and voiding symptoms; IPSS score"
+     },
+     {
+      "key": "history",
+      "title": "History",
+      "guidance": "Past illness, allergies, medicines already taken"
+     },
+     {
+      "key": "examination",
+      "title": "Examination",
+      "guidance": "Findings and measurements the doctor said aloud"
+     },
+     {
+      "key": "imaging",
+      "title": "Imaging and uroflow",
+      "guidance": "Ultrasound, PVR, uroflowmetry, CT findings"
+     },
+     {
+      "key": "assessment",
+      "title": "Assessment",
+      "guidance": "The doctor's working diagnosis",
+      "required": true
+     },
+     {
+      "key": "plan",
+      "title": "Plan",
+      "guidance": "Medicines, tests and when to come back",
+      "required": true
+     }
+    ]
+   }
+  },
+  {
+   "code": "RHEUMATOLOGY",
+   "display": "Rheumatology",
+   "labels": {
+    "bn": "রিউমাটোলজি",
+    "hi": "रूमेटोलॉजी"
+   },
+   "properties": {
+    "specialty": "rheumatology",
+    "sections": [
+     {
+      "key": "complaints",
+      "title": "Complaints",
+      "guidance": "What the patient came with, in their words, with duration",
+      "required": true
+     },
+     {
+      "key": "history",
+      "title": "History",
+      "guidance": "Past illness, allergies, medicines already taken"
+     },
+     {
+      "key": "joint_count",
+      "title": "Joint assessment",
+      "guidance": "Tender and swollen joint counts; disease activity score (DAS28 / CDAI)"
+     },
+     {
+      "key": "examination",
+      "title": "Examination",
+      "guidance": "Findings and measurements the doctor said aloud"
+     },
+     {
+      "key": "serology",
+      "title": "Serology and imaging",
+      "guidance": "RF, anti-CCP, ANA, inflammatory markers, X-rays"
+     },
+     {
+      "key": "assessment",
+      "title": "Assessment",
+      "guidance": "The doctor's working diagnosis",
+      "required": true
+     },
+     {
+      "key": "plan",
+      "title": "Plan",
+      "guidance": "Medicines, tests and when to come back",
+      "required": true
+     }
+    ]
+   }
+  },
+  {
+   "code": "NEONATOLOGY",
+   "display": "Neonatal note",
+   "labels": {
+    "bn": "নবজাতক নোট",
+    "hi": "नवजात नोट"
+   },
+   "properties": {
+    "specialty": "neonatology",
+    "sections": [
+     {
+      "key": "birth_details",
+      "title": "Birth details",
+      "guidance": "Gestation, birth weight, mode of delivery, Apgar, resuscitation",
+      "required": true
+     },
+     {
+      "key": "maternal_history",
+      "title": "Maternal history",
+      "guidance": "Antenatal problems, infections, steroids, blood group"
+     },
+     {
+      "key": "examination",
+      "title": "Examination",
+      "guidance": "Newborn examination findings"
+     },
+     {
+      "key": "feeding",
+      "title": "Feeding",
+      "guidance": "Breastfeeding, volume, weight change"
+     },
+     {
+      "key": "jaundice",
+      "title": "Jaundice",
+      "guidance": "Onset, bilirubin values, phototherapy"
+     },
+     {
+      "key": "assessment",
+      "title": "Assessment",
+      "guidance": "The doctor's working diagnosis",
+      "required": true
+     },
+     {
+      "key": "plan",
+      "title": "Plan",
+      "guidance": "Medicines, tests and when to come back",
+      "required": true
+     }
+    ]
+   }
+  }
+ ]
+}

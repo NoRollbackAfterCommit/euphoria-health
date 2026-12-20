@@ -65,12 +65,11 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
               avatar: InitialsAvatar(name.isEmpty ? '?' : name.substring(0, 1), color: EhColors.pink, size: 28),
               label: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
               backgroundColor: Colors.white,
-              side: BorderSide.none,
+              side: const BorderSide(color: EhColors.lineStrong),
               onPressed: () => context.push('/family')
             ),
             const SizedBox(width: 8),
             TextButton.icon(
-              style: TextButton.styleFrom(foregroundColor: Colors.white),
               onPressed: () => context.push('/family'),
               icon: const Icon(Icons.swap_horiz_rounded),
               label: Text(context.tr('Change', 'বদলান', 'बदलें'))
@@ -93,8 +92,8 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [BoxShadow(color: _m.color.withValues(alpha: 0.18), blurRadius: 18, offset: const Offset(0, 8))]
+        borderRadius: BorderRadius.circular(EhSpace.radius),
+        border: Border.all(color: EhColors.line)
       ),
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -118,10 +117,10 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
           const SizedBox(height: 14),
           Row(
             children: [
-              Expanded(child: _countBubble(context, outside, context.tr('outside range', 'সীমার বাইরে', 'सीमा से बाहर'), EhColors.rose, Icons.flag_rounded)),
+              Expanded(child: _countBubble(context, outside, context.tr('outside range', 'সীমার বাইরে', 'सीमा से बाहर'), EhColors.critical, Icons.flag_outlined)),
               const SizedBox(width: 10),
               Expanded(
-                child: _countBubble(context, tests - outside, context.tr('in range', 'স্বাভাবিক', 'सामान्य'), EhColors.green, Icons.check_circle_rounded)
+                child: _countBubble(context, tests - outside, context.tr('in range', 'স্বাভাবিক', 'सामान्य'), EhColors.good, Icons.check_circle_outline_rounded)
               )
             ]
           ),
@@ -130,7 +129,6 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
             children: [
               Expanded(
                 child: FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: _m.color),
                   onPressed: () => context.push('/reports/${r['id']}'),
                   icon: const Icon(Icons.auto_stories_rounded),
                   label: Text(context.tr('See explanation', 'ব্যাখ্যা দেখুন', 'व्याख्या देखें'))
@@ -139,7 +137,7 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
               const SizedBox(width: 10),
               IconButton.filledTonal(
                 iconSize: 28,
-                style: IconButton.styleFrom(minimumSize: const Size(52, 52), backgroundColor: _m.tint, foregroundColor: _m.deep),
+                style: IconButton.styleFrom(minimumSize: const Size(52, 52), backgroundColor: Colors.white, foregroundColor: EhColors.midnight, side: const BorderSide(color: EhColors.lineStrong)),
                 tooltip: context.tr('Listen', 'শুনুন', 'सुनें'),
                 onPressed: () => context.push('/reports/${r['id']}'),
                 icon: const Icon(Icons.volume_up_rounded)
@@ -153,20 +151,20 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
 
   Widget _countBubble(BuildContext context, int n, String label, Color color, IconData icon) => Container(
     padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(18)),
+    decoration: BoxDecoration(color: EhColors.surface2, border: Border.all(color: EhColors.line), borderRadius: BorderRadius.circular(10)),
     child: Row(
       children: [
-        Icon(icon, color: color, size: 26),
+        Icon(icon, color: color, size: 22),
         const SizedBox(width: 8),
         Text(
           context.n(n),
-          style: ehHeading(28, color: Color.lerp(color, Colors.black, 0.3)!, weight: FontWeight.w700)
+          style: ehHeading(26, color: color, weight: FontWeight.w700)
         ),
         const SizedBox(width: 6),
         Expanded(
           child: Text(
             label,
-            style: TextStyle(fontWeight: FontWeight.w700, color: Color.lerp(color, Colors.black, 0.35))
+            style: const TextStyle(fontWeight: FontWeight.w600, color: EhColors.text2)
           )
         )
       ]
@@ -226,7 +224,7 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
           Expanded(
             child: Column(
               children: [
-                IconTile(f.$1, color: f.$2, size: 56),
+                IconTile(f.$1, color: f.$2, size: 48),
                 const SizedBox(height: 6),
                 Text(f.$3, style: const TextStyle(fontWeight: FontWeight.w700))
               ]
@@ -249,7 +247,6 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
       )
     ),
     FilledButton.icon(
-      style: FilledButton.styleFrom(backgroundColor: _m.color),
       onPressed: () => context.push('/family'),
       icon: const Icon(Icons.group_add_rounded),
       label: Text(context.tr('Add a family member', 'পরিবারের সদস্য যোগ করুন', 'परिवार जोड़ें'))
@@ -304,7 +301,6 @@ class _ReportExplainedScreenState extends State<ReportExplainedScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor: _m.color),
                 onPressed: () => context.push('/reports/${widget.reportId}/share'),
                 icon: const Icon(Icons.qr_code_2_rounded),
                 label: Text(context.tr('Show doctor', 'ডাক্তারকে দেখান', 'डॉक्टर को दिखाएँ'))
@@ -323,10 +319,10 @@ class _ReportExplainedScreenState extends State<ReportExplainedScreen> {
               children: [
                 ProgressRing(
                   value: total == 0 ? 0 : inRange.length / total,
-                  color: EhColors.green,
-                  track: EhColors.rose.withValues(alpha: 0.55),
-                  size: 84,
-                  stroke: 11,
+                  color: EhColors.good,
+                  track: const Color(0xFFF0C8CD),
+                  size: 80,
+                  stroke: 8,
                   center: Text('${context.n(inRange.length)}/${context.n(total)}', style: ehHeading(17, weight: FontWeight.w700))
                 ),
                 const SizedBox(width: 14),
@@ -342,8 +338,8 @@ class _ReportExplainedScreenState extends State<ReportExplainedScreen> {
           if (flagged.isNotEmpty)
             SectionTitle(
               context.tr('Outside range: see these first', 'সীমার বাইরে, আগে এগুলো দেখুন', 'सीमा से बाहर: पहले ये देखें'),
-              icon: Icons.flag_rounded,
-              color: EhColors.rose
+              icon: Icons.flag_outlined,
+              color: EhColors.critical
             ),
           for (final t in flagged) _flaggedCard(context, t),
           EhCard(
@@ -352,13 +348,13 @@ class _ReportExplainedScreenState extends State<ReportExplainedScreen> {
               children: [
                 Row(
                   children: [
-                    const IconTile(Icons.check_circle_rounded, color: EhColors.green, size: 42),
+                    const IconTile(Icons.check_circle_outline_rounded, color: EhColors.good, size: 40),
                     const SizedBox(width: 12),
                     Expanded(child: Text('${context.tr('In range', 'স্বাভাবিক সীমার মধ্যে', 'सामान्य')} ${context.n(inRange.length)}', style: ehHeading(17))),
                     AnimatedRotation(
                       turns: showInRange ? 0.5 : 0,
                       duration: const Duration(milliseconds: 200),
-                      child: const Icon(Icons.expand_more_rounded, size: 30)
+                      child: const Icon(Icons.expand_more_rounded, size: 26, color: EhColors.text3)
                     )
                   ]
                 ),
@@ -422,7 +418,7 @@ class _ReportExplainedScreenState extends State<ReportExplainedScreen> {
             children: [
               Text(
                 context.n(t['value']),
-                style: ehHeading(36, color: tone.fg, weight: FontWeight.w700)
+                style: ehHeading(32, color: tone.fg, weight: FontWeight.w700)
               ),
               const SizedBox(width: 6),
               Padding(
@@ -480,7 +476,7 @@ class RangeBar extends StatelessWidget {
                     height: h,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(999),
-                      gradient: const LinearGradient(colors: [Color(0xFFFFD6A5), Color(0xFFFDE9B2)])
+                      color: const Color(0xFFE9EBF0)
                     )
                   )
                 ),
@@ -490,7 +486,7 @@ class RangeBar extends StatelessWidget {
                   width: w * (pos(high) - pos(low)),
                   child: Container(
                     height: h,
-                    decoration: BoxDecoration(color: const Color(0xFF86EFAC), borderRadius: BorderRadius.circular(4))
+                    decoration: BoxDecoration(color: const Color(0xFFBFE3CF), borderRadius: BorderRadius.circular(2))
                   )
                 ),
                 Positioned(
@@ -518,8 +514,7 @@ class RangeBar extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: color,
                       shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 3),
-                      boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)]
+                      border: Border.all(color: Colors.white, width: 3)
                     )
                   )
                 ),
@@ -528,7 +523,7 @@ class RangeBar extends StatelessWidget {
                   left: (w * pos(value) - 20).clamp(0, w - 40),
                   child: Text(
                     context.n(_fmt(value)),
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: color)
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: color)
                   )
                 )
               ]
@@ -566,7 +561,6 @@ class TestDetailScreen extends StatelessWidget {
         title: context.txt(d['test']),
         subtitle: context.tr('Health check-up, 19 Dec 2026', 'হেলথ চেকআপ, ১৯ ডিসেম্বর ২০২৬', 'हेल्थ चेकअप, 19 दिसंबर 2026'),
         bottom: FilledButton.icon(
-          style: FilledButton.styleFrom(backgroundColor: _m.color),
           onPressed: () => context.push('/reports/$reportId/tests/$testId/questions?lab_test_id=${d['lab_test_id'] ?? testId}'),
           icon: const Icon(Icons.quiz_rounded),
           label: Text(context.tr('Questions and answers', 'প্রশ্ন ও উত্তর দেখুন', 'सवाल और जवाब'))
@@ -581,7 +575,7 @@ class TestDetailScreen extends StatelessWidget {
                   children: [
                     Text(
                       context.n(d['value']),
-                      style: ehHeading(52, color: tone.fg, weight: FontWeight.w700)
+                      style: ehHeading(48, color: tone.fg, weight: FontWeight.w700)
                     ),
                     const SizedBox(width: 8),
                     Padding(
@@ -601,7 +595,7 @@ class TestDetailScreen extends StatelessWidget {
                     Container(
                       width: 14,
                       height: 14,
-                      decoration: BoxDecoration(color: const Color(0xFF86EFAC), borderRadius: BorderRadius.circular(4))
+                      decoration: BoxDecoration(color: const Color(0xFFBFE3CF), borderRadius: BorderRadius.circular(2))
                     ),
                     const SizedBox(width: 6),
                     Text(
@@ -617,7 +611,7 @@ class TestDetailScreen extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const IconTile(Icons.lightbulb_rounded, color: EhColors.amber, size: 44),
+                const IconTile(Icons.lightbulb_outline_rounded, color: EhColors.watch, size: 40),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(context.txt(d['meaning']), style: const TextStyle(fontSize: 16, height: 1.45, color: EhColors.midnight))
@@ -670,11 +664,7 @@ class TestDetailScreen extends StatelessWidget {
               padding: const EdgeInsets.all(14),
               child: Row(
                 children: [
-                  CircleAvatar(
-                    radius: 18,
-                    backgroundColor: _m.tint,
-                    child: Icon(Icons.help_rounded, color: _m.deep)
-                  ),
+                  const Icon(Icons.help_outline_rounded, color: EhColors.text3, size: 24),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -709,11 +699,14 @@ class _TrendChart extends StatelessWidget {
       LineChartData(
         minY: minY,
         maxY: maxY,
-        gridData: const FlGridData(show: false),
+        gridData: FlGridData(
+          drawVerticalLine: false,
+          getDrawingHorizontalLine: (_) => const FlLine(color: EhColors.line, strokeWidth: 1)
+        ),
         borderData: FlBorderData(show: false),
         rangeAnnotations: low != null && high != null
             ? RangeAnnotations(
-                horizontalRangeAnnotations: [HorizontalRangeAnnotation(y1: low!, y2: high!, color: const Color(0xFF86EFAC).withValues(alpha: 0.35))]
+                horizontalRangeAnnotations: [HorizontalRangeAnnotation(y1: low!, y2: high!, color: const Color(0xFFBFE3CF).withValues(alpha: 0.5))]
               )
             : null,
         titlesData: FlTitlesData(
@@ -740,25 +733,18 @@ class _TrendChart extends StatelessWidget {
         lineBarsData: [
           LineChartBarData(
             spots: [for (var i = 0; i < vals.length; i++) FlSpot(i.toDouble(), vals[i])],
-            isCurved: true,
+            isCurved: false,
             color: color,
-            barWidth: 4,
+            barWidth: 2.5,
             dotData: FlDotData(
               getDotPainter: (s, _, _, i) => FlDotCirclePainter(
-                radius: i == vals.length - 1 ? 7 : 5,
-                color: i == vals.length - 1 ? EhColors.rose : color,
+                radius: i == vals.length - 1 ? 5.5 : 4,
+                color: i == vals.length - 1 ? EhColors.critical : color,
                 strokeColor: Colors.white,
                 strokeWidth: 2
               )
             ),
-            belowBarData: BarAreaData(
-              show: true,
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [color.withValues(alpha: 0.25), color.withValues(alpha: 0)]
-              )
-            )
+            belowBarData: BarAreaData(show: false)
           )
         ],
         showingTooltipIndicators: const [],
@@ -796,7 +782,6 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
         title: context.tr('Questions and answers', 'প্রশ্ন ও উত্তর', 'सवाल और जवाब'),
         subtitle: context.txt(ReportsRepository.hb),
         bottom: FilledButton.icon(
-          style: FilledButton.styleFrom(backgroundColor: EhColors.green),
           onPressed: () => callNumber(context, '${d['lab_phone']}'),
           icon: const Icon(Icons.call_rounded),
           label: Text(context.tr('Call the lab', 'ল্যাবে ফোন করুন', 'लैब को कॉल करें'))
@@ -859,8 +844,8 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
                 FilledButton.tonalIcon(
                   style: FilledButton.styleFrom(
                     minimumSize: const Size(44, 44),
-                    backgroundColor: c.withValues(alpha: 0.14),
-                    foregroundColor: Color.lerp(c, Colors.black, 0.35)
+                    backgroundColor: EhColors.cobaltTint,
+                    foregroundColor: EhColors.cobaltText
                   ),
                   onPressed: () => toast(context, context.tr('Playing the answer', 'উত্তর শোনানো হচ্ছে', 'उत्तर चल रहा है'), icon: Icons.volume_up_rounded),
                   icon: const Icon(Icons.volume_up_rounded),
@@ -904,9 +889,7 @@ class _FamilyMembersScreenState extends State<FamilyMembersScreen> {
       showLang: true,
       title: context.tr('Family', 'পরিবার', 'परिवार'),
       subtitle: context.tr('Whose reports to see', 'কার রিপোর্ট দেখবেন', 'किसकी रिपोर्ट देखें'),
-      gradient: const LinearGradient(colors: [Color(0xFF6D28D9), EhColors.violet, EhColors.pink]),
       bottom: FilledButton.icon(
-        style: FilledButton.styleFrom(backgroundColor: _m.color),
         onPressed: () => _add(context),
         icon: const Icon(Icons.group_add_rounded),
         label: Text(context.tr('Add a member', 'সদস্য যোগ করুন', 'सदस्य जोड़ें'))
@@ -914,14 +897,14 @@ class _FamilyMembersScreenState extends State<FamilyMembersScreen> {
       children: [
         for (var i = 0; i < list.length; i++)
           EhCard(
-            border: i == viewing ? _m.color : null,
+            border: i == viewing ? EhColors.cobalt : null,
             onTap: () {
               setState(() => viewing = i);
               context.go('/reports');
             },
             child: Row(
               children: [
-                InitialsAvatar('${list[i]['name']}'.substring(0, 1), color: [EhColors.pink, EhColors.sky, EhColors.amber, EhColors.green][i % 4], size: 54),
+                InitialsAvatar('${list[i]['name']}'.substring(0, 1), color: [EhColors.pink, EhColors.sky, EhColors.amber, EhColors.green][i % 4], size: 48),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -1032,7 +1015,6 @@ class _AddMemberSheetState extends State<_AddMemberSheet> {
         ],
         const SizedBox(height: 12),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: _m.color),
           onPressed: () async {
             if (!sent) {
               await widget.repo.addFamily(name.text, phone.text);
@@ -1078,12 +1060,11 @@ class _ShareScreenState extends State<ShareScreen> {
         icon: Icons.qr_code_2_rounded,
         title: context.tr('Show my doctor', 'ডাক্তারকে রিপোর্ট দেখান', 'डॉक्टर को दिखाएँ'),
         subtitle: context.tr('No app needed for the doctor', 'ডাক্তারের অ্যাপ লাগবে না', 'डॉक्टर को ऐप नहीं चाहिए'),
-        gradient: const LinearGradient(colors: [Color(0xFF6D28D9), EhColors.violet, EhColors.teal]),
         bottom: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF25D366), minimumSize: const Size.fromHeight(52)),
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF128C4A), minimumSize: const Size.fromHeight(52)),
               onPressed: closed
                   ? null
                   : () => toast(context, context.tr('Opening WhatsApp', 'হোয়াটসঅ্যাপ খুলছে', 'व्हाट्सऐप खुल रहा है'), icon: Icons.send_rounded),
@@ -1114,14 +1095,14 @@ class _ShareScreenState extends State<ShareScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: _m.color, width: 3)
+                      borderRadius: BorderRadius.circular(EhSpace.radius),
+                      border: Border.all(color: EhColors.line, width: 1)
                     ),
                     child: QrImageView(
                       data: '${d['url']}',
                       size: 190,
-                      eyeStyle: QrEyeStyle(color: _m.deep, eyeShape: QrEyeShape.circle),
-                      dataModuleStyle: const QrDataModuleStyle(color: EhColors.midnight, dataModuleShape: QrDataModuleShape.circle)
+                      eyeStyle: const QrEyeStyle(color: EhColors.midnight, eyeShape: QrEyeShape.square),
+                      dataModuleStyle: const QrDataModuleStyle(color: EhColors.midnight, dataModuleShape: QrDataModuleShape.square)
                     )
                   )
                 ),

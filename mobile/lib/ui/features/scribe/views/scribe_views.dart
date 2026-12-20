@@ -137,7 +137,7 @@ class _ConsentScreenState extends State<ConsentScreen> {
             const SizedBox(width: 10),
             Expanded(
                 child: FilledButton.icon(
-                    style: FilledButton.styleFrom(backgroundColor: EhColors.green, minimumSize: const Size.fromHeight(58)),
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(58)),
                     onPressed: busy ? null : () => _answer(true),
                     icon: const Icon(Icons.thumb_up_alt_rounded),
                     label: const Text('Patient agreed')))
@@ -247,8 +247,6 @@ class _RecordingScreenState extends State<RecordingScreen> {
     return Scaffold(
         backgroundColor: EhColors.midnight,
         body: Container(
-            decoration: const BoxDecoration(
-                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0F3D3A), EhColors.midnight])),
             padding: EdgeInsets.fromLTRB(16, top + 8, 16, 16),
             child: Column(children: [
               Row(children: [
@@ -263,9 +261,7 @@ class _RecordingScreenState extends State<RecordingScreen> {
               Container(
                   width: 220,
                   height: 220,
-                  decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(colors: [(paused ? EhColors.amber : EhColors.teal).withValues(alpha: 0.5), Colors.transparent])),
+                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: 0.14), width: 1.5)),
                   alignment: Alignment.center,
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     ValueListenableBuilder<int>(
@@ -276,14 +272,14 @@ class _RecordingScreenState extends State<RecordingScreen> {
                         tone: paused ? Tone.watch : Tone.good, icon: paused ? Icons.pause_rounded : Icons.graphic_eq_rounded, big: true)
                   ])),
               const SizedBox(height: 16),
-              Waveform(color: paused ? EhColors.amber : EhColors.aqua, active: !paused, height: 64, bars: 40),
+              Waveform(color: paused ? Colors.white24 : const Color(0xFF8FA2FF), active: !paused, height: 56, bars: 40),
               const Spacer(),
               SpeakerToggle(speaker: speech.speaker, onChanged: (s) => setState(() => speech.speaker = s)),
               const SizedBox(height: 10),
               Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(18)),
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(EhSpace.radius)),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       const Expanded(
@@ -322,7 +318,7 @@ class _RecordingScreenState extends State<RecordingScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                     child: FilledButton.icon(
-                        style: FilledButton.styleFrom(backgroundColor: EhColors.rose, minimumSize: const Size.fromHeight(64)),
+                        style: FilledButton.styleFrom(backgroundColor: EhColors.critical, minimumSize: const Size.fromHeight(64)),
                         onPressed: stopping
                             ? null
                             : () async {
@@ -359,7 +355,7 @@ class SpeakerToggle extends StatelessWidget {
         child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: on ? color : Colors.transparent, borderRadius: BorderRadius.circular(32)),
+            decoration: BoxDecoration(color: on ? color : Colors.transparent, borderRadius: BorderRadius.circular(12)),
             child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -378,10 +374,10 @@ class SpeakerToggle extends StatelessWidget {
             child: Container(
                 height: 64,
                 padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(36)),
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(16)),
                 child: Row(children: [
-                  half('Doctor', Icons.medical_services_rounded, EhColors.sky, !patient),
-                  half('Patient', Icons.person_rounded, EhColors.pink, patient)
+                  half('Doctor', Icons.medical_services_rounded, EhColors.cobalt, !patient),
+                  half('Patient', Icons.person_rounded, EhColors.cobalt, patient)
                 ]))));
   }
 }
@@ -422,11 +418,10 @@ class _ScribeOfflineScreenState extends State<ScribeOfflineScreen> {
         icon: Icons.cloud_off_rounded,
         title: 'Cannot reach the clinic server',
         subtitle: 'The recording for Sharmila Dutta is safe on this phone. It is sent when the connection returns.',
-        gradient: const LinearGradient(colors: [Color(0xFF334155), Color(0xFF0F766E), EhColors.teal]),
         heroBottom: const StatusChip('No connection to the clinic', tone: Tone.watch, icon: Icons.wifi_off_rounded, big: true),
         bottom: Column(mainAxisSize: MainAxisSize.min, children: [
           FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: _m.color, minimumSize: const Size.fromHeight(52)),
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
               onPressed: trying ? null : _retry,
               icon: const Icon(Icons.refresh_rounded),
               label: const Text('Try again now')),
@@ -518,7 +513,6 @@ class _NoteCheckScreenState extends State<NoteCheckScreen> {
               StatusChip(toCheck == 0 ? 'All checked' : '$toCheck to check', tone: toCheck == 0 ? Tone.good : Tone.watch, big: true)
             ]),
             bottom: FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor: _m.color),
                 onPressed: () async {
                   unawaited(widget.repo.confirmNote(widget.noteId));
                   unawaited(context.push('/scribe/note/${widget.noteId}/medicines'));
@@ -614,7 +608,7 @@ class _NoteCheckScreenState extends State<NoteCheckScreen> {
               const SizedBox(height: 10),
               TextField(controller: c, maxLines: 4, autofocus: true),
               const SizedBox(height: 10),
-              FilledButton(style: FilledButton.styleFrom(backgroundColor: _m.color), onPressed: () => Navigator.pop(context, c.text), child: const Text('Save'))
+              FilledButton(onPressed: () => Navigator.pop(context, c.text), child: const Text('Save'))
             ])));
     if (v != null && mounted) {
       setState(() => edits['${l['id']}'] = v);
@@ -633,8 +627,12 @@ class _Steps extends StatelessWidget {
           Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                  color: i + 1 == step ? Colors.white : Colors.white.withValues(alpha: i + 1 < step ? 0.45 : 0.18), borderRadius: BorderRadius.circular(999)),
-              child: Text(s, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: i + 1 == step ? _m.deep : Colors.white))),
+                  color: i + 1 == step ? EhColors.midnight : (i + 1 < step ? EhColors.goodTint : EhColors.surface2),
+                  border: Border.all(color: i + 1 == step ? EhColors.midnight : EhColors.line),
+                  borderRadius: BorderRadius.circular(999)),
+              child: Text(s,
+                  style: TextStyle(
+                      fontWeight: FontWeight.w600, fontSize: 12.5, color: i + 1 == step ? Colors.white : (i + 1 < step ? EhColors.good : EhColors.text2)))),
           if (i < 2) const SizedBox(width: 4)
         ]
       ]);
@@ -672,7 +670,6 @@ class _MedicinesCheckScreenState extends State<MedicinesCheckScreen> {
               StatusChip(open == 0 ? 'All matched' : '$open to check', tone: open == 0 ? Tone.good : Tone.watch, big: true)
             ]),
             bottom: FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor: _m.color),
                 onPressed: () {
                   widget.repo.confirmRx(widget.noteId);
                   context.push('/scribe/note/${widget.noteId}/sign');
@@ -774,7 +771,6 @@ class _FormularySheetState extends State<_FormularySheet> {
                   trailing: k == 0 ? const ColorChip('Closest name', color: EhColors.teal) : null,
                   onTap: () => setState(() => pick = k))),
         FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: _m.color),
             onPressed: options.isEmpty
                 ? null
                 : () => Navigator.pop(context, ('${options[pick]['id']}', '${options[pick]['name']} ${'${options[pick]['form']}'.toLowerCase()}')),
@@ -870,7 +866,7 @@ class _SignScreenState extends State<SignScreen> {
 
   Widget _stat(IconData icon, String value, String label, Color color) => Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(18)),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(EhSpace.radius)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Icon(icon, color: color, size: 26),
         const Spacer(),

@@ -41,14 +41,14 @@ function Form({ d }: { d: S }) {
       {!d.line.connected && (
         <Card className="overflow-hidden border-critical/40">
           <div className="flex flex-wrap items-center gap-3 bg-critical-bg px-5 py-4">
-            <span className="inline-flex size-11 items-center justify-center rounded-2xl bg-critical text-white"><WifiOff className="size-5" /></span>
-            <div className="flex-1 min-w-[220px]"><div className="font-heading text-[17px] text-critical">Telephone line not connected</div><div className="text-[13.5px] text-text2">{d.line.error}</div></div>
+            <span className="inline-flex size-9 items-center justify-center rounded-lg bg-critical-bg text-critical"><WifiOff className="size-[18px]" /></span>
+            <div className="flex-1 min-w-[220px]"><div className="text-[15px] font-semibold text-critical">Telephone line not connected</div><div className="text-[13.5px] text-text2">{d.line.error}</div></div>
             <StatusChip status="watch" icon={Clock}>{d.waiting_calls} calls waiting</StatusChip>
             <Button icon={Plug} variant="danger" loading={test.isPending} onClick={() => test.mutate()}>Test the line</Button>
           </div>
           <ol className="grid gap-2 p-4 md:grid-cols-4">
             {d.line.steps.map((s, i) => (
-              <li key={s} className="flex gap-2 rounded-xl bg-mist p-3 text-[13px]"><span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-critical text-[12px] font-bold text-white">{i + 1}</span>{s}</li>
+              <li key={s} className="flex gap-2 rounded-lg bg-mist p-3 text-[13px]"><span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-critical text-[12px] font-semibold text-white">{i + 1}</span>{s}</li>
             ))}
           </ol>
           {test.data && !test.data.ok && <div className="px-5 pb-4 text-[13px] text-critical">Still not answering: {test.data.error}</div>}
@@ -61,7 +61,7 @@ function Form({ d }: { d: S }) {
             {DAYS.map((x) => {
               const on = f.days.includes(x)
               return <button key={x} type="button" onClick={() => set('days', on ? f.days.filter((y) => y !== x) : [...f.days, x])}
-                className={clsx('size-11 cursor-pointer rounded-xl text-[13px] font-bold capitalize', on ? 'bg-[#EC4899] text-white' : 'bg-mist text-text3')}>{x.slice(0, 2)}</button>
+                className={clsx('size-11 cursor-pointer rounded-lg text-[13px] font-semibold capitalize', on ? 'border-[#b8c3fb] bg-cobalt-tint text-cobalt-text' : 'bg-mist text-text3')}>{x.slice(0, 2)}</button>
             })}
           </div>
           <div className="mt-4 grid grid-cols-2 gap-3">
@@ -78,7 +78,7 @@ function Form({ d }: { d: S }) {
           <div className="mt-4 mb-2 text-[13px] font-semibold text-text2">After the last try</div>
           <div className="grid grid-cols-3 gap-2">
             <Choice on={f.after_last_try === 'whatsapp'} onClick={() => set('after_last_try', 'whatsapp')} icon={MessageCircle} label="WhatsApp link" hex="#10B981" />
-            <Choice on={f.after_last_try === 'task'} onClick={() => set('after_last_try', 'task')} icon={ClipboardList} label="Task for a person" hex="#0EA5E9" />
+            <Choice on={f.after_last_try === 'task'} onClick={() => set('after_last_try', 'task')} icon={ClipboardList} label="Task for a person" hex="#3A7CC0" />
             <Choice on={f.after_last_try === 'stop'} onClick={() => set('after_last_try', 'stop')} icon={StopCircle} label="Stop" hex="#94A3B8" />
           </div>
         </Panel>
@@ -102,7 +102,7 @@ function Form({ d }: { d: S }) {
         <ul className="space-y-2">
           {d.history.map((h, i) => (
             <li key={i} className="flex flex-wrap items-center gap-2 text-[13.5px]">
-              <span className="size-2 rounded-full bg-[#EC4899]" /><b>{h.by_name}</b><span className="text-text3">{fmtDateTime(h.occurred_at)}</span>
+              <span className="size-2 rounded-full bg-[#B5527A]" /><b>{h.by_name}</b><span className="text-text3">{fmtDateTime(h.occurred_at)}</span>
               <span className="text-text2">{Object.entries(h.after ?? {}).map(([k, v]) => `${k.replace(/_/g, ' ')}: ${typeof v === 'string' ? v : JSON.stringify(v)}`).join(' · ')}</span>
             </li>
           ))}
@@ -113,7 +113,7 @@ function Form({ d }: { d: S }) {
         {dirty ? <StatusChip status="watch">Unsaved changes</StatusChip> : <StatusChip status="neutral" icon={PhoneOff}>No unsaved changes</StatusChip>}
         <div className="flex-1" />
         {dirty && <Button variant="secondary" onClick={() => setF(init)}>Discard</Button>}
-        <Button icon={Save} disabled={!dirty || bad} loading={save.isPending} onClick={() => save.mutate()} className="!bg-[#EC4899]">Save settings</Button>
+        <Button icon={Save} disabled={!dirty || bad} loading={save.isPending} onClick={() => save.mutate()} className="!bg-[#B5527A]">Save settings</Button>
       </Card>
       {save.error && <div className="text-[13px] text-critical">{save.error.message}</div>}
     </>
@@ -125,9 +125,9 @@ function Stepper({ label, value, onChange, min, max, step = 1 }: { label: string
     <div>
       <div className="mb-1.5 text-[13px] font-semibold text-text2">{label}</div>
       <div className="flex items-center gap-2">
-        <button type="button" onClick={() => onChange(Math.max(min, value - step))} className="inline-flex size-10 cursor-pointer items-center justify-center rounded-xl bg-mist hover:bg-line"><Minus className="size-4" /></button>
-        <span className="w-14 text-center font-heading text-[24px]">{value}</span>
-        <button type="button" onClick={() => onChange(Math.min(max, value + step))} className="inline-flex size-10 cursor-pointer items-center justify-center rounded-xl bg-[#FDE7F3] text-[#EC4899] hover:bg-[#fbcfe8]"><Plus className="size-4" /></button>
+        <button type="button" onClick={() => onChange(Math.max(min, value - step))} className="inline-flex size-10 cursor-pointer items-center justify-center rounded-lg bg-mist hover:bg-line"><Minus className="size-4" /></button>
+        <span className="w-14 text-center text-[19px] font-semibold leading-7">{value}</span>
+        <button type="button" onClick={() => onChange(Math.min(max, value + step))} className="inline-flex size-10 cursor-pointer items-center justify-center rounded-lg bg-[#FAF0F4] text-[#B5527A] hover:bg-[#F2D5E1]"><Plus className="size-4" /></button>
       </div>
     </div>
   )

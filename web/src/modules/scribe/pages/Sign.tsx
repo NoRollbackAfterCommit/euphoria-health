@@ -46,7 +46,7 @@ function Body({ d, id }: { d: Preview; id: string }) {
       <div className="flex flex-wrap items-center gap-4">
         <Avatar name={d.patient.name} size={48} />
         <div className="flex-1 min-w-[220px]">
-          <h1 className="text-[26px] leading-8">{d.signed ? 'Signed note' : 'Sign and send'} · {d.patient.name}, {d.patient.age}</h1>
+          <h1 className="text-[21px] leading-7">{d.signed ? 'Signed note' : 'Sign and send'} · {d.patient.name}, {d.patient.age}</h1>
           <div className="text-[13.5px] text-text2">{d.signed ? 'Issued and locked · changes need a new note' : 'Nothing prints, sends or exports until you sign'}</div>
         </div>
         <StepHeader step={2} />
@@ -54,28 +54,28 @@ function Body({ d, id }: { d: Preview; id: string }) {
 
       <div className="grid gap-5 lg:grid-cols-[1.35fr_1fr]">
         {/* paper preview */}
-        <Card className="overflow-hidden p-0 shadow-[0_18px_40px_-24px_rgba(14,22,51,.35)]">
-          <div className="flex items-center gap-3 px-6 py-4 text-white" style={{ background: 'linear-gradient(120deg,#0f766e,#14B8A6 60%,#5EEAD4)' }}>
-            <span className="inline-flex size-10 items-center justify-center rounded-xl bg-white/20"><Stethoscope className="size-5" /></span>
-            <div className="flex-1"><div className="font-heading text-[17px]">Meghna Hospital, Kolkata</div><div className="text-[12.5px] text-white/80">{d.facility}</div></div>
-            <div className="text-right text-[12.5px]"><div>{fmtDate(d.date)}</div><div className="text-white/80">{d.doctor}</div></div>
+        <Card className="overflow-hidden p-0 shadow-[var(--shadow-raise)]">
+          <div className="flex items-center gap-3 border-b-2 border-scribe-500 px-6 py-4">
+            <span className="inline-flex size-10 items-center justify-center rounded-lg bg-subtle border border-line"><Stethoscope className="size-5" /></span>
+            <div className="flex-1"><div className="text-[15px] font-semibold">Meghna Hospital, Kolkata</div><div className="text-[12.5px] text-text3">{d.facility}</div></div>
+            <div className="text-right text-[12.5px]"><div>{fmtDate(d.date)}</div><div className="text-text3">{d.doctor}</div></div>
           </div>
           <div className="space-y-4 px-6 py-5">
-            <div className="flex flex-wrap gap-x-6 gap-y-1 rounded-xl bg-mist px-3 py-2 text-[13.5px]">
+            <div className="flex flex-wrap gap-x-6 gap-y-1 rounded-lg bg-mist px-3 py-2 text-[13.5px]">
               <span><b>{d.patient.name}</b></span><span>{d.patient.age} y{d.patient.sex ? ` · ${d.patient.sex}` : ''}</span>{d.patient.mrn && <span className="text-text3">{d.patient.mrn}</span>}
             </div>
             {d.sections.map((s) => (
               <div key={s.key}>
-                <div className="mb-1 text-[11.5px] font-bold uppercase tracking-wider text-[#0f766e]">{s.title}</div>
+                <div className="mb-1 text-[11.5px] font-semibold uppercase tracking-wider text-[#0f766e]">{s.title}</div>
                 <ul className="space-y-0.5 text-[14px]">{s.lines.map((l) => <li key={l}>• {l}</li>)}</ul>
               </div>
             ))}
             <div>
-              <div className="mb-1.5 flex items-center gap-1.5 text-[11.5px] font-bold uppercase tracking-wider text-[#0f766e]"><Pill className="size-3.5" />℞ Medicines</div>
-              <div className="divide-y divide-line rounded-xl border border-line">
+              <div className="mb-1.5 flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-wider text-[#0f766e]"><Pill className="size-3.5" />℞ Medicines</div>
+              <div className="divide-y divide-line rounded-lg border border-line">
                 {rx.items.map((i, n) => (
                   <div key={i.id} className="flex flex-wrap items-center gap-3 px-3 py-2 text-[14px]">
-                    <span className="inline-flex size-6 items-center justify-center rounded-full bg-[#DCFAF5] text-[12px] font-bold text-[#0f766e]">{n + 1}</span>
+                    <span className="inline-flex size-6 items-center justify-center rounded-full bg-[#EBF6F5] text-[12px] font-semibold text-[#0f766e]">{n + 1}</span>
                     <span className="flex-1 font-semibold">{i.formulary?.generic_name ?? i.medicine_as_spoken}{!i.formulary && <span className="ml-1 text-[12px] font-medium text-watch">(as spoken)</span>}</span>
                     <span className="text-text2">{i.strength ?? '[DOSE]'} · {i.frequency ?? '[DOSE]'} · {i.duration ?? '—'}</span>
                   </div>
@@ -90,7 +90,7 @@ function Body({ d, id }: { d: Preview; id: string }) {
             <div className="flex items-end justify-between border-t border-dashed border-line pt-4">
               <div className="text-[12px] text-text3">Emergency: [PHONE]</div>
               <div className="text-right">
-                {done ? <><div className="font-heading text-[18px] text-[#0f766e]" style={{ fontStyle: 'italic' }}>{done.by}</div><div className="text-[12px] text-text3">Signed {fmtDateTime(done.at)}</div></>
+                {done ? <><div className="text-[15px] font-semibold text-[#0f766e]" style={{ fontStyle: 'italic' }}>{done.by}</div><div className="text-[12px] text-text3">Signed {fmtDateTime(done.at)}</div></>
                   : <><div className="h-7 w-44 border-b-2 border-text3/40" /><div className="text-[12px] text-text3">{d.signer}</div></>}
               </div>
             </div>
@@ -99,7 +99,7 @@ function Body({ d, id }: { d: Preview; id: string }) {
 
         <div className="space-y-4">
           {rx.interactions.map((w) => (
-            <Card key={w.between.join()} className="flex items-center gap-3 p-3" style={w.severity === 'critical' ? { background: '#FFF1F3', borderColor: '#FDA4AF' } : { background: '#FFFBEB', borderColor: '#FCD34D' }}>
+            <Card key={w.between.join()} className="flex items-center gap-3 p-3" style={w.severity === 'critical' ? { background: '#FDF2F2', borderColor: '#F2B8BB' } : { background: '#FFFAEB', borderColor: '#EBCB7A' }}>
               <ShieldAlert className={clsx('size-5 shrink-0', w.severity === 'critical' ? 'text-critical' : 'text-watch')} />
               <div className="text-[13.5px]"><b>{w.between.join(' + ')}</b> · {w.message}</div>
             </Card>
@@ -107,9 +107,9 @@ function Body({ d, id }: { d: Preview; id: string }) {
 
           <Panel title="Patient summary" color="scribe" icon={Languages}
             action={<div className="flex rounded-full bg-mist p-0.5">{(['bn', 'en'] as const).map((l) => (
-              <button key={l} type="button" onClick={() => setLang(l)} className={clsx('h-7 cursor-pointer rounded-full px-3 text-[12.5px] font-semibold', lang === l ? 'bg-[#14B8A6] text-white' : 'text-text2')}>{l === 'bn' ? 'বাংলা' : 'English'}</button>))}</div>}>
-            <div className="rounded-2xl rounded-tl-md bg-[#DCF8C6] p-3.5 text-[14.5px] leading-6 shadow-sm">{d.summaries[lang]?.body ?? '—'}</div>
-            <div className="mt-2 flex items-center gap-1.5 text-[12px] text-text3"><MessageCircle className="size-3.5 text-[#22C55E]" />Goes by WhatsApp to the patient's number</div>
+              <button key={l} type="button" onClick={() => setLang(l)} className={clsx('h-7 cursor-pointer rounded-md px-2 text-[12.5px] font-semibold', lang === l ? 'border-[#b8c3fb] bg-cobalt-tint text-cobalt-text' : 'text-text2')}>{l === 'bn' ? 'বাংলা' : 'English'}</button>))}</div>}>
+            <div className="rounded-lg rounded-tl-md bg-[#DCF8C6] p-3.5 text-[14.5px] leading-6 shadow-sm">{d.summaries[lang]?.body ?? '—'}</div>
+            <div className="mt-2 flex items-center gap-1.5 text-[12px] text-text3"><MessageCircle className="size-3.5 text-[#17A05D]" />Goes by WhatsApp to the patient's number</div>
           </Panel>
 
           {d.signed && !result && (
@@ -121,9 +121,9 @@ function Body({ d, id }: { d: Preview; id: string }) {
           )}
           {!d.signed && <Panel title="After signing" color="scribe" icon={Send}>
             <div className="space-y-3">
-              <Row icon={Printer} hex="#8B5CF6" label="Print at the desk"><Toggle checked={print} onChange={setPrint} /></Row>
-              <Row icon={MessageCircle} hex="#22C55E" label="Send summary to patient"><Toggle checked={send} onChange={setSend} /></Row>
-              <Row icon={d.recording_deleted_on_sign ? Trash2 : MicOff} hex="#F43F5E" label={d.recording_deleted_on_sign ? 'Recording deleted on sign' : `Recording kept ${d.audio_keep_days} days`}>
+              <Row icon={Printer} hex="#7A5AC8" label="Print at the desk"><Toggle checked={print} onChange={setPrint} /></Row>
+              <Row icon={MessageCircle} hex="#17A05D" label="Send summary to patient"><Toggle checked={send} onChange={setSend} /></Row>
+              <Row icon={d.recording_deleted_on_sign ? Trash2 : MicOff} hex="#D92D20" label={d.recording_deleted_on_sign ? 'Recording deleted on sign' : `Recording kept ${d.audio_keep_days} days`}>
                 <StatusChip status="neutral">Clinic setting</StatusChip>
               </Row>
             </div>
@@ -155,7 +155,7 @@ function Body({ d, id }: { d: Preview; id: string }) {
 function Row({ icon: Icon, hex, label, children }: { icon: typeof Printer; hex: string; label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="inline-flex size-9 items-center justify-center rounded-xl text-white" style={{ background: hex }}><Icon className="size-4.5" /></span>
+      <span className="inline-flex size-9 items-center justify-center rounded-lg border border-line bg-white" style={{ color: hex }}><Icon className="size-[18px]" /></span>
       <span className="flex-1 text-[14px] font-semibold">{label}</span>{children}
     </div>
   )

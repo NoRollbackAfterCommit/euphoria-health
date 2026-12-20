@@ -17,9 +17,9 @@ function Stepper({ label, value, onChange, step = 1, unit }: { label: string; va
   return (
     <div className="text-center">
       <div className="text-[11.5px] text-text3">{label}</div>
-      <div className="mt-0.5 inline-flex items-center rounded-xl border border-line bg-white">
+      <div className="mt-0.5 inline-flex items-center rounded-lg border border-line bg-white">
         <button className="px-1.5 py-1.5 text-text3 hover:text-midnight cursor-pointer" onClick={() => onChange(Math.max(0, (value ?? 0) - step))} aria-label={`Less ${label}`}><Minus className="size-3.5" /></button>
-        <span className="min-w-9 font-heading text-[16px]">{value ?? '—'}{unit}</span>
+        <span className="min-w-9 font-semibold text-[16px]">{value ?? '—'}{unit}</span>
         <button className="px-1.5 py-1.5 text-text3 hover:text-midnight cursor-pointer" onClick={() => onChange((value ?? 0) + step)} aria-label={`More ${label}`}><Plus className="size-3.5" /></button>
       </div>
     </div>
@@ -59,7 +59,7 @@ export function Prescribe() {
               <Card key={r.exercise_id} className={clsx('p-4', !r.enabled && 'opacity-60', r.changed && 'ring-2 ring-claims-500/40')}>
                 <div className="flex flex-wrap items-center gap-4">
                   <ExerciseFigure drawing={r.drawing_key} size={72} />
-                  <div className="min-w-[160px] flex-1"><div className="font-heading text-[17px]">{r.name}</div><div className="text-[13px] text-text3">{r.name_bn}</div>
+                  <div className="min-w-[160px] flex-1"><div className="text-[15px] font-semibold">{r.name}</div><div className="text-[13px] text-text3">{r.name_bn}</div>
                     <div className="mt-1 flex gap-1.5">{r.changed && <StatusChip status="watch">Changed</StatusChip>}{!r.enabled && <StatusChip status="neutral">Paused</StatusChip>}</div></div>
                   <Stepper label="Sets" value={r.sets} onChange={(v) => upd(i, { sets: v })} />
                   <Stepper label="Reps" value={r.repetitions} onChange={(v) => upd(i, { repetitions: v })} />
@@ -70,7 +70,7 @@ export function Prescribe() {
                   <div className="flex gap-1">{DAYS.map((x, k) => {
                     const on = r.days_of_week.includes(k + 1)
                     return <button key={k} onClick={() => upd(i, { days_of_week: on ? r.days_of_week.filter((y) => y !== k + 1) : [...r.days_of_week, k + 1].sort() })}
-                      className={clsx('size-8 rounded-full text-[12.5px] font-bold cursor-pointer', on ? 'bg-physio-500 text-white' : 'bg-mist text-text3')}>{x}</button>
+                      className={clsx('size-8 rounded-full text-[12.5px] font-semibold cursor-pointer', on ? 'bg-physio-500 text-white' : 'bg-mist text-text3')}>{x}</button>
                   })}</div>
                   <Select className="max-w-[130px]" value={r.side} onChange={(e) => upd(i, { side: e.target.value })}><option value="left">Left</option><option value="right">Right</option><option value="both">Both</option></Select>
                   {(r.sets < 1 || r.repetitions < 1) && r.enabled && <span className="text-[13px] text-critical">Sets and reps must be at least 1</span>}
@@ -86,7 +86,7 @@ export function Prescribe() {
               </Panel>
               <Panel title="Task limits for this patient" icon={Bell} color="physio" bodyClass="space-y-2">
                 {Object.entries({ 'Pain after a session': d.limits.high_pain, 'Drop in best angle': d.limits.range_drop, 'Days without a session': d.limits.missed_days }).map(([l, v]) => (
-                  <div key={l} className="flex items-center gap-3 rounded-xl bg-mist px-3 py-2"><span className="flex-1 text-[14px]">{l}</span><span className="rounded-lg bg-white px-2 py-1 font-heading text-[14px]">{v as string}</span></div>
+                  <div key={l} className="flex items-center gap-3 rounded-lg bg-mist px-3 py-2"><span className="flex-1 text-[14px]">{l}</span><span className="rounded-lg bg-white px-2 py-1 font-semibold text-[14px]">{v as string}</span></div>
                 ))}
               </Panel>
             </div>
@@ -95,23 +95,23 @@ export function Prescribe() {
               <span className="flex-1 text-[14px] text-text2">{rows.filter((r) => r.changed).length} changed · {rows.filter((r) => r.enabled).length} on</span>
               {save.data && <StatusChip status="info">Draft saved</StatusChip>}
               <Button variant="secondary" icon={Save} disabled={invalid} loading={save.isPending} onClick={() => save.mutate()}>Save as a draft</Button>
-              <Button className="bg-physio-500 hover:bg-physio-700 shadow-none" icon={Send} disabled={invalid} loading={send.isPending} onClick={() => send.mutate()}>Send to her phone</Button>
+              <Button  icon={Send} disabled={invalid} loading={send.isPending} onClick={() => send.mutate()}>Send to her phone</Button>
             </StickyBar>
           </div>
           <div className="xl:sticky xl:top-4 h-fit">
             <div className="mb-2 flex items-center gap-2 text-[13px] font-semibold text-text3"><Smartphone className="size-4" />What she will see</div>
-            <div className="mx-auto w-[300px] rounded-[38px] border-[10px] border-midnight bg-white p-4 shadow-2xl">
+            <div className="mx-auto w-[300px] rounded-[38px] border-[10px] border-midnight bg-white p-4 shadow-[var(--shadow-overlay)]">
               <div className="mx-auto mb-3 h-1.5 w-20 rounded-full bg-midnight/80" />
-              <div className="rounded-2xl bg-gradient-to-br from-[#16a34a] to-[#a3e635] p-3 text-white"><div className="text-[12px] opacity-90">আজকের ব্যায়াম</div><div className="font-heading text-[20px]">{bnNum(rows.filter((r) => r.enabled).length)}টি ব্যায়াম</div></div>
+              <div className="rounded-lg bg-physio-700 p-3 text-white"><div className="text-[12px] opacity-90">আজকের ব্যায়াম</div><div className="text-[19px] font-semibold leading-7">{bnNum(rows.filter((r) => r.enabled).length)}টি ব্যায়াম</div></div>
               <div className="mt-3 space-y-2">
                 {rows.filter((r) => r.enabled).map((r) => (
-                  <div key={r.exercise_id} className="flex items-center gap-2 rounded-xl border border-line p-2">
+                  <div key={r.exercise_id} className="flex items-center gap-2 rounded-lg border border-line p-2">
                     <ExerciseFigure drawing={r.drawing_key} size={40} />
                     <div className="min-w-0 flex-1"><div className="truncate text-[14px] font-semibold">{r.name_bn ?? r.name}</div><div className="text-[12px] text-text3">{bnNum(r.sets)} সেট × {bnNum(r.repetitions)} বার</div></div>
                   </div>
                 ))}
               </div>
-              <div className="mt-3 rounded-2xl bg-physio-500 py-3 text-center font-heading text-[18px] text-white">শুরু করুন</div>
+              <div className="mt-3 rounded-lg bg-physio-500 py-3 text-center text-[15px] font-semibold text-white">শুরু করুন</div>
               <div className="mt-2 text-center text-[11px] text-text3">ভিডিও ফোনেই থাকে, কোথাও পাঠানো হয় না</div>
             </div>
           </div>
@@ -119,7 +119,7 @@ export function Prescribe() {
         <Modal open={lib} onClose={() => setLib(false)} title="Add from the library" wide>
           <div className="grid gap-3 sm:grid-cols-2">
             {d.library.filter((e) => !rows.some((r) => r.exercise_id === e.id)).map((e) => (
-              <button key={e.id} className="flex items-center gap-3 rounded-2xl border border-line p-3 text-left hover:border-physio-500 cursor-pointer"
+              <button key={e.id} className="flex items-center gap-3 rounded-lg border border-line p-3 text-left hover:border-physio-500 cursor-pointer"
                 onClick={() => { setRows((r) => [...r, { exercise_id: e.id, name: e.name, name_bn: e.name_bn, drawing_key: e.drawing_key, sets: 2, repetitions: 10, hold_seconds: e.default_hold_seconds, target_angle: e.default_target_angle, side: 'both', days_of_week: [1, 2, 3, 4, 5, 6], enabled: true, changed: true }]); setLib(false) }}>
                 <ExerciseFigure drawing={e.drawing_key} size={52} /><div><div className="font-semibold">{e.name}</div><div className="text-[12.5px] text-text3">{e.body_region} · {e.name_bn}</div></div>
               </button>

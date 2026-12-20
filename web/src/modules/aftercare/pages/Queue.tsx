@@ -70,16 +70,16 @@ function Row({ i, active, onClick }: { i: QueueItem; active: boolean; onClick: (
   const k = KIND[i.kind] ?? KIND.routine
   return (
     <div onClick={onClick}
-      className={clsx('flex cursor-pointer items-center gap-3 rounded-2xl border bg-white py-3 pl-0 pr-3.5 transition hover:-translate-y-px hover:shadow-[0_8px_20px_-12px_rgba(14,22,51,.3)]', active ? 'ring-2' : 'border-line')}
+      className={clsx('flex cursor-pointer items-center gap-3 rounded-lg border bg-white py-3 pl-0 pr-3.5 transition hover:border-strong-line', active ? 'ring-2' : 'border-line')}
       style={active ? { borderColor: k.hex, boxShadow: `0 0 0 3px ${k.hex}22` } : undefined}>
       <span className="h-12 w-1.5 shrink-0 rounded-r-full" style={{ background: k.hex }} />
-      <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-2xl" style={{ background: k.tint, color: k.hex }}><k.icon className="size-5" /></span>
+      <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg" style={{ background: k.tint, color: k.hex }}><k.icon className="size-5" /></span>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2"><b className="truncate">{i.patient.name}</b><span className="text-text3 text-[13px]">{i.patient.age}</span></div>
         <div className="truncate text-[14px]" style={{ color: i.kind === 'red_flag' ? '#be123c' : undefined }}>{i.title}</div>
         <div className="mt-0.5 flex items-center gap-1.5 text-[12.5px] text-text3"><ConditionIcon condition={i.condition} className="size-3.5" />Day {i.call.day} · {i.condition}</div>
       </div>
-      <span className={clsx('inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-[12.5px] font-bold', i.waiting_min > 30 && i.kind === 'red_flag' ? 'bg-critical text-white' : 'bg-mist text-text2')}>
+      <span className={clsx('inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-[12.5px] font-semibold', i.waiting_min > 30 && i.kind === 'red_flag' ? 'bg-critical text-white' : 'bg-mist text-text2')}>
         <Clock className="size-3.5" />{waiting(i.waiting_min)}
       </span>
     </div>
@@ -96,11 +96,11 @@ function Side({ id }: { id: string }) {
       const k = KIND[d.kind] ?? KIND.routine
       return (
         <Card className="h-fit overflow-hidden xl:sticky xl:top-0">
-          <div className="p-5" style={{ background: `linear-gradient(135deg, ${k.tint}, #fff)` }}>
+          <div className="border-b border-line p-5">
             <div className="flex items-start gap-3">
-              <Avatar name={d.patient.name} size={48} />
+              <Avatar name={d.patient.name} size={40} />
               <div className="flex-1 min-w-0">
-                <div className="flex flex-wrap items-center gap-2"><h2 className="text-[20px]">{d.patient.name}, {d.patient.age}</h2><KindChip kind={d.kind} /></div>
+                <div className="flex flex-wrap items-center gap-2"><h2 className="text-[17px]">{d.patient.name}, {d.patient.age}</h2><KindChip kind={d.kind} /></div>
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-text2">
                   <span className="inline-flex items-center gap-1"><ConditionIcon condition={d.condition} className="size-4" />{d.condition}</span>
                   <span>· Day {d.call.day} call {fmtTime(d.call.due_at)}</span><LangChip lang={d.language} />
@@ -137,7 +137,7 @@ function Side({ id }: { id: string }) {
               </div>
             )}
             <div className="flex flex-wrap gap-2 pt-1">
-              <Button icon={PhoneCall} onClick={() => nav(`/aftercare/task/${d.task_id}`)} className="!bg-[#EC4899] hover:!bg-[#db2777]">Listen and call back</Button>
+              <Button icon={PhoneCall} onClick={() => nav(`/aftercare/task/${d.task_id}`)} className="!bg-[#B5527A] hover:!bg-[#A63D6B]">Listen and call back</Button>
               <Button variant="secondary" onClick={() => nav(`/aftercare/patient/${d.enrolment_id}`)}>Aftercare record</Button>
             </div>
           </div>

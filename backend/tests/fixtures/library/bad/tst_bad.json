@@ -1,0 +1,13 @@
+{
+  "pack": "tst_bad",
+  "kind": "lab_test",
+  "version": "2026.12.1",
+  "items": [
+    {"code": "TST_BAD_RANGE", "display": "Upside-down range", "properties": {"specimen": "blood", "unit": "mg/dL",
+     "ranges": [{"sex": null, "low": 10, "high": 2}]}},
+    {"code": "TST_NO_NAME", "properties": {"specimen": "blood"}},
+    {"code": "TST_BAD_UNIT", "display": "Bad unit", "properties": {"specimen": "blood", "unit": "mg per dL"}},
+    {"code": "TST_BAD_UNIT", "display": "Duplicate code", "properties": {"specimen": "blood"}},
+    {"code": "TST_NO_SPECIMEN", "display": "No specimen", "properties": {"unit": "10^9/L"}}
+  ]
+}

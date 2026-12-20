@@ -47,7 +47,7 @@ function Body({ d }: { d: Note }) {
       <div className="flex flex-wrap items-center gap-4">
         <Avatar name={d.patient.name} size={48} />
         <div className="flex-1 min-w-[220px]">
-          <h1 className="text-[26px] leading-8">Check the note · {d.patient.name}, {d.patient.age}</h1>
+          <h1 className="text-[21px] leading-7">Check the note · {d.patient.name}, {d.patient.age}</h1>
           <div className="text-[13.5px] text-text2">Visit {fmtTime(d.started_at)} · {clock(d.duration_s ?? 0)} recorded</div>
         </div>
         <StepHeader step={0} />
@@ -62,20 +62,20 @@ function Body({ d }: { d: Note }) {
           {d.sections.map((s) => (
             <Card key={s.key} className="p-4">
               <div className="mb-2 flex items-center gap-2">
-                <span className="h-5 w-1.5 rounded-full bg-[#14B8A6]" /><b className="text-[15px]">{s.title}</b>
+                <span className="h-5 w-1.5 rounded-full bg-[#108A80]" /><b className="text-[15px]">{s.title}</b>
                 {s.required && <span className="text-[11.5px] font-semibold text-text3">required</span>}
                 {!signed && <Button size="sm" variant="ghost" icon={Plus} className="ml-auto" onClick={() => { setAdding(s.key); setText('') }}>Add</Button>}
               </div>
               <div className="space-y-1.5">
-                {s.lines.length === 0 && <div className="rounded-xl border border-dashed border-line px-3 py-2 text-[13px] text-text3">Nothing said for this section</div>}
+                {s.lines.length === 0 && <div className="rounded-lg border border-dashed border-line px-3 py-2 text-[13px] text-text3">Nothing said for this section</div>}
                 {s.lines.map((l) => (
                   <div key={l.id} onClick={() => setSel(l)}
-                    className={clsx('group flex cursor-pointer items-center gap-2 rounded-xl border-2 px-3 py-2 transition',
-                      sel?.id === l.id ? 'border-[#14B8A6] bg-[#F0FDFA]' : l.check ? 'border-watch/40 bg-[#FFFBEB]' : 'border-transparent hover:bg-mist')}>
+                    className={clsx('group flex cursor-pointer items-center gap-2 rounded-lg border-2 px-3 py-2 transition',
+                      sel?.id === l.id ? 'border-[#108A80] bg-[#F0FDFA]' : l.check ? 'border-watch/40 bg-[#FFFAEB]' : 'border-transparent hover:bg-mist')}>
                     {editing === l.id ? (
                       <>
                         <Input autoFocus value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save.mutate(l)} />
-                        <Button size="sm" icon={Check} loading={save.isPending} onClick={() => save.mutate(l)} className="!bg-[#14B8A6]">Save</Button>
+                        <Button size="sm" icon={Check} loading={save.isPending} onClick={() => save.mutate(l)} className="!bg-[#108A80]">Save</Button>
                       </>
                     ) : (
                       <>
@@ -94,7 +94,7 @@ function Body({ d }: { d: Note }) {
                 ))}
                 {adding === s.key && (
                   <div className="flex gap-2"><Input autoFocus placeholder="Type a line" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && text && add.mutate(s.key)} />
-                    <Button size="sm" disabled={!text} loading={add.isPending} onClick={() => add.mutate(s.key)} className="!bg-[#14B8A6]">Add</Button></div>
+                    <Button size="sm" disabled={!text} loading={add.isPending} onClick={() => add.mutate(s.key)} className="!bg-[#108A80]">Add</Button></div>
                 )}
               </div>
             </Card>
@@ -102,7 +102,7 @@ function Body({ d }: { d: Note }) {
         </div>
         <Card className="h-fit p-4 xl:sticky xl:top-0">
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <FileSearch className="size-5 text-[#14B8A6]" /><b className="text-[16px]">What was said</b>
+            <FileSearch className="size-5 text-[#108A80]" /><b className="text-[16px]">What was said</b>
             <div className="ml-auto flex gap-2">
               {sel?.source_ms != null && d.recording_available && <Button size="sm" variant="secondary" icon={Headphones} onClick={() => setPlaying(sel.source_ms)}>{playing != null ? `Playing ${clock(playing / 1000)}` : 'Play the source'}</Button>}
               <Button size="sm" variant="ghost" icon={RotateCcw} onClick={() => setPlaying(0)}>Listen again</Button>

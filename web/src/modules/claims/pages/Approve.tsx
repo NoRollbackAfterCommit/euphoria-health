@@ -12,7 +12,7 @@ type Pack = Header & { documents: { n: number; doc_type: string; label: string; 
   check: { verdict: string; at: string } | null; fixed: { title: string; kind: string; resolved_at: string; by: string | null }[]; found: number
   last_decision: { decision: string; by: string; at: string; reason: string | null } | null; can_approve: boolean }
 
-const DOC_COLORS = ['#F59E0B', '#F97316', '#EC4899', '#8B5CF6', '#0EA5E9', '#14B8A6', '#22C55E', '#2545F5']
+const DOC_COLORS = ['#D48806', '#D9822B', '#B5527A', '#7A5AC8', '#3A7CC0', '#108A80', '#17A05D', '#3B5BDB']
 
 export function ApproveList() {
   const nav = useNavigate()
@@ -25,14 +25,14 @@ export function ApproveList() {
       <Async q={q}>{(rows) => rows.length === 0 ? <Card><EmptyState icon={ShieldCheck} color="claims" title="Nothing waiting" /></Card> : (
         <div className="grid gap-3 md:grid-cols-2">
           {rows.map((c) => (
-            <button key={c.id} onClick={() => nav(`/claims/approve/${c.id}`)} className="group flex items-center gap-4 rounded-2xl border border-line bg-white p-4 text-left hover:shadow-md">
+            <button key={c.id} onClick={() => nav(`/claims/approve/${c.id}`)} className="group flex items-center gap-4 rounded-lg border border-line bg-white p-4 text-left hover:border-strong-line">
               <Avatar name={c.patient.name} size={44} />
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2"><b className="truncate">{c.patient.name}, {c.patient.age}</b>{c.status === 'approved' ? <span className="rounded-full bg-[#E0F2FE] px-2 py-0.5 text-[11.5px] font-bold text-[#0369a1]">Approved · add portal ref</span> : <ReadyChip r={c.readiness} />}</div>
+                <div className="flex items-center gap-2"><b className="truncate">{c.patient.name}, {c.patient.age}</b>{c.status === 'approved' ? <span className="rounded-md bg-[#EEF4FA] px-2 py-0.5 text-[11.5px] font-semibold text-[#285E96]">Approved · add portal ref</span> : <ReadyChip r={c.readiness} />}</div>
                 <div className="truncate text-[13px] text-text2">{c.package.name}</div>
                 <div className="mt-1.5 flex items-center gap-2"><SchemeChip s={c.scheme} /><span className="text-[12.5px] text-text3">Discharge {dischargeLabel(c)}</span></div>
               </div>
-              <ChevronRight className="size-5 text-text3 group-hover:translate-x-0.5" />
+              <ChevronRight className="size-5 text-text3" />
             </button>
           ))}
         </div>)}
@@ -65,20 +65,20 @@ export function ApproveFile() {
           <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
             <Card className="p-5">
               <div className="mb-4 flex items-center gap-3">
-                <FileText className="size-5 text-[#F59E0B]" /><span className="font-heading text-[18px]">Claim pack</span>
-                <span className="rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[12.5px] font-bold text-[#b45309]">{p.documents.length} documents · {p.pages} pages</span>
-                {p.changed > 0 && <span className="rounded-full bg-[#EDE9FE] px-2.5 py-0.5 text-[12.5px] font-bold text-[#6d28d9]">{p.changed} changed since first check</span>}
+                <FileText className="size-5 text-[#D48806]" /><span className="text-[15px] font-semibold">Claim pack</span>
+                <span className="rounded-md bg-[#FEF6E7] px-2 py-0.5 text-[12.5px] font-semibold text-[#93520C]">{p.documents.length} documents · {p.pages} pages</span>
+                {p.changed > 0 && <span className="rounded-md bg-[#F0ECFA] px-2 py-0.5 text-[12.5px] font-semibold text-[#5E43A3]">{p.changed} changed since first check</span>}
               </div>
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
                 {p.documents.map((d, i) => {
                   const col = DOC_COLORS[i % DOC_COLORS.length]
                   return (
-                    <div key={d.n} className={clsx('relative overflow-hidden rounded-xl border bg-white p-3', d.changed ? 'border-[#8B5CF6] ring-2 ring-[#8B5CF6]/20' : 'border-line')}>
+                    <div key={d.n} className={clsx('relative overflow-hidden rounded-lg border bg-white p-3', d.changed ? 'border-[#7A5AC8] ring-2 ring-[#7A5AC8]/20' : 'border-line')}>
                       <div className="absolute inset-y-0 left-0 w-1" style={{ background: col }} />
-                      <div className="flex items-center gap-2"><span className="inline-flex size-6 items-center justify-center rounded-md text-[11px] font-bold text-white" style={{ background: col }}>{d.n}</span>
-                        {d.state === 'present' ? <CheckCircle2 className="ml-auto size-4 text-good" /> : <span className="ml-auto text-[11px] font-bold text-critical">{d.state}</span>}</div>
+                      <div className="flex items-center gap-2"><span className="inline-flex size-6 items-center justify-center rounded-md text-[11px] font-semibold text-white" style={{ background: col }}>{d.n}</span>
+                        {d.state === 'present' ? <CheckCircle2 className="ml-auto size-4 text-good" /> : <span className="ml-auto text-[11px] font-semibold text-critical">{d.state}</span>}</div>
                       <div className="mt-2 line-clamp-2 text-[12.5px] font-semibold leading-4">{d.label}</div>
-                      <div className="mt-1 text-[11.5px] text-text3">{d.pages} p.{d.changed && <span className="ml-1 font-bold text-[#6d28d9]">· new</span>}</div>
+                      <div className="mt-1 text-[11.5px] text-text3">{d.pages} p.{d.changed && <span className="ml-1 font-semibold text-[#5E43A3]">· new</span>}</div>
                     </div>
                   )
                 })}
@@ -86,8 +86,8 @@ export function ApproveFile() {
             </Card>
             <div className="space-y-4">
               <Card className="p-5">
-                <div className="mb-3 flex items-center gap-2"><History className="size-5 text-[#22C55E]" /><span className="font-heading text-[18px]">What was fixed</span>
-                  <span className="ml-auto font-heading text-[22px] text-good">{p.fixed.length}/{p.found}</span></div>
+                <div className="mb-3 flex items-center gap-2"><History className="size-5 text-[#17A05D]" /><span className="text-[15px] font-semibold">What was fixed</span>
+                  <span className="ml-auto text-[19px] font-semibold leading-7 text-good">{p.fixed.length}/{p.found}</span></div>
                 <ol className="relative space-y-3 border-l-2 border-good/30 pl-5">
                   {p.fixed.map((f) => {
                     const K = KIND[f.kind] ?? KIND.other
@@ -104,11 +104,11 @@ export function ApproveFile() {
               </Card>
               <Card className="p-5">
                 <div className="flex items-center gap-3">
-                  <Sparkles className="size-5 text-[#F59E0B]" />
+                  <Sparkles className="size-5 text-[#D48806]" />
                   <div className="flex-1"><div className="font-semibold">Last readiness check</div><div className="text-[12.5px] text-text3">{fmtDateTime(p.check?.at)}</div></div>
                   <ReadyChip r={p.readiness} />
                 </div>
-                {p.last_decision && <div className="mt-3 rounded-xl bg-mist px-3 py-2 text-[13px]"><b className="capitalize">{p.last_decision.decision.replace('_', ' ')}</b> by {p.last_decision.by} · {fmtDateTime(p.last_decision.at)}{p.last_decision.reason && <> — “{p.last_decision.reason}”</>}</div>}
+                {p.last_decision && <div className="mt-3 rounded-lg bg-mist px-3 py-2 text-[13px]"><b className="capitalize">{p.last_decision.decision.replace('_', ' ')}</b> by {p.last_decision.by} · {fmtDateTime(p.last_decision.at)}{p.last_decision.reason && <> — “{p.last_decision.reason}”</>}</div>}
               </Card>
             </div>
           </div>
@@ -118,9 +118,9 @@ export function ApproveFile() {
             <>
               <ApprovalBar who={p.approved_by ?? ''} role="Billing manager" primary="" onPrimary={() => {}} done={{ by: p.approved_by ?? '—', at: fmtDateTime(p.approved_at) }} />
               <Card className="flex flex-wrap items-center gap-3 p-5">
-                <span className="inline-flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0ea5e9] to-[#2545F5] text-white"><Globe className="size-5" /></span>
-                <div className="flex-1"><div className="font-heading text-[17px]">Payer portal reference</div><div className="text-[12.5px] text-text2">Upload the pack on the portal, then record its reference here</div></div>
-                {p.payer_reference ? <span className="rounded-xl bg-good-bg px-4 py-2 font-heading text-[18px] text-[#0c7a4d]">{p.payer_reference}</span> : <>
+                <span className="inline-flex size-9 items-center justify-center rounded-lg border border-line bg-subtle text-text2"><Globe className="size-5" /></span>
+                <div className="flex-1"><div className="text-[15px] font-semibold">Payer portal reference</div><div className="text-[12.5px] text-text2">Upload the pack on the portal, then record its reference here</div></div>
+                {p.payer_reference ? <span className="rounded-lg bg-good-bg px-4 py-2 text-[15px] font-semibold text-[#067647]">{p.payer_reference}</span> : <>
                   <div className="w-[220px]"><Input placeholder="[PORTAL REF]" value={ref} onChange={(e) => setRef(e.target.value)} /></div>
                   <Button icon={CheckCircle2} disabled={!ref.trim()} loading={reference.isPending} onClick={() => reference.mutate()}>Save</Button></>}
               </Card>
@@ -129,7 +129,7 @@ export function ApproveFile() {
             p.can_approve ? <ApprovalBar who={me?.full_name ?? ''} role="Billing manager" primary="Approve the claim file" onPrimary={() => approve.mutate()} loading={approve.isPending} onSendBack={() => setBack(true)} />
               : <Card className="p-4 text-[14px] text-text2">The file is not Ready yet. Fix the open items first.</Card>
           ) : (
-            <Card className="flex items-center gap-3 p-4"><ShieldCheck className="size-5 text-[#F59E0B]" /><span className="text-[14px]">Waiting for the <b>billing manager</b> to approve.</span></Card>
+            <Card className="flex items-center gap-3 p-4"><ShieldCheck className="size-5 text-[#D48806]" /><span className="text-[14px]">Waiting for the <b>billing manager</b> to approve.</span></Card>
           )}
         </>
       )}</Async>

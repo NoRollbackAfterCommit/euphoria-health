@@ -32,8 +32,8 @@ export function Contacts() {
           <>
             <HomeHeader home={d.home} />
             {d.night_gap && (
-              <Card className="flex items-center gap-3 border-[#F59E0B]/40 bg-watch-bg px-5 py-3.5">
-                <span className="inline-flex size-10 items-center justify-center rounded-xl bg-[#F59E0B] text-white"><Moon className="size-5" /></span>
+              <Card className="flex items-center gap-3 border-[#D48806]/40 bg-watch-bg px-5 py-3.5">
+                <span className="inline-flex size-10 items-center justify-center rounded-lg bg-watch-bg text-watch"><Moon className="size-[18px]" /></span>
                 <div className="flex-1 text-[14px]"><b>Night gap {d.night_gap_hours}.</b> <span className="text-text2">Only the care desk answers then. Add someone who can take night calls.</span></div>
               </Card>
             )}
@@ -41,17 +41,17 @@ export function Contacts() {
               action={<div className="flex gap-2"><Button size="sm" variant="secondary" icon={UserPlus} onClick={() => setAdding(true)}>Add person</Button><Button size="sm" icon={Save} disabled={!changed} loading={save.isPending} onClick={() => save.mutate()}>Save order</Button></div>}>
               <ol className="space-y-2.5">
                 {order.map((c, i) => (
-                  <li key={c.id} className={clsx('flex flex-wrap items-center gap-3 rounded-2xl border-2 p-3', c.is_care_desk ? 'border-dashed border-line bg-mist' : 'border-line bg-white')}>
-                    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-[14px] font-bold text-white" style={{ background: c.is_care_desk ? '#64748B' : '#0EA5E9' }}>{i + 1}</span>
+                  <li key={c.id} className={clsx('flex flex-wrap items-center gap-3 rounded-lg border-2 p-3', c.is_care_desk ? 'border-dashed border-line bg-mist' : 'border-line bg-white')}>
+                    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-[14px] font-semibold text-white" style={{ background: c.is_care_desk ? '#64748B' : '#3A7CC0' }}>{i + 1}</span>
                     <Avatar name={c.full_name} size={40} />
                     <div className="min-w-[180px] flex-1">
                       <div className="font-semibold">{c.full_name} <span className="font-normal text-text3">· {c.relation}</span></div>
                       <div className="flex items-center gap-1 text-[13px] text-text2"><Phone className="size-3.5" />{c.phone ?? '[PHONE]'}</div>
                     </div>
                     <div className="flex items-center gap-1">
-                      {(c.reach_by ?? []).map((r: string) => { const I = reachIcon[r] ?? Phone; return <span key={r} title={r} className="inline-flex size-8 items-center justify-center rounded-lg bg-[#E0F4FE] text-[#0369A1]"><I className="size-4" /></span> })}
+                      {(c.reach_by ?? []).map((r: string) => { const I = reachIcon[r] ?? Phone; return <span key={r} title={r} className="inline-flex size-8 items-center justify-center rounded-lg bg-[#EEF4FA] text-[#285E96]"><I className="size-4" /></span> })}
                     </div>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-mist px-2.5 py-1 text-[12.5px] font-medium text-text2">{c.available_hours?.from ?? '00:00'}–{c.available_hours?.to ?? '23:59'}</span>
+                    <span className="inline-flex items-center gap-1 rounded-md bg-mist px-2 py-1 text-[12.5px] font-medium text-text2">{c.available_hours?.from ?? '00:00'}–{c.available_hours?.to ?? '23:59'}</span>
                     {c.is_care_desk ? <StatusChip status="neutral" icon={Lock}>Always last</StatusChip> : (
                       <div className="flex gap-1">
                         <Button size="sm" variant="ghost" icon={ArrowUp} aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)} />

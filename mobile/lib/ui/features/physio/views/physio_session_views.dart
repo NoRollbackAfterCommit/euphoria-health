@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../data/repositories/physio_repository.dart';
 import '../../../../data/services/locator.dart';
 import '../../../../device/pose.dart';
 import '../../../core/i18n.dart';
@@ -10,6 +11,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/camera_stage.dart';
 import '../../../core/widgets/eh_widgets.dart';
 import '../../../core/widgets/pose_camera.dart';
+import 'physio_figure.dart';
 
 const _m = EhModule.physio;
 
@@ -44,15 +46,17 @@ class _DarkFrame extends StatelessWidget {
       ])));
 }
 
-ButtonStyle _bigGreen() => FilledButton.styleFrom(
-    backgroundColor: _m.color, minimumSize: const Size.fromHeight(58), textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700));
+ButtonStyle _bigGreen() =>
+    FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, fontFamily: 'Hind Siliguri'));
 
 // ============================================================================ A02 set up your phone
 class PhoneSetupScreen extends StatelessWidget {
   const PhoneSetupScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => ModulePage(
+  Widget build(BuildContext context) {
+    final e = repos.physio.ensureSession().current;
+    return ModulePage(
           module: _m,
           showLang: true,
           icon: Icons.phone_android_rounded,
@@ -65,6 +69,7 @@ class PhoneSetupScreen extends StatelessWidget {
                 label: Text(context.tr('The phone is set up', 'ফোন বসিয়েছি', 'फ़ोन रख दिया')))
           ]),
           children: [
+            _HowToCard(e: e),
             const CameraStage(mode: StageMode.setup, height: 220),
             StepRow(
                 n: 1,
@@ -84,6 +89,31 @@ class PhoneSetupScreen extends StatelessWidget {
                 text: context.tr('Switch on the room light.', 'ঘরের আলো জ্বালিয়ে নিন।', 'कमरे की बत्ती जलाएँ।')),
             ListenButton(color: _m.color, label: context.tr('Hear the steps', 'নির্দেশ শুনুন', 'निर्देश सुनें'), duration: '0:15')
           ]);
+  }
+}
+
+/// The exercise to do next, moving, so the whole movement is clear before the camera starts.
+class _HowToCard extends StatelessWidget {
+  const _HowToCard({required this.e});
+  final PhysioExercise e;
+
+  @override
+  Widget build(BuildContext context) => EhCard(
+      color: const Color(0xFFF0FDF4),
+      child: Column(children: [
+        Row(children: [
+          const Icon(Icons.play_circle_fill_rounded, color: EhColors.green),
+          const SizedBox(width: 8),
+          Expanded(child: Text(context.tr('Watch how to do it', 'কীভাবে করবেন দেখুন', 'कैसे करें, देखें'), style: ehHeading(16))),
+        ]),
+        const SizedBox(height: 8),
+        PhysioFigure(e: e, size: 200, animate: true),
+        const SizedBox(height: 6),
+        Text(e.name.of(context), style: ehHeading(17), textAlign: TextAlign.center),
+        Text(context.tr('Tap the picture to stop or start it', 'থামাতে বা চালাতে ছবিতে ছোঁবেন', 'रोकने या चलाने के लिए तस्वीर छुएँ'),
+            style: const TextStyle(color: EhColors.text3, fontSize: 13)),
+        FigureGifButton(e: e),
+      ]));
 }
 
 // ============================================================================ A03 check you are in view
@@ -168,7 +198,7 @@ class ExerciseScreen extends StatefulWidget {
 class _ExerciseScreenState extends State<ExerciseScreen> {
   final s = repos.physio.ensureSession();
   late final e = s.current;
-  late final joint = Joint.forExercise(e.key);
+  late final joint = e.joint;
   late final counter = RepCounter(target: e.target.toDouble());
   final clock = Stopwatch()..start();
   bool paused = false, finishing = false;
@@ -257,6 +287,11 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                       Text(_jointLabel(context, joint), style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600))
                     ])),
                 Positioned(top: 14, right: 12, child: LocalAIBadge(dark: true, text: context.tr('On this phone', 'এই ফোনেই', 'इसी फ़ोन पर'))),
+                // The movement to copy, playing while the camera counts.
+                Positioned(
+                    top: 52,
+                    right: 12,
+                    child: ClipRRect(borderRadius: BorderRadius.circular(18), child: PhysioFigure(e: e, size: 96, animate: !paused))),
                 Positioned(
                     bottom: 14,
                     left: 14,
@@ -404,11 +439,6 @@ class _SessionDoneScreenState extends State<SessionDoneScreen> {
   String feel = 'ok';
   final s = repos.physio.session;
 
-  static const _painColors = [
-    Color(0xFF22C55E), Color(0xFF4ADE80), Color(0xFF84CC16), Color(0xFFA3E635), Color(0xFFFACC15), Color(0xFFF59E0B), //
-    Color(0xFFF97316), Color(0xFFEA580C), Color(0xFFEF4444), Color(0xFFDC2626), Color(0xFFB91C1C)
-  ];
-
   @override
   Widget build(BuildContext context) {
     final count = s?.exercises.length ?? 4;
@@ -424,7 +454,6 @@ class _SessionDoneScreenState extends State<SessionDoneScreen> {
         title: context.tr('Exercises done', 'ব্যায়াম শেষ', 'व्यायाम पूरा'),
         subtitle: context.tr('You did all $count exercises today, in $minutes minutes.',
             'আজ ${context.n(count)}টি ব্যায়ামই করেছেন, ${context.n(minutes)} মিনিটে।', 'आज सभी $count व्यायाम $minutes मिनट में किए।'),
-        gradient: const LinearGradient(colors: [Color(0xFF16A34A), EhColors.green, Color(0xFF86EFAC)]),
         stats: [
           HeroStat(context.n('$best°'), context.tr('knee bend', 'হাঁটুর ভাঁজ', 'घुटने का मोड़'), icon: Icons.straighten_rounded),
           HeroStat('${context.n(counted)}/${context.n(planned)}', context.tr('reps counted', 'বার গোনা হয়েছে', 'बार गिने'), icon: Icons.repeat_rounded)
@@ -449,28 +478,23 @@ class _SessionDoneScreenState extends State<SessionDoneScreen> {
             Wrap(spacing: 6, runSpacing: 6, children: [
               for (var i = 0; i <= 10; i++)
                 InkWell(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(10),
                     onTap: () => setState(() => pain = i),
-                    child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 150),
+                    child: Container(
                         width: 48,
                         height: 48,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                            color: pain == i ? _painColors[i] : _painColors[i].withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: _painColors[i], width: pain == i ? 3 : 1)),
-                        child: Text(context.n(i), style: ehHeading(19, color: pain == i ? Colors.white : EhColors.midnight))))
+                            color: pain == i ? EhColors.midnight : Colors.white,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: pain == i ? EhColors.midnight : EhColors.lineStrong)),
+                        child: Text(context.n(i), style: ehHeading(18, color: pain == i ? Colors.white : EhColors.midnight))))
             ]),
             const SizedBox(height: 8),
             Row(children: [
-              const Text('😊', style: TextStyle(fontSize: 18)),
-              const SizedBox(width: 4),
               Text(context.tr('0 no pain', '০ মানে ব্যথা নেই', '0 मतलब दर्द नहीं'), style: const TextStyle(color: EhColors.text3, fontSize: 13)),
               const Spacer(),
-              Text(context.tr('10 very bad', '১০ মানে খুব বেশি', '10 मतलब बहुत ज़्यादा'), style: const TextStyle(color: EhColors.text3, fontSize: 13)),
-              const SizedBox(width: 4),
-              const Text('😣', style: TextStyle(fontSize: 18))
+              Text(context.tr('10 very bad', '১০ মানে খুব বেশি', '10 मतलब बहुत ज़्यादा'), style: const TextStyle(color: EhColors.text3, fontSize: 13))
             ])
           ])),
           EhCard(
@@ -485,15 +509,14 @@ class _SessionDoneScreenState extends State<SessionDoneScreen> {
               ]) ...[
                 Expanded(
                     child: InkWell(
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(EhSpace.radius),
                         onTap: () => setState(() => feel = k),
-                        child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 150),
+                        child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 12),
                             decoration: BoxDecoration(
-                                color: feel == k ? color.withValues(alpha: 0.16) : EhColors.mist,
-                                borderRadius: BorderRadius.circular(18),
-                                border: Border.all(color: feel == k ? color : Colors.transparent, width: 2.5)),
+                                color: feel == k ? EhColors.cobaltTint : Colors.white,
+                                borderRadius: BorderRadius.circular(EhSpace.radius),
+                                border: Border.all(color: feel == k ? EhColors.cobalt : EhColors.line, width: feel == k ? 2 : 1)),
                             child: Column(children: [
                               Icon(icon, color: color, size: 40),
                               const SizedBox(height: 4),

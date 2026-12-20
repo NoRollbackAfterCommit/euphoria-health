@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<!DOCTYPE DescriptorRecordSet SYSTEM "https://www.nlm.nih.gov/databases/dtd/nlmdescriptorrecordset_20270101.dtd">
+<DescriptorRecordSet LanguageCode="eng">
+  <DescriptorRecord DescriptorClass="1">
+    <DescriptorUI>D000740</DescriptorUI>
+    <DescriptorName><String>Anemia</String></DescriptorName>
+    <TreeNumberList><TreeNumber>C15.378.071</TreeNumber></TreeNumberList>
+    <ConceptList>
+      <Concept PreferredConceptYN="Y">
+        <ConceptUI>M0001150</ConceptUI>
+        <ConceptName><String>Anemia</String></ConceptName>
+        <ScopeNote>A reduction in the number of circulating ERYTHROCYTES or in the quantity of HEMOGLOBIN.</ScopeNote>
+        <TermList>
+          <Term ConceptPreferredTermYN="Y"><TermUI>T001</TermUI><String>Anemia</String></Term>
+          <Term ConceptPreferredTermYN="N"><TermUI>T002</TermUI><String>Anemias</String></Term>
+        </TermList>
+      </Concept>
+    </ConceptList>
+  </DescriptorRecord>
+  <DescriptorRecord DescriptorClass="1">
+    <DescriptorUI>D005221</DescriptorUI>
+    <DescriptorName><String>Fatigue</String></DescriptorName>
+    <TreeNumberList><TreeNumber>C23.888.369</TreeNumber></TreeNumberList>
+    <ConceptList>
+      <Concept PreferredConceptYN="Y">
+        <ConceptUI>M0008100</ConceptUI>
+        <ConceptName><String>Fatigue</String></ConceptName>
+        <ScopeNote>The state of weariness following a period of exertion.</ScopeNote>
+        <TermList>
+          <Term ConceptPreferredTermYN="Y"><TermUI>T010</TermUI><String>Fatigue</String></Term>
+          <Term ConceptPreferredTermYN="N"><TermUI>T011</TermUI><String>Lassitude</String></Term>
+        </TermList>
+      </Concept>
+    </ConceptList>
+  </DescriptorRecord>
+</DescriptorRecordSet>

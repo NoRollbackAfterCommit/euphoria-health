@@ -9,9 +9,9 @@ import { type Patient } from '../lib'
 type F = { id: string; due_on: string; status: 'missed' | 'to_book' | 'confirmed'; source: string | null; how: string | null; enrolment_id: string; condition: string; department: string; patient: Patient }
 type Res = { counts: Record<string, number>; departments: string[]; items: F[] }
 const META = {
-  missed: { label: 'Missed', icon: CalendarX, hex: '#F43F5E', tint: '#FFE6EA', action: 'Call and rebook', status: 'critical' as const },
-  to_book: { label: 'To book', icon: CalendarPlus, hex: '#F59E0B', tint: '#FFF4DC', action: 'Offer a date', status: 'watch' as const },
-  confirmed: { label: 'Confirmed', icon: CalendarCheck, hex: '#22C55E', tint: '#E3F9EA', action: 'Move the visit', status: 'good' as const },
+  missed: { label: 'Missed', icon: CalendarX, hex: '#D92D20', tint: '#FBEFEF', action: 'Call and rebook', status: 'critical' as const },
+  to_book: { label: 'To book', icon: CalendarPlus, hex: '#D48806', tint: '#FBF4EA', action: 'Offer a date', status: 'watch' as const },
+  confirmed: { label: 'Confirmed', icon: CalendarCheck, hex: '#17A05D', tint: '#EEF6F0', action: 'Move the visit', status: 'good' as const },
 }
 
 export function FollowUps() {
@@ -33,10 +33,10 @@ export function FollowUps() {
                 const on = state === k
                 return (
                   <button key={k} type="button" onClick={() => setState(on ? 'all' : k)}
-                    className="flex min-w-[150px] cursor-pointer items-center gap-3 rounded-2xl border-2 p-3 transition"
-                    style={{ borderColor: on ? m.hex : '#E1E6F0', background: on ? m.tint : '#fff' }}>
-                    <span className="inline-flex size-10 items-center justify-center rounded-xl text-white" style={{ background: m.hex }}><m.icon className="size-5" /></span>
-                    <span className="text-left"><span className="block font-heading text-[22px] leading-6">{d.counts[k] ?? 0}</span><span className="text-[12.5px] text-text3">{m.label}</span></span>
+                    className="flex min-w-[150px] cursor-pointer items-center gap-3 rounded-lg border-2 p-3 transition"
+                    style={{ borderColor: on ? m.hex : '#E4E7EC', background: on ? m.tint : '#fff' }}>
+                    <span className="inline-flex size-9 items-center justify-center rounded-lg border border-line bg-white" style={{ color: m.hex }}><m.icon className="size-[18px]" /></span>
+                    <span className="text-left"><span className="block text-[19px] font-semibold leading-7">{d.counts[k] ?? 0}</span><span className="text-[12.5px] text-text3">{m.label}</span></span>
                   </button>
                 )
               })}
@@ -49,9 +49,9 @@ export function FollowUps() {
                   const dt = new Date(f.due_on)
                   return (
                     <Card key={f.id} className="flex gap-3 p-4" style={{ borderLeft: `5px solid ${m.hex}` }}>
-                      <div className="flex w-16 shrink-0 flex-col items-center justify-center rounded-2xl py-2" style={{ background: m.tint, color: m.hex }}>
-                        <span className="text-[12px] font-bold uppercase">{dt.toLocaleDateString('en-IN', { month: 'short' })}</span>
-                        <span className="font-heading text-[26px] leading-7">{dt.getDate()}</span>
+                      <div className="flex w-16 shrink-0 flex-col items-center justify-center rounded-lg py-2" style={{ background: m.tint, color: m.hex }}>
+                        <span className="text-[12px] font-semibold uppercase">{dt.toLocaleDateString('en-IN', { month: 'short' })}</span>
+                        <span className="text-[24px] font-semibold leading-8 tabular-nums">{dt.getDate()}</span>
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2"><Avatar name={f.patient.name} size={26} /><b className="truncate">{f.patient.name}</b></div>

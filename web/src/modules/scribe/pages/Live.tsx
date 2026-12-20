@@ -38,37 +38,37 @@ function Body({ d }: { d: C }) {
   const recording = d.status === 'recording'
   return (
     <>
-      <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#042f2e] via-[#0f766e] to-[#0e7490] p-6 text-white">
+      <Card className="p-5">
         <div className="flex flex-wrap items-center gap-5">
-          <Avatar name={d.patient.name} size={52} />
+          <Avatar name={d.patient.name} size={44} />
           <div className="min-w-[180px]">
-            <div className="font-heading text-[22px]">{d.patient.name}, {d.patient.age}</div>
-            <div className="flex items-center gap-2 text-[13px] text-white/80">
-              {recording && !paused ? <><span className="size-2.5 animate-pulse rounded-full bg-[#F43F5E]" />Listening</> : recording ? 'Paused' : 'Recording ended'}
+            <h1 className="text-[19px] leading-7">{d.patient.name}, {d.patient.age}</h1>
+            <div className="flex items-center gap-2 text-[13px] text-text3">
+              {recording && !paused ? <><span className="size-2.5 animate-pulse rounded-full bg-[#D92D20]" />Listening</> : recording ? 'Paused' : 'Recording ended'}
             </div>
           </div>
-          <div className="font-heading text-[52px] leading-none tabular-nums text-[#5EEAD4]">{clock(secs)}</div>
+          <div className="text-[36px] font-semibold leading-none tabular-nums text-midnight">{clock(secs)}</div>
           <div className="min-w-[200px] flex-1"><LiveWave live={recording && !paused} height={60} /></div>
           {recording && (
             <div className="flex gap-2">
               <Button variant="secondary" icon={paused ? Play : Pause} onClick={() => rec.mutate(paused ? 'resume' : 'pause')}>{paused ? 'Resume' : 'Pause'}</Button>
-              <Button icon={Square} loading={rec.isPending && rec.variables === 'stop'} onClick={() => rec.mutate('stop')} className="!bg-[#F43F5E] hover:!bg-[#e11d48]">Stop and draft the note</Button>
+              <Button icon={Square} loading={rec.isPending && rec.variables === 'stop'} onClick={() => rec.mutate('stop')} variant="danger">Stop and draft the note</Button>
             </div>
           )}
         </div>
         <div className="mt-4 flex flex-wrap gap-2 text-[12.5px]">
-          <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-white/15 px-2.5 font-semibold"><ShieldCheck className="size-4" />Consent recorded · {fmtTime(d.consent.at)}</span>
-          <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-white/15 px-2.5 font-semibold">বাংলা · हिंदी · English together</span>
+          <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-subtle border border-line px-2.5 font-semibold"><ShieldCheck className="size-4" />Consent recorded · {fmtTime(d.consent.at)}</span>
+          <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-subtle border border-line px-2.5 font-semibold">বাংলা · हिंदी · English together</span>
           <LocalAIBadge label="Speech runs on the clinic server" />
         </div>
-      </div>
+      </Card>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <Panel title="What is being said" color="scribe" icon={FileSearch} bodyClass="max-h-[620px] space-y-3 overflow-y-auto pr-1">
           {d.transcript.map((s) => <Bubble key={s.id} s={s} />)}
           {recording && !paused && (
-            <div className="flex justify-start"><div className="flex items-center gap-1 rounded-2xl bg-mist px-4 py-3">
-              {[0, 1, 2].map((i) => <span key={i} className="size-2 animate-bounce rounded-full bg-[#14B8A6]" style={{ animationDelay: `${i * 120}ms` }} />)}
+            <div className="flex justify-start"><div className="flex items-center gap-1 rounded-lg bg-mist px-4 py-3">
+              {[0, 1, 2].map((i) => <span key={i} className="size-2 animate-bounce rounded-full bg-[#108A80]" style={{ animationDelay: `${i * 120}ms` }} />)}
             </div></div>
           )}
           <div ref={end} />
@@ -77,7 +77,7 @@ function Body({ d }: { d: C }) {
           {d.sections.map((s) => (
             <Card key={s.key} className={s.lines.length ? 'p-4' : 'border-dashed bg-transparent p-4'}>
               <div className="flex items-center gap-2">
-                <span className={`inline-flex size-7 items-center justify-center rounded-lg ${s.lines.length ? 'bg-[#14B8A6] text-white' : 'bg-mist text-text3'}`}>
+                <span className={`inline-flex size-7 items-center justify-center rounded-lg ${s.lines.length ? 'border-[#b8c3fb] bg-cobalt-tint text-cobalt-text' : 'bg-mist text-text3'}`}>
                   {s.lines.length ? s.lines.length : <CircleDashed className="size-4" />}
                 </span>
                 <b>{s.title}</b>
@@ -86,8 +86,8 @@ function Body({ d }: { d: C }) {
               {s.lines.length > 0 && (
                 <ul className="mt-2 space-y-1.5">
                   {s.lines.map((l) => (
-                    <li key={l.id} className="flex items-start gap-2 text-[14px] animate-rise">
-                      <span className="mt-2 size-1.5 shrink-0 rounded-full bg-[#14B8A6]" />{l.text}
+                    <li key={l.id} className="flex items-start gap-2 text-[14px] animate-fade">
+                      <span className="mt-2 size-1.5 shrink-0 rounded-full bg-[#108A80]" />{l.text}
                       {l.source_label && <span className="ml-auto shrink-0 text-[12px] text-text3">{l.source_label}</span>}
                     </li>
                   ))}

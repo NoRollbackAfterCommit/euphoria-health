@@ -39,10 +39,10 @@ export function Devices() {
                     <div className="flex items-start gap-3">
                       <IconBubble icon={I} color="infection" size="lg" solid />
                       <div className="min-w-0 flex-1">
-                        <div className="font-heading text-[18px]">{deviceLabel[c.device_kind]}</div>
+                        <div className="text-[15px] font-semibold">{deviceLabel[c.device_kind]}</div>
                         <div className="flex items-center gap-2 text-[13px] text-text3"><Avatar name={c.patient} size={20} />{c.patient} · {c.ward} · Bed {c.evidence.bed}</div>
                       </div>
-                      <div className="rounded-2xl bg-infection-100 px-3 py-1.5 text-center"><div className="font-heading text-[24px] leading-7 text-infection-700">{c.days_in_place}</div><div className="text-[11.5px] text-text3">days in place</div></div>
+                      <div className="rounded-lg bg-infection-100 px-3 py-1.5 text-center"><div className="text-[19px] font-semibold leading-7 text-infection-700">{c.days_in_place}</div><div className="text-[11.5px] text-text3">days in place</div></div>
                     </div>
                     <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px]">
                       <StatusChip status="info">{c.definition} · v{c.version_no}</StatusChip>
@@ -51,7 +51,7 @@ export function Devices() {
                     </div>
                     <div className="mt-3 space-y-1.5">
                       {c.evidence.items.map((e, i: number) => (
-                        <div key={i} className={clsx('flex items-center gap-2 rounded-xl px-3 py-2', e.check ? 'bg-watch-bg' : 'bg-mist')}>
+                        <div key={i} className={clsx('flex items-center gap-2 rounded-lg px-3 py-2', e.check ? 'bg-watch-bg' : 'bg-mist')}>
                           {e.check ? <AlertTriangle className="size-4 shrink-0 text-watch" /> : <CheckCircle2 className="size-4 shrink-0 text-good" />}
                           <span className="flex-1 text-[13.5px]">{e.label}</span>
                           {e.check && <StatusChip status="watch">Check this</StatusChip>}
@@ -65,7 +65,7 @@ export function Devices() {
                         <Button variant="secondary" icon={XCircle} loading={decide.isPending && decide.variables?.id === c.id && decide.variables?.status === 'does_not_meet'} onClick={() => decide.mutate({ id: c.id, status: 'does_not_meet' })}>Does not meet it</Button>
                       </div>
                     ) : (
-                      <div className={clsx('mt-4 flex items-center gap-2 rounded-xl px-3 py-2.5 text-[13.5px]', c.status === 'meets_definition' ? 'bg-critical-bg text-critical' : 'bg-good-bg text-good')}>
+                      <div className={clsx('mt-4 flex items-center gap-2 rounded-lg px-3 py-2.5 text-[13.5px]', c.status === 'meets_definition' ? 'bg-critical-bg text-critical' : 'bg-good-bg text-good')}>
                         {c.status === 'meets_definition' ? <AlertTriangle className="size-4" /> : <CheckCircle2 className="size-4" />}
                         <b>{c.status === 'meets_definition' ? 'Meets the definition' : 'Does not meet the definition'}</b>
                         <span className="ml-auto text-text2">{c.decided_by} · {fmtDateTime(c.decided_at)}</span>

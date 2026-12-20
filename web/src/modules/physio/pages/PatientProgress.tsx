@@ -32,16 +32,16 @@ export function PatientProgress() {
             <div className="flex flex-wrap items-center gap-4">
               <Avatar name={d.patient.full_name} size={56} />
               <div className="flex-1 min-w-[200px]">
-                <h1 className="text-[26px] leading-8">{d.patient.full_name}</h1>
+                <h1 className="text-[21px] leading-7">{d.patient.full_name}</h1>
                 <div className="text-text2 text-[14px]">{d.patient.age} y · {d.programme?.condition ?? 'No programme'} · {d.patient.mrn}</div>
               </div>
               <StatusChip status={m.status} icon={m.icon}>{d.task ? m.label : 'On programme'}</StatusChip>
               <SampleDataChip />
               <a href={`tel:${d.patient.phone}`}><Button variant="secondary" icon={Phone}>Call patient</Button></a>
-              <Button className="bg-physio-500 hover:bg-physio-700 shadow-none" icon={SlidersHorizontal} onClick={() => nav(`/physio/patients/${pid}/prescribe`)}>Adjust the programme</Button>
+              <Button  icon={SlidersHorizontal} onClick={() => nav(`/physio/patients/${pid}/prescribe`)}>Adjust the programme</Button>
             </div>
             {d.task && (
-              <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl px-4 py-3" style={{ background: `${m.hex}14` }}>
+              <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg px-4 py-3" style={{ background: `${m.hex}14` }}>
                 <m.icon className="size-5" style={{ color: m.hex }} /><b>{d.task.title}</b><span className="text-text2">{d.task.detail}</span>
                 <Button size="sm" variant="secondary" icon={Check} className="ml-auto" loading={seen.isPending} onClick={() => seen.mutate(d.task!.id)}>Mark as seen</Button>
               </div>
@@ -53,29 +53,29 @@ export function PatientProgress() {
             <>
               <div className="flex flex-wrap gap-2">
                 {d.exercises.map((e) => (
-                  <button key={e.exercise_id} onClick={() => setEx(e.exercise_id)} className={clsx('flex items-center gap-2 rounded-2xl border-2 bg-white py-1.5 pl-1.5 pr-3 cursor-pointer', d.exercise_id === e.exercise_id ? 'border-physio-500' : 'border-line')}>
-                    <ExerciseFigure drawing={e.drawing_key} size={36} /><span className="text-[14px] font-semibold">{e.name}</span>
+                  <button key={e.exercise_id} onClick={() => setEx(e.exercise_id)} className={clsx('flex items-center gap-2 rounded-lg border-2 bg-white py-1.5 pl-1.5 pr-3 cursor-pointer', d.exercise_id === e.exercise_id ? 'border-physio-500' : 'border-line')}>
+                    <ExerciseFigure drawing={e.drawing_key} size={d.exercise_id === e.exercise_id ? 56 : 36} animate={d.exercise_id === e.exercise_id} /><span className="text-[14px] font-semibold">{e.name}</span>
                     {!e.days_of_week?.length && <StatusChip status="neutral">Paused</StatusChip>}
                   </button>
                 ))}
               </div>
               <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
                 <Panel title="Range of motion toward target" icon={TrendingUp} color="physio"
-                  action={<div className="flex gap-2"><span className="rounded-xl bg-physio-100 px-3 py-1 text-[13px] text-physio-700"><b className="font-heading text-[16px]">{d.first_angle != null ? Math.round(d.first_angle) : '—'}° → {d.last_angle != null ? Math.round(d.last_angle) : '—'}°</b></span><span className="inline-flex items-center gap-1 rounded-xl bg-claims-100 px-3 py-1 text-[13px] text-claims-700"><Target className="size-4" />{target != null ? `${Math.round(target)}°` : '[ANGLE]'}</span></div>}>
-                  <TrendChart data={pts} x="day" series={[{ key: 'angle', label: 'Best angle', color: '#22C55E' }]} unit="°" height={260} band={target != null ? [target - 5, target + 5] : undefined} />
+                  action={<div className="flex gap-2"><span className="rounded-lg bg-physio-100 px-3 py-1 text-[13px] text-physio-700"><b className="font-semibold text-[16px]">{d.first_angle != null ? Math.round(d.first_angle) : '—'}° → {d.last_angle != null ? Math.round(d.last_angle) : '—'}°</b></span><span className="inline-flex items-center gap-1 rounded-lg bg-claims-100 px-3 py-1 text-[13px] text-claims-700"><Target className="size-4" />{target != null ? `${Math.round(target)}°` : '[ANGLE]'}</span></div>}>
+                  <TrendChart data={pts} x="day" series={[{ key: 'angle', label: 'Best angle', color: '#17A05D' }]} unit="°" height={260} band={target != null ? [target - 5, target + 5] : undefined} />
                   <p className="text-[12.5px] text-text3">Best angle each session. Green band: target ± 5°.</p>
                 </Panel>
                 <Panel title="Pain after each session" icon={Target} color="physio">
                   <ResponsiveContainer width="100%" height={260}>
                     <BarChart data={pain} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
-                      <CartesianGrid stroke="#E1E6F0" vertical={false} />
-                      <XAxis dataKey="day" stroke="#5B6585" fontSize={11} tickLine={false} axisLine={false} interval={2} />
-                      <YAxis domain={[0, 10]} stroke="#5B6585" fontSize={12} tickLine={false} axisLine={false} />
+                      <CartesianGrid stroke="#E4E7EC" vertical={false} />
+                      <XAxis dataKey="day" stroke="#5D6B82" fontSize={11} tickLine={false} axisLine={false} interval={2} />
+                      <YAxis domain={[0, 10]} stroke="#5D6B82" fontSize={12} tickLine={false} axisLine={false} />
                       <Tooltip contentStyle={{ borderRadius: 12, fontSize: 13 }} />
                       <Bar dataKey="pain" name="Pain (0–10)" radius={[6, 6, 0, 0]} maxBarSize={22}>{pain.map((p, i: number) => <Cell key={i} fill={painColor(p.pain)} />)}</Bar>
                     </BarChart>
                   </ResponsiveContainer>
-                  <div className="flex gap-3 text-[12.5px] text-text2">{[['#22C55E', '0–3'], ['#F59E0B', '4–6'], ['#F43F5E', '7–10']].map(([c, l]) => <span key={l} className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: c }} />{l}</span>)}</div>
+                  <div className="flex gap-3 text-[12.5px] text-text2">{[['#17A05D', '0–3'], ['#D48806', '4–6'], ['#D92D20', '7–10']].map(([c, l]) => <span key={l} className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: c }} />{l}</span>)}</div>
                 </Panel>
               </div>
               <Panel title="Sessions by week" icon={CalendarDays} color="physio">
@@ -88,8 +88,8 @@ export function PatientProgress() {
                         const sm = dayStateMeta[day.state]
                         return (
                           <button key={day.day} disabled={!day.session_id} onClick={() => day.session_id && nav(`/physio/sessions/${day.session_id}`)} title={`${fmtDay(day.day)}: ${sm.label}`}
-                            className={clsx('flex h-11 flex-col items-center justify-center rounded-xl border text-[11.5px] font-semibold', day.session_id ? 'cursor-pointer border-transparent hover:ring-2 hover:ring-physio-500' : 'border-line', day.state === 'today' && 'border-2 border-dashed border-eldercare-500')}
-                            style={{ background: sm.hex, color: sm.text ?? (['done', 'high_pain', 'partial'].includes(day.state) ? '#fff' : '#5B6585') }}>
+                            className={clsx('flex h-11 flex-col items-center justify-center rounded-lg border text-[11.5px] font-semibold', day.session_id ? 'cursor-pointer border-transparent hover:ring-2 hover:ring-physio-500' : 'border-line', day.state === 'today' && 'border-2 border-dashed border-eldercare-500')}
+                            style={{ background: sm.hex, color: sm.text ?? (['done', 'high_pain', 'partial'].includes(day.state) ? '#fff' : '#5D6B82') }}>
                             {day.state === 'missed' ? 'Missed' : day.state === 'today' ? 'Today' : day.pain != null ? `Pain ${day.pain}` : ''}
                           </button>
                         )
@@ -103,7 +103,7 @@ export function PatientProgress() {
           )}
           <Panel title="Notes" icon={NotebookPen} color="physio">
             <div className="flex gap-2"><Textarea className="min-h-12" placeholder="Add a note" value={note} onChange={(e) => setNote(e.target.value)} /><Button icon={MessageSquarePlus} disabled={!note} loading={addNote.isPending} onClick={() => addNote.mutate()}>Add</Button></div>
-            <div className="mt-3 space-y-2">{d.notes.map((n) => <div key={n.id} className="rounded-xl bg-mist p-3 text-[14px]"><div>{n.body}</div><div className="mt-1 text-[12px] text-text3">{n.author} · {fmtDate(n.created_at)}</div></div>)}</div>
+            <div className="mt-3 space-y-2">{d.notes.map((n) => <div key={n.id} className="rounded-lg bg-mist p-3 text-[14px]"><div>{n.body}</div><div className="mt-1 text-[12px] text-text3">{n.author} · {fmtDate(n.created_at)}</div></div>)}</div>
           </Panel>
         </div>
       )

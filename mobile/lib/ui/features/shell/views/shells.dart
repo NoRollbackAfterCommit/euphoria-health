@@ -26,22 +26,24 @@ class _AdaptiveNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final ios = Theme.of(context).platform == TargetPlatform.iOS || appState.iosPreview;
     if (ios) {
-      return CupertinoTabBar(currentIndex: shell.currentIndex, onTap: _go, height: 58, activeColor: items[shell.currentIndex].color, items: [
+      return CupertinoTabBar(currentIndex: shell.currentIndex, onTap: _go, height: 58, activeColor: EhColors.cobalt, items: [
         for (final d in items)
           BottomNavigationBarItem(icon: Badge(isLabelVisible: d.badge, smallSize: 9, child: Icon(d.icon)), activeIcon: Icon(d.selected), label: d.label)
       ]);
     }
-    return NavigationBar(
+    return DecoratedBox(
+      decoration: const BoxDecoration(border: Border(top: BorderSide(color: EhColors.line))),
+      child: NavigationBar(
         selectedIndex: shell.currentIndex,
         onDestinationSelected: _go,
-        indicatorColor: items[shell.currentIndex].color.withValues(alpha: 0.16),
         destinations: [
           for (final d in items)
             NavigationDestination(
                 icon: Badge(isLabelVisible: d.badge, smallSize: 9, backgroundColor: EhColors.critical, child: Icon(d.icon)),
-                selectedIcon: Icon(d.selected, color: d.color),
+                selectedIcon: Icon(d.selected),
                 label: d.label)
-        ]);
+        ]),
+    );
   }
 }
 

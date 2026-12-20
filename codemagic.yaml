@@ -1,0 +1,95 @@
+# Codemagic (https://codemagic.io) alternative to .github/workflows/mobile-release.yml.
+# Add the repository in Codemagic, then set up (Team settings → Code signing identities /
+# Integrations): an Android keystore named "euphoria_upload", an App Store Connect API key
+# integration named "euphoria_asc", and an environment group "google_play" with
+# GCLOUD_SERVICE_ACCOUNT_CREDENTIALS (optional, for Play uploads). See docs/MOBILE_RELEASE.md.
+
+definitions:
+  env: &env
+    flutter: 3.50.3
+    java: 17
+    vars:
+      EH_API_URL: https://stageapi.health.demosites.co.in
+      BUNDLE_ID: com.euphoriainfotech.health
+  triggers: &triggers
+    triggering:
+      events: [tag]
+      tag_patterns:
+        - pattern: 'v*'
+
+workflows:
+  android-release:
+    name: Android release (APK + AAB)
+    instance_type: linux_x2
+    max_build_duration: 60
+    working_directory: mobile
+    environment:
+      <<: *env
+      android_signing:
+        - euphoria_upload
+      groups:
+        - google_play
+    <<: *triggers
+    scripts:
+      - name: Version from pubspec
+        script: echo "APP_VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}')" >> $CM_ENV
+      - name: key.properties from the Codemagic keystore
+        script: |
+          cat > android/key.properties <<EOF
+          storeFile=$CM_KEYSTORE_PATH
+          storePassword=$CM_KEYSTORE_PASSWORD
+          keyAlias=$CM_KEY_ALIAS
+          keyPassword=$CM_KEY_PASSWORD
+          EOF
+      - flutter pub get
+      - flutter analyze
+      - flutter test
+      - name: Build
+        script: |
+          flutter build apk --release --split-per-abi --dart-define=EH_API_URL=$EH_API_URL --dart-define=APP_VERSION=$APP_VERSION
+          flutter build appbundle --release --dart-define=EH_API_URL=$EH_API_URL --dart-define=APP_VERSION=$APP_VERSION
+    artifacts:
+      - build/app/outputs/flutter-apk/app-*-release.apk
+      - build/app/outputs/bundle/release/app-release.aab
+      - build/app/outputs/mapping/release/mapping.txt
+    publishing:
+      google_play:
+        credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+        track: internal
+        submit_as_draft: true
+
+  ios-release:
+    name: iOS release (TestFlight)
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    working_directory: mobile
+    integrations:
+      app_store_connect: euphoria_asc
+    environment:
+      <<: *env
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.euphoriainfotech.health
+    <<: *triggers
+    scripts:
+      - name: Version from pubspec
+        script: echo "APP_VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}')" >> $CM_ENV
+      - flutter pub get
+      - name: CocoaPods
+        script: cd ios && pod install --repo-update
+      - name: Apply the fetched profile to the Xcode project
+        script: xcode-project use-profiles
+      - name: Build IPA
+        script: |
+          flutter build ipa --release \
+            --export-options-plist=/Users/builder/export_options.plist \
+            --dart-define=EH_API_URL=$EH_API_URL --dart-define=APP_VERSION=$APP_VERSION
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

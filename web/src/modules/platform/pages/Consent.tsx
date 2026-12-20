@@ -13,9 +13,9 @@ type Ret = { id: string; data_kind: string; keep_days: number | null; basis: str
 type StateF = 'all' | 'active' | 'asked_to_stop' | 'withdrawn'
 
 const LANES: { key: string; title: string; icon: LucideIcon; color: string; stages: string[] }[] = [
-  { key: 'waiting', title: 'Waiting', icon: Hourglass, color: '#F59E0B', stages: ['waiting'] },
-  { key: 'other', title: 'With an approver', icon: UserCheck, color: '#0EA5E9', stages: ['with_other', 'with_me'] },
-  { key: 'done', title: 'Done', icon: Archive, color: '#22C55E', stages: ['deleted', 'done', 'refused'] },
+  { key: 'waiting', title: 'Waiting', icon: Hourglass, color: '#D48806', stages: ['waiting'] },
+  { key: 'other', title: 'With an approver', icon: UserCheck, color: '#3A7CC0', stages: ['with_other', 'with_me'] },
+  { key: 'done', title: 'Done', icon: Archive, color: '#17A05D', stages: ['deleted', 'done', 'refused'] },
 ]
 const methodIcon: Record<string, LucideIcon> = { spoken: Mic, tap: Hand, signed: PenTool }
 
@@ -40,19 +40,19 @@ export function Consent() {
           {LANES.map((lane) => {
             const items = rs.filter((r) => lane.stages.includes(r.stage))
             return (
-              <div key={lane.key} className="rounded-[18px] p-3" style={{ background: `${lane.color}14` }}>
+              <div key={lane.key} className="rounded-[10px] p-3" style={{ background: `${lane.color}14` }}>
                 <div className="mb-3 flex items-center gap-2 px-1">
-                  <span className="inline-flex size-8 items-center justify-center rounded-xl text-white" style={{ background: lane.color }}><lane.icon className="size-4" /></span>
-                  <h3 className="flex-1 text-[16px]">{lane.title}</h3><span className="rounded-full bg-white px-2 text-[13px] font-bold">{items.length}</span>
+                  <span className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-white" style={{ color: lane.color }}><lane.icon className="size-4" /></span>
+                  <h3 className="flex-1 text-[16px]">{lane.title}</h3><span className="rounded-md bg-white px-2 text-[13px] font-semibold">{items.length}</span>
                 </div>
                 <div className="space-y-2">
-                  {items.length === 0 && <div className="rounded-2xl border border-dashed border-strong-line p-4 text-center text-[13px] text-text3">Empty</div>}
+                  {items.length === 0 && <div className="rounded-lg border border-dashed border-strong-line p-4 text-center text-[13px] text-text3">Empty</div>}
                   {items.map((r) => (
                     <Card key={r.id} className="p-3">
                       <div className="flex items-center gap-2.5">
                         <Avatar name={r.patient} size={34} />
                         <div className="min-w-0 flex-1 leading-tight"><div className="truncate font-semibold">{r.patient}</div><div className="text-[12.5px] text-text3">{r.requested_by} · {ago(r.requested_at)}</div></div>
-                        <span className={clsx('inline-flex size-8 items-center justify-center rounded-xl', r.kind === 'delete' ? 'bg-critical-bg text-critical' : 'bg-info-bg text-info')} title={r.kind}>
+                        <span className={clsx('inline-flex size-8 items-center justify-center rounded-lg', r.kind === 'delete' ? 'bg-critical-bg text-critical' : 'bg-info-bg text-info')} title={r.kind}>
                           {r.kind === 'delete' ? <Trash2 className="size-4" /> : <Download className="size-4" />}</span>
                       </div>
                       <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -93,8 +93,8 @@ export function Consent() {
                       <div key={b.name}>
                         <div className="mb-1 flex items-center text-[13px]"><span className="font-medium">{b.name}</span><span className="ml-auto text-text3"><b className="text-good">{b.active}</b>{b.withdrawn > 0 && <> · <b className="text-critical">{b.withdrawn}</b></>}</span></div>
                         <div className="flex h-2.5 overflow-hidden rounded-full bg-line">
-                          <div className="bg-[#22C55E]" style={{ width: `${(b.active / total) * 100}%` }} />
-                          <div className="bg-[#F43F5E]" style={{ width: `${(b.withdrawn / total) * 100}%` }} />
+                          <div className="bg-[#17A05D]" style={{ width: `${(b.active / total) * 100}%` }} />
+                          <div className="bg-[#D92D20]" style={{ width: `${(b.withdrawn / total) * 100}%` }} />
                         </div>
                       </div>
                     )
@@ -118,8 +118,8 @@ export function Consent() {
           <Async q={ret}>{(r) => (
             <div className="space-y-2">
               {r.items.map((i) => (
-                <div key={i.id} className="flex items-center gap-3 rounded-2xl border border-line px-3 py-2.5">
-                  <span className={clsx('inline-flex size-9 items-center justify-center rounded-xl', i.keep_days === 0 ? 'bg-good-bg text-good' : 'bg-claims-100 text-claims-700')}>
+                <div key={i.id} className="flex items-center gap-3 rounded-lg border border-line px-3 py-2.5">
+                  <span className={clsx('inline-flex size-9 items-center justify-center rounded-lg', i.keep_days === 0 ? 'bg-good-bg text-good' : 'bg-claims-100 text-claims-700')}>
                     {i.keep_days === 0 ? <FileX2 className="size-4" /> : <Clock className="size-4" />}</span>
                   <div className="min-w-0 flex-1 leading-tight"><div className="truncate font-semibold text-[14px]">{i.data_kind}</div><div className="truncate text-[12.5px] text-text3">{i.basis}</div></div>
                   {i.keep_days === 0 ? <StatusChip status="good">Not kept</StatusChip> : <span className="shrink-0 rounded-md bg-claims-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-claims-700">{i.label}</span>}

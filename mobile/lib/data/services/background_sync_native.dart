@@ -9,7 +9,7 @@ import 'background_sync.dart';
 import 'local_store.dart';
 
 /// Must match `BGTaskSchedulerPermittedIdentifiers` in ios/Runner/Info.plist and AppDelegate.swift.
-const outboxSyncTask = 'health.euphoria.euphoriaHealth.outboxSync';
+const outboxSyncTask = 'com.euphoriainfotech.health.outboxSync';
 
 /// Android/iOS: `workmanager`; widget tests (`flutter test`) and other platforms: none.
 BackgroundSync createBackgroundSync() =>

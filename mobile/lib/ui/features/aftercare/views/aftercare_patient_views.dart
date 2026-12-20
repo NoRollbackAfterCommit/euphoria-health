@@ -18,7 +18,7 @@ IconData _answerIcon(String key) => switch (key) {
     };
 
 Color _answerColor(String key, int i) =>
-    switch (key) { 'yes' => EhColors.green, 'no' => EhColors.rose, _ => [EhColors.amber, EhColors.sky, EhColors.violet][i % 3] };
+    switch (key) { 'yes' => EhColors.good, 'no' => EhColors.critical, _ => EhColors.text2 };
 
 // ============================================================================ A04 today's check-in
 class CheckinScreen extends StatefulWidget {
@@ -56,16 +56,16 @@ class _CheckinScreenState extends State<CheckinScreen> {
             back: true,
             heroBottom: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${context.tr('Question', 'প্রশ্ন', 'प्रश्न')} ${context.n(n)} / ${context.n(total)}',
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16)),
+                  style: const TextStyle(color: EhColors.text2, fontWeight: FontWeight.w600, fontSize: 15)),
               const SizedBox(height: 8),
               Row(children: [
                 for (var i = 1; i <= total; i++)
                   Expanded(
                       child: Container(
-                          height: 8,
-                          margin: const EdgeInsets.only(right: 5),
+                          height: 4,
+                          margin: const EdgeInsets.only(right: 4),
                           decoration:
-                              BoxDecoration(color: i <= n ? Colors.white : Colors.white.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(999))))
+                              BoxDecoration(color: i <= n ? EhColors.cobalt : const Color(0xFFE6E8EE), borderRadius: BorderRadius.circular(2))))
               ])
             ]),
             bottom: EmergencyButton(number: '${d['emergency']}'),
@@ -127,26 +127,27 @@ class _AnswerButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-      color: selected ? color : Colors.white,
-      borderRadius: BorderRadius.circular(22),
-      child: InkWell(
-          borderRadius: BorderRadius.circular(22),
-          onTap: onTap,
-          child: Container(
-              constraints: const BoxConstraints(minHeight: 76),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), border: Border.all(color: color, width: 2.4)),
-              child: Row(children: [
-                Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(color: selected ? Colors.white.withValues(alpha: 0.25) : color.withValues(alpha: 0.14), shape: BoxShape.circle),
-                    child: Icon(icon, size: 30, color: selected ? Colors.white : color)),
-                const SizedBox(width: 14),
-                Expanded(child: Text(label, style: ehHeading(22, color: selected ? Colors.white : EhColors.midnight))),
-                if (selected) const Icon(Icons.check_circle_rounded, color: Colors.white, size: 30)
-              ]))));
+  Widget build(BuildContext context) => Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+          color: selected ? EhColors.cobaltTint : Colors.white,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(EhSpace.radius),
+              side: BorderSide(color: selected ? EhColors.cobalt : EhColors.lineStrong, width: selected ? 2 : 1)),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+              onTap: onTap,
+              child: Container(
+                  constraints: const BoxConstraints(minHeight: 72),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: Row(children: [
+                    IconTile(icon, color: color, size: 44),
+                    const SizedBox(width: 14),
+                    Expanded(child: Text(label, style: ehHeading(20))),
+                    Icon(selected ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
+                        color: selected ? EhColors.cobalt : EhColors.lineStrong, size: 26)
+                  ])))));
 }
 
 // ============================================================================ A07 all answers received
@@ -167,15 +168,14 @@ class CheckinDoneScreen extends StatelessWidget {
               icon: Icons.mark_chat_read_rounded,
               title: context.tr('All answers received, thank you', 'সব উত্তর পেয়েছি, ধন্যবাদ', 'सभी उत्तर मिल गए, धन्यवाद'),
               subtitle: context.tr("Today's check-in", 'আজকের খোঁজখবর', 'आज का हालचाल'),
-              gradient: const LinearGradient(colors: [Color(0xFF0C7A4D), EhColors.green, EhColors.teal]),
               bottom: EmergencyButton(number: '${d['emergency']}'),
               children: [
                 Center(
                     child: Container(
-                        width: 130,
-                        height: 130,
-                        decoration: BoxDecoration(shape: BoxShape.circle, color: EhColors.goodTint, border: Border.all(color: EhColors.green, width: 4)),
-                        child: const Icon(Icons.favorite_rounded, color: EhColors.pink, size: 70))),
+                        width: 88,
+                        height: 88,
+                        decoration: const BoxDecoration(shape: BoxShape.circle, color: EhColors.goodTint),
+                        child: const Icon(Icons.check_rounded, color: EhColors.good, size: 48))),
                 Text(
                     context.tr('A nurse at Meghna Hospital will read your answers.', 'আপনার উত্তর মেঘনা হাসপাতালের একজন নার্স দেখবেন।',
                         'मेघना अस्पताल की नर्स आपके उत्तर देखेंगी।'),
@@ -204,7 +204,6 @@ class CheckinDoneScreen extends StatelessWidget {
                       last: true)
                 ])),
                 FilledButton.icon(
-                    style: FilledButton.styleFrom(backgroundColor: _m.color),
                     onPressed: () => context.go('/patient/plan'),
                     icon: const Icon(Icons.favorite_rounded),
                     label: Text(context.tr('See my plan', 'আমার প্ল্যান দেখুন', 'मेरी योजना देखें')))
@@ -255,7 +254,6 @@ class _RecoveryPlanScreenState extends State<RecoveryPlanScreen> {
                   style: Theme.of(context).textTheme.bodySmall),
               if (appt != null)
                 EhCard(
-                    strip: EhColors.violet,
                     onTap: () => toast(context, context.txt(appt['place']), icon: Icons.event_rounded),
                     child: Row(children: [
                       _dateBlock(context, '${appt['date']}'),
@@ -284,12 +282,12 @@ class _RecoveryPlanScreenState extends State<RecoveryPlanScreen> {
                       Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                              color: EhColors.criticalTint,
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(color: EhColors.rose.withValues(alpha: 0.4))),
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(EhSpace.radius),
+                              border: Border.all(color: EhColors.line)),
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Icon([Icons.air_rounded, Icons.thermostat_rounded, Icons.monitor_heart_rounded, Icons.healing_rounded][i % 4],
-                                color: EhColors.critical, size: 30),
+                                color: EhColors.critical, size: 26),
                             const Spacer(),
                             Text(context.txt(s),
                                 maxLines: 2,
@@ -304,9 +302,9 @@ class _RecoveryPlanScreenState extends State<RecoveryPlanScreen> {
   Widget _medTile(BuildContext context, Json m) {
     final st = taken.contains(m['key']) ? 'taken' : '${m['status']}';
     final (tone, word, color) = switch (st) {
-      'taken' => (Tone.good, context.tr('Taken', 'খাওয়া হয়েছে', 'ले ली'), EhColors.green),
-      'due_now' => (Tone.watch, context.tr('Due now', 'এখন খান', 'अभी लें'), EhColors.amber),
-      _ => (Tone.neutral, context.tr('Later', 'বাকি', 'बाद में'), EhColors.sky)
+      'taken' => (Tone.good, context.tr('Taken', 'খাওয়া হয়েছে', 'ले ली'), EhColors.good),
+      'due_now' => (Tone.watch, context.tr('Due now', 'এখন খান', 'अभी लें'), EhColors.watch),
+      _ => (Tone.neutral, context.tr('Later', 'বাকি', 'बाद में'), EhColors.text2)
     };
     final icon = switch ('${m['key']}') { 'morning' => Icons.wb_sunny_rounded, 'afternoon' => Icons.wb_twilight_rounded, _ => Icons.nightlight_round };
     return Padding(
@@ -315,10 +313,10 @@ class _RecoveryPlanScreenState extends State<RecoveryPlanScreen> {
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: st == 'due_now' ? EhColors.amber : EhColors.line, width: st == 'due_now' ? 2.2 : 1)),
+                borderRadius: BorderRadius.circular(EhSpace.radius),
+                border: Border.all(color: st == 'due_now' ? EhColors.cobalt : EhColors.line, width: st == 'due_now' ? 2 : 1)),
             child: Column(children: [
-              IconTile(icon, color: color, size: 46),
+              IconTile(icon, color: color, size: 40),
               const SizedBox(height: 6),
               Text(context.txt(m['when']), style: ehHeading(16)),
               Text('${context.n((m['names'] as List).length)} ${context.tr('pills', 'টি', 'गोली')}',
@@ -328,7 +326,7 @@ class _RecoveryPlanScreenState extends State<RecoveryPlanScreen> {
                 SizedBox(
                     width: double.infinity,
                     child: FilledButton(
-                        style: FilledButton.styleFrom(backgroundColor: EhColors.amber, minimumSize: const Size(44, 44), padding: EdgeInsets.zero),
+                        style: FilledButton.styleFrom(minimumSize: const Size(44, 44), padding: EdgeInsets.zero),
                         onPressed: () async {
                           setState(() => taken.add('${m['key']}'));
                           final ok = await widget.repo.medicineTaken('${m['key']}');
@@ -345,10 +343,10 @@ class _RecoveryPlanScreenState extends State<RecoveryPlanScreen> {
     return Container(
         width: 64,
         padding: const EdgeInsets.symmetric(vertical: 8),
-        decoration: BoxDecoration(gradient: const LinearGradient(colors: [EhColors.violet, EhColors.pink]), borderRadius: BorderRadius.circular(16)),
+        decoration: BoxDecoration(color: EhColors.surface2, border: Border.all(color: EhColors.line), borderRadius: BorderRadius.circular(10)),
         child: Column(children: [
-          Text(context.n(d?.day ?? '-'), style: ehHeading(26, color: Colors.white, weight: FontWeight.w700)),
-          Text(context.tr('Dec', 'ডিসে', 'दिसं'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))
+          Text(context.tr('Dec', 'ডিসে', 'दिसं').toUpperCase(), style: const TextStyle(color: EhColors.critical, fontSize: 12.5, fontWeight: FontWeight.w700)),
+          Text(context.n(d?.day ?? '-'), style: ehHeading(24, weight: FontWeight.w700))
         ]));
   }
 }
@@ -378,10 +376,9 @@ class _MissedCallScreenState extends State<MissedCallScreen> {
             icon: Icons.phone_missed_rounded,
             title: context.tr('We could not reach you today', 'আজ আপনাকে ফোনে পাইনি', 'आज आपसे बात नहीं हो पाई'),
             subtitle: '${context.tr('The hospital called at', 'হাসপাতাল থেকে ফোন করা হয়েছিল', 'अस्पताल ने कॉल किया')} ${context.txt(d['called_at'])}',
-            gradient: const LinearGradient(colors: [Color(0xFFBE185D), EhColors.pink, EhColors.amber]),
             bottom: Column(mainAxisSize: MainAxisSize.min, children: [
               FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: _m.color, minimumSize: const Size.fromHeight(54)),
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
                   onPressed: () async {
                     final ok = await widget.repo.askForCall('${d['call_id']}', '${slots[slot]['key']}');
                     if (context.mounted) {
@@ -409,20 +406,19 @@ class _MissedCallScreenState extends State<MissedCallScreen> {
                   children: [
                     for (var i = 0; i < slots.length; i++)
                       InkWell(
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(EhSpace.radius),
                           onTap: () => setState(() => slot = i),
-                          child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 180),
+                          child: Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                  color: slot == i ? _m.color : Colors.white,
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(color: slot == i ? _m.color : EhColors.line, width: 2)),
+                                  color: slot == i ? EhColors.cobaltTint : Colors.white,
+                                  borderRadius: BorderRadius.circular(EhSpace.radius),
+                                  border: Border.all(color: slot == i ? EhColors.cobalt : EhColors.line, width: slot == i ? 2 : 1)),
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                 Icon([Icons.wb_sunny_rounded, Icons.wb_twilight_rounded, Icons.nights_stay_rounded, Icons.event_rounded][i % 4],
-                                    color: slot == i ? Colors.white : _m.color, size: 28),
+                                    color: slot == i ? EhColors.cobaltText : EhColors.text2, size: 26),
                                 const Spacer(),
-                                Text(context.txt(slots[i]['label']), style: ehHeading(17, color: slot == i ? Colors.white : EhColors.midnight))
+                                Text(context.txt(slots[i]['label']), style: ehHeading(17))
                               ])))
                   ]),
               EhCard(

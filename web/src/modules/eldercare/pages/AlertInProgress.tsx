@@ -28,18 +28,18 @@ export function AlertInProgress() {
         return (
           <>
             <BackLink to={`/eldercare/homes/${a.home_id}`} label={`${a.resident}'s home`} />
-            <Card className={clsx('overflow-hidden', !closed && 'ring-2 ring-[#F43F5E]/30')}>
-              <div className="flex flex-wrap items-center gap-4 p-5 text-white" style={{ background: closed ? 'linear-gradient(135deg,#475569,#64748B)' : 'linear-gradient(135deg,#E11D48,#F43F5E 55%,#FB7185)' }}>
-                <span className={clsx('inline-flex size-14 items-center justify-center rounded-2xl bg-white/20', !closed && 'animate-pulse')}><k.icon className="size-8" /></span>
+            <Card className={clsx('overflow-hidden', !closed && 'border-[#fecdca]')}>
+              <div className={clsx('flex flex-wrap items-center gap-4 border-b p-5', closed ? 'border-line' : 'border-[#fecdca] bg-critical-bg')}>
+                <span className={clsx('inline-flex size-10 items-center justify-center rounded-lg border bg-white', closed ? 'border-line text-text2' : 'border-[#fecdca] text-critical')}><k.icon className="size-5" /></span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-[13px] font-semibold uppercase tracking-wide opacity-90">{closed ? 'Alert closed' : 'Alert in progress'}</div>
-                  <h1 className="text-[28px] leading-9 text-white">{k.label} · {a.resident}</h1>
-                  <div className="flex flex-wrap items-center gap-3 text-[14px] opacity-95"><span className="inline-flex items-center gap-1"><MapPin className="size-4" />{a.address_line}</span><span className="inline-flex items-center gap-1"><Clock className="size-4" />Raised {fmtTime(a.raised_at)}</span></div>
+                  <div className={clsx('text-[12px] font-semibold uppercase tracking-wide', closed ? 'text-text3' : 'text-critical')}>{closed ? 'Alert closed' : 'Alert in progress'}</div>
+                  <h1 className="text-[21px] leading-7">{k.label} · {a.resident}</h1>
+                  <div className="flex flex-wrap items-center gap-3 text-[13.5px] text-text2"><span className="inline-flex items-center gap-1"><MapPin className="size-4" />{a.address_line}</span><span className="inline-flex items-center gap-1"><Clock className="size-4" />Raised {fmtTime(a.raised_at)}</span></div>
                 </div>
                 {!closed && (
-                  <div className="rounded-2xl bg-white/15 px-5 py-3 text-center">
-                    <div className="font-heading text-[34px] leading-none">{a.minutes_open}</div>
-                    <div className="text-[12px] opacity-90">minutes open</div>
+                  <div className="rounded-lg border border-[#fecdca] bg-white px-4 py-2 text-center">
+                    <div className="text-[26px] font-semibold leading-none tabular-nums text-critical">{a.minutes_open}</div>
+                    <div className="mt-1 text-[12px] text-text3">minutes open</div>
                   </div>
                 )}
                 {a.resident_phone && <a href={`tel:${a.resident_phone}`}><Button variant="secondary" icon={Phone}>Call {a.resident.split(' ')[0]}</Button></a>}
@@ -59,15 +59,15 @@ export function AlertInProgress() {
               <div className="space-y-5">
                 <Panel title="What happened" icon={Siren} color="eldercare">
                   {a.trigger ? (
-                    <div className="flex items-center gap-3 rounded-xl bg-critical-bg px-3 py-3">
-                      {(() => { const s = sensor(a.trigger.sensor ?? ''); return <span className="inline-flex size-10 items-center justify-center rounded-xl bg-[#F43F5E] text-white"><s.icon className="size-5" /></span> })()}
+                    <div className="flex items-center gap-3 rounded-lg bg-critical-bg px-3 py-3">
+                      {(() => { const s = sensor(a.trigger.sensor ?? ''); return <span className="inline-flex size-10 items-center justify-center rounded-lg bg-critical-bg text-critical"><s.icon className="size-[18px]" /></span> })()}
                       <div className="text-[14px]"><div className="font-semibold">{sensor(a.trigger.sensor ?? '').label} · {a.trigger.room}</div><div className="text-text2">{fmtTime(a.trigger.occurred_at)}</div></div>
                     </div>
                   ) : <div className="text-[14px] text-text2">Raised by the routine check</div>}
                 </Panel>
                 <Panel title="Voice check" icon={Speaker} color="eldercare">
                   <div className="flex items-center gap-3">
-                    <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-[#E0F4FE] text-[#0EA5E9]"><Speaker className="size-6" /></span>
+                    <span className="inline-flex size-12 items-center justify-center rounded-lg bg-[#EEF4FA] text-[#3A7CC0]"><Speaker className="size-6" /></span>
                     <div className="flex-1 text-[14px] text-text2">The speaker asked “Are you all right?”</div>
                     <MetaChip m={v} />
                   </div>
@@ -79,8 +79,8 @@ export function AlertInProgress() {
                         const m = verdictMeta[o]
                         const Icon = o === 'real' ? Siren : o === 'false' ? XCircle : HelpCircle
                         return (
-                          <button key={o} onClick={() => { setClosing(o); setNote('') }} className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-line bg-white p-3 text-center hover:border-strong-line">
-                            <span className="inline-flex size-11 items-center justify-center rounded-xl text-white" style={{ background: m.hex }}><Icon className="size-5" /></span>
+                          <button key={o} onClick={() => { setClosing(o); setNote('') }} className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-line bg-white p-3 text-center hover:border-strong-line">
+                            <span className="inline-flex size-9 items-center justify-center rounded-lg border border-line bg-white" style={{ color: m.hex }}><Icon className="size-[18px]" /></span>
                             <span className="text-[13.5px] font-semibold">{o === 'real' ? 'It was real' : m.label}</span>
                           </button>
                         )
@@ -100,8 +100,8 @@ export function AlertInProgress() {
                     const live = !closed && i === a.steps.length - 1 && !s.response
                     const Ch = reachIcon[s.channel] ?? Phone
                     return (
-                      <li key={s.step_no} className={clsx('flex items-center gap-3 rounded-2xl border-2 p-3', live ? 'border-eldercare-500 bg-[#F0F9FF]' : 'border-line')}>
-                        <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-midnight text-[13px] font-bold text-white">{s.step_no}</span>
+                      <li key={s.step_no} className={clsx('flex items-center gap-3 rounded-lg border-2 p-3', live ? 'border-eldercare-500 bg-[#F5F8FC]' : 'border-line')}>
+                        <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-midnight text-[13px] font-semibold text-white">{s.step_no}</span>
                         <Avatar name={s.full_name ?? '?'} size={38} />
                         <div className="min-w-0 flex-1">
                           <div className="font-semibold">{s.full_name} <span className="font-normal text-text3">· {s.relation}</span></div>
@@ -112,8 +112,8 @@ export function AlertInProgress() {
                     )
                   })}
                   {a.next_contact && !closed && (
-                    <li className="flex items-center gap-3 rounded-2xl border-2 border-dashed border-line p-3 opacity-80">
-                      <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-line text-[13px] font-bold">{a.steps.length + 1}</span>
+                    <li className="flex items-center gap-3 rounded-lg border-2 border-dashed border-line p-3 opacity-80">
+                      <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-line text-[13px] font-semibold">{a.steps.length + 1}</span>
                       <Avatar name={a.next_contact.full_name} size={38} />
                       <div className="min-w-0 flex-1"><div className="font-semibold">{a.next_contact.full_name} <span className="font-normal text-text3">· {a.next_contact.relation}</span></div><div className="text-[13px] text-text3">Next if no answer</div></div>
                       <StatusChip status="neutral">Next</StatusChip>

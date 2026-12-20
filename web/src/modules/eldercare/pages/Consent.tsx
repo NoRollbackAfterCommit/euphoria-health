@@ -39,7 +39,7 @@ export function Consent() {
                       <Pill icon={Languages} label={c.language === 'bn' ? 'Bengali' : c.language === 'hi' ? 'Hindi' : 'English'} />
                       <Pill icon={CameraOff} label="No cameras" />
                     </div>
-                    {c.wording_shown && <blockquote lang={c.language ?? undefined} className="rounded-2xl border-l-4 border-eldercare-500 bg-[#F0F9FF] px-4 py-3 text-[15px] leading-7">“{c.wording_shown}”</blockquote>}
+                    {c.wording_shown && <blockquote lang={c.language ?? undefined} className="rounded-lg border-l-4 border-eldercare-500 bg-[#F5F8FC] px-4 py-3 text-[15px] leading-7">“{c.wording_shown}”</blockquote>}
                     <div className="text-[13px] text-text3">Recorded by {c.recorded_by ?? '—'} · {fmtDateTime(c.given_at)}</div>
                     <Button variant="danger" icon={ShieldOff} onClick={() => { setReason(''); setOpen(true) }}>Record withdrawal</Button>
                   </div>
@@ -48,7 +48,7 @@ export function Consent() {
               <div className="space-y-5">
                 <Panel title="They can stop any time by" icon={ShieldOff} color="eldercare">
                   <div className="space-y-2">
-                    {d.withdraw_how.map((w: string, i: number) => { const I = HOW_ICON[i] ?? Phone; return <div key={w} className="flex items-center gap-3 rounded-xl bg-mist px-3 py-2.5 text-[14px]"><span className="inline-flex size-9 items-center justify-center rounded-lg bg-[#0EA5E9] text-white"><I className="size-4.5" /></span>{w}</div> })}
+                    {d.withdraw_how.map((w: string, i: number) => { const I = HOW_ICON[i] ?? Phone; return <div key={w} className="flex items-center gap-3 rounded-lg bg-mist px-3 py-2.5 text-[14px]"><span className="inline-flex size-9 items-center justify-center rounded-lg bg-[#3A7CC0] text-white"><I className="size-4.5" /></span>{w}</div> })}
                   </div>
                 </Panel>
                 <Panel title="Family who can see this home" icon={Smartphone} color="eldercare">
@@ -65,8 +65,8 @@ export function Consent() {
                     const s = PAUSE_STATE[p.state] ?? PAUSE_STATE.ended_on_time
                     const hrs = p.ends_at ? Math.round((new Date(p.ends_at).getTime() - new Date(p.started_at).getTime()) / 36e5 * 10) / 10 : null
                     return (
-                      <div key={p.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-line px-3 py-2.5">
-                        <span className="inline-flex size-10 items-center justify-center rounded-xl text-white" style={{ background: p.state === 'active' ? '#8B5CF6' : '#A5B4FC' }}><PauseCircle className="size-5" /></span>
+                      <div key={p.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-line px-3 py-2.5">
+                        <span className="inline-flex size-9 items-center justify-center rounded-lg border border-line bg-white" style={{ color: p.state === 'active' ? '#7A5AC8' : '#A5B4FC' }}><PauseCircle className="size-[18px]" /></span>
                         <div className="min-w-[200px] flex-1"><div className="font-medium">{p.reason ?? 'Paused'}</div><div className="text-[13px] text-text3">{fmtDateTime(p.started_at)}{hrs != null ? ` · ${hrs} h` : ''} · by {BY[p.paused_by] ?? p.paused_by}</div></div>
                         <MetaChip m={s} />
                       </div>
@@ -99,5 +99,5 @@ export function Consent() {
 }
 
 function Pill({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
-  return <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E0F4FE] px-3 py-1.5 text-[13px] font-semibold text-[#0369A1]"><Icon className="size-4" />{label}</span>
+  return <span className="inline-flex items-center gap-1.5 rounded-md bg-[#EEF4FA] px-2 py-1.5 text-[13px] font-semibold text-[#285E96]"><Icon className="size-4" />{label}</span>
 }

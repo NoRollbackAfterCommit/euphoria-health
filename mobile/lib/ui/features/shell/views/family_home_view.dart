@@ -42,14 +42,13 @@ class _FamilyHomeScreenState extends State<FamilyHomeScreen> {
             icon: Icons.local_hospital_rounded,
             title: '${context.tr('Namaskar', 'নমস্কার', 'नमस्कार')}, ${u.name.split(' ').first}',
             subtitle: context.tr('Meghna Hospital', 'মেঘনা হাসপাতাল', 'मेघना अस्पताल'),
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1B34C4), EhColors.cobalt, EhColors.pink]),
             heroBottom: isSelf
                 ? null
                 : ActionChip(
                     avatar: InitialsAvatar(p['name'].toString().substring(0, 1), color: EhColors.pink, size: 30),
                     label: Text('${p['name']} · ${context.txt(d['relation_label'])}', style: const TextStyle(fontWeight: FontWeight.w700)),
                     backgroundColor: Colors.white,
-                    side: BorderSide.none,
+                    side: const BorderSide(color: EhColors.lineStrong),
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                     onPressed: () => _switchPerson(context, linked)),
             children: [
@@ -71,7 +70,7 @@ class _FamilyHomeScreenState extends State<FamilyHomeScreen> {
                     chip: StatusChip(context.tr('New report', 'নতুন রিপোর্ট', 'नई रिपोर्ट'), tone: Tone.info, icon: Icons.fiber_new_rounded),
                     title: context.txt(report['title']),
                     sub: context.txt(report['body']),
-                    trailing: const Icon(Icons.verified_rounded, color: EhColors.violet, size: 30),
+                    trailing: const Icon(Icons.chevron_right_rounded, color: EhColors.text3, size: 26),
                     onTap: () => context.push('/reports/${report['id'] ?? 'r-dec'}')),
               _bigRow(context,
                   color: EhColors.green,
@@ -83,8 +82,8 @@ class _FamilyHomeScreenState extends State<FamilyHomeScreen> {
                   trailing: ProgressRing(
                       value: total == 0 ? 0 : done / total,
                       color: EhColors.green,
-                      size: 58,
-                      stroke: 7,
+                      size: 56,
+                      stroke: 5,
                       center: Text('${context.n(done)}/${context.n(total)}', style: ehHeading(15, weight: FontWeight.w700))),
                   onTap: () => context.go('/physio/today')),
               const Center(child: LocalAIBadge()),
@@ -94,7 +93,7 @@ class _FamilyHomeScreenState extends State<FamilyHomeScreen> {
                   physics: const NeverScrollableScrollPhysics(),
                   mainAxisSpacing: 10,
                   crossAxisSpacing: 10,
-                  childAspectRatio: 0.95,
+                  childAspectRatio: 1.0,
                   children: [
                     BigTile(
                         icon: Icons.favorite_rounded,
@@ -128,39 +127,37 @@ class _FamilyHomeScreenState extends State<FamilyHomeScreen> {
 
   Widget _careAlert(BuildContext context, Json alert, Json p) => Container(
       decoration:
-          BoxDecoration(color: EhColors.watchTint, borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0xFFF5C451), width: 1.6)),
+          BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(EhSpace.radius), border: Border.all(color: EhColors.line)),
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const IconTile(Icons.sensors_rounded, color: EhColors.amber, size: 48),
+          const IconTile(Icons.sensors_rounded, color: EhColors.watch, size: 44),
           const SizedBox(width: 12),
           Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               StatusChip(context.tr('Watch', 'দেখে নিন', 'ध्यान दें'), tone: Tone.watch),
               const Spacer(),
-              Text(context.txt(alert['time']), style: const TextStyle(color: EhColors.watch, fontWeight: FontWeight.w700))
+              Text(context.txt(alert['time']), style: const TextStyle(color: EhColors.text3, fontWeight: FontWeight.w600))
             ]),
             const SizedBox(height: 4),
             Text(context.tr("News from Dadu's home", 'দাদুর বাড়ির খবর', 'दादू के घर की खबर'),
-                style: const TextStyle(color: EhColors.watch, fontWeight: FontWeight.w600))
+                style: const TextStyle(color: EhColors.text2, fontWeight: FontWeight.w600))
           ]))
         ]),
         const SizedBox(height: 10),
-        Text(context.txt(alert['title']), style: ehHeading(20)),
+        Text(context.txt(alert['title']), style: ehHeading(18)),
         Text(context.txt(alert['body']), style: const TextStyle(fontSize: 15, color: EhColors.text2)),
         const SizedBox(height: 12),
         Row(children: [
           Expanded(
               child: FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: EhColors.green),
                   onPressed: () => context.push('/eldercare/home'),
                   icon: const Icon(Icons.home_rounded),
                   label: Text(context.tr("Dadu's home", 'দাদুর বাড়ি', 'दादू का घर')))),
           const SizedBox(width: 10),
           Expanded(
               child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(backgroundColor: Colors.white),
                   onPressed: () async {
                     setState(() => fine = true);
                     final ok = await widget.repo.allFine('${p['id']}', alert['id'] as String?);
@@ -181,15 +178,14 @@ class _FamilyHomeScreenState extends State<FamilyHomeScreen> {
           VoidCallback? onTap}) =>
       EhCard(
           onTap: onTap,
-          strip: color,
           child: Row(children: [
-            IconTile(icon, color: color, size: 52),
+            IconTile(icon, color: color, size: 48),
             const SizedBox(width: 12),
             Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               chip,
               const SizedBox(height: 4),
-              Text(title, style: ehHeading(18)),
+              Text(title, style: ehHeading(17)),
               Text(sub, style: const TextStyle(fontSize: 14.5, color: EhColors.text2))
             ])),
             trailing
@@ -208,10 +204,10 @@ class _FamilyHomeScreenState extends State<FamilyHomeScreen> {
                   child: ListTile(
                       minTileHeight: 64,
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16), side: BorderSide(color: i == person ? EhColors.pink : EhColors.line, width: 1.6)),
+                          borderRadius: BorderRadius.circular(EhSpace.radius), side: BorderSide(color: i == person ? EhColors.cobalt : EhColors.line, width: i == person ? 2 : 1)),
                       leading: InitialsAvatar(linked[i]['name'].toString().substring(0, 1), color: [EhColors.pink, EhColors.sky, EhColors.green][i % 3]),
                       title: Text('${linked[i]['name']}', style: ehHeading(17)),
-                      trailing: i == person ? const Icon(Icons.check_circle_rounded, color: EhColors.pink) : null,
+                      trailing: i == person ? const Icon(Icons.radio_button_checked_rounded, color: EhColors.cobalt) : null,
                       onTap: () {
                         setState(() => person = i);
                         Navigator.pop(context);

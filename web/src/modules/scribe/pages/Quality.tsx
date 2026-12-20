@@ -12,7 +12,7 @@ type Q = { doctors: { id: string; full_name: string }[]; weeks: { week: string; 
   sections: { section: string; drafted: number; accepted: number; accepted_pct: number; corrected_pct: number; common: string; flag: boolean }[]
   use: { consultations: number; signed: number; unsigned_day: number; declined: number }; latest_pct: number | null; first_pct: number | null; waiting_names: number }
 
-const SEC_HEX: Record<string, string> = { complaints: '#14B8A6', history: '#0EA5E9', examination: '#8B5CF6', assessment: '#EC4899', plan: '#F59E0B', medicines: '#22C55E' }
+const SEC_HEX: Record<string, string> = { complaints: '#108A80', history: '#3A7CC0', examination: '#7A5AC8', assessment: '#B5527A', plan: '#D48806', medicines: '#17A05D' }
 
 export function Quality() {
   const [doc, setDoc] = useState('')
@@ -40,17 +40,17 @@ export function Quality() {
           <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
             <Panel title="Kept as drafted, by week" color="scribe" icon={TrendingUp} action={<LocalAIBadge />}>
               <TrendChart data={d.weeks.map((w) => ({ ...w, label: fmtDate(w.week).replace(/ \d{4}$/, '') }))} x="label" unit="%" height={500}
-                series={[{ key: 'pct_all', label: 'All note lines', color: '#14B8A6' }, { key: 'pct_medicines', label: 'Medicine names', color: '#EC4899' }]} />
+                series={[{ key: 'pct_all', label: 'All note lines', color: '#108A80' }, { key: 'pct_medicines', label: 'Medicine names', color: '#B5527A' }]} />
             </Panel>
             <Panel title="By section · 4 weeks" color="scribe" icon={BarChart3}>
               <div className="space-y-3">
                 {d.sections.map((s) => (
-                  <div key={s.section} className={clsx('rounded-xl p-2.5', s.flag && 'bg-watch-bg ring-1 ring-watch/40')}>
+                  <div key={s.section} className={clsx('rounded-lg p-2.5', s.flag && 'bg-watch-bg ring-1 ring-watch/40')}>
                     <div className="mb-1 flex items-center gap-2 text-[14px]">
                       <span className="size-2.5 rounded-full" style={{ background: SEC_HEX[s.section] }} />
                       <span className="flex-1 font-semibold capitalize">{s.section}</span>
                       {s.flag && <StatusChip status="watch" icon={Flag}>Most corrected</StatusChip>}
-                      <span className="w-12 text-right font-bold tabular-nums">{s.accepted_pct}%</span>
+                      <span className="w-12 text-right font-semibold tabular-nums">{s.accepted_pct}%</span>
                     </div>
                     <ProgressBar value={s.accepted_pct} color={SEC_HEX[s.section]} />
                     <div className="mt-1 text-[12.5px] text-text3">{s.drafted} lines · often changed: {s.common}</div>
@@ -61,7 +61,7 @@ export function Quality() {
           </div>
           {d.waiting_names > 0 && (
             <Card className="flex items-center gap-3 p-4">
-              <span className="inline-flex size-10 items-center justify-center rounded-xl bg-[#F59E0B] text-white"><Ear className="size-5" /></span>
+              <span className="inline-flex size-10 items-center justify-center rounded-lg bg-watch-bg text-watch"><Ear className="size-[18px]" /></span>
               <div className="flex-1"><b>{d.waiting_names} spoken medicine names</b> are not on the formulary yet</div>
               <Link to="/scribe/formulary"><Button variant="secondary">Open formulary</Button></Link>
             </Card>

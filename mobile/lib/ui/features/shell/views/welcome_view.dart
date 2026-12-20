@@ -20,70 +20,35 @@ class WelcomeScreen extends StatelessWidget {
         backgroundColor: Colors.white,
         body: ListView(padding: EdgeInsets.zero, children: [
           Container(
-              padding: EdgeInsets.fromLTRB(22, top + 20, 22, 28),
-              decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFF1B34C4), EhColors.cobalt, EhColors.violet, EhColors.pink],
-                      stops: [0, 0.35, 0.75, 1]),
-                  borderRadius: BorderRadius.vertical(bottom: Radius.circular(36))),
+              padding: EdgeInsets.fromLTRB(20, top + 16, 20, 24),
+              decoration: const BoxDecoration(color: Colors.white, border: Border(bottom: BorderSide(color: EhColors.line))),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
-                      child: const Icon(Icons.spa_rounded, color: EhColors.cobalt, size: 34)),
+                  const AppMark(),
                   const Spacer(),
-                  TextButton.icon(
-                      style: TextButton.styleFrom(foregroundColor: Colors.white, backgroundColor: Colors.white.withValues(alpha: 0.18)),
-                      onPressed: () => _demoSheet(context),
-                      icon: const Icon(Icons.bolt_rounded),
-                      label: Text(t.demoLogins))
+                  TextButton.icon(onPressed: () => _demoSheet(context), icon: const Icon(Icons.login_rounded, size: 20), label: Text(t.demoLogins))
                 ]),
-                const SizedBox(height: 22),
-                Text(t.appName, style: ehHeading(32, color: Colors.white, weight: FontWeight.w700)),
-                Text(t.hospital, style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 16)),
-                const SizedBox(height: 18),
-                Row(children: [
-                  for (final m in [
-                    EhModule.reports,
-                    EhModule.claims,
-                    EhModule.aftercare,
-                    EhModule.scribe,
-                    EhModule.infection,
-                    EhModule.physio,
-                    EhModule.eldercare
-                  ])
-                    Padding(
-                        padding: const EdgeInsets.only(right: 7),
-                        child: Container(
-                            width: 38,
-                            height: 38,
-                            decoration: BoxDecoration(
-                                color: m.color,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: Colors.white.withValues(alpha: 0.6), width: 1.5)),
-                            child: Icon(m.icon, color: Colors.white, size: 21)))
-                ]),
-                const SizedBox(height: 16),
-                Text(t.welcomeLine, style: const TextStyle(color: Colors.white, fontSize: 17, height: 1.4, fontWeight: FontWeight.w500))
+                const SizedBox(height: 28),
+                Text(t.appName, style: ehHeading(30, weight: FontWeight.w700)),
+                const SizedBox(height: 2),
+                Text(t.hospital, style: const TextStyle(color: EhColors.text2, fontSize: 16)),
+                const SizedBox(height: 14),
+                Text(t.welcomeLine, style: const TextStyle(color: EhColors.midnight, fontSize: 16.5, height: 1.45))
               ])),
           Padding(
-              padding: const EdgeInsets.fromLTRB(20, 22, 20, 8),
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  const IconTile(Icons.translate_rounded, color: EhColors.cobalt, size: 40, soft: true),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(t.chooseLanguage, style: ehHeading(21)))
+                  const Icon(Icons.translate_rounded, color: EhColors.text3, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(t.chooseLanguage, style: ehHeading(19)))
                 ]),
-                const SizedBox(height: 14),
-                const _LangCard('bn', 'বাংলা', 'Bengali', 'অ', EhColors.pink),
+                const SizedBox(height: 12),
+                const _LangCard('bn', 'বাংলা', 'Bengali', 'অ'),
                 const SizedBox(height: 10),
-                const _LangCard('en', 'English', 'ইংরেজি', 'A', EhColors.cobalt),
+                const _LangCard('en', 'English', 'ইংরেজি', 'A'),
                 const SizedBox(height: 10),
-                const _LangCard('hi', 'हिंदी', 'হিন্দি · Hindi', 'अ', EhColors.amber),
+                const _LangCard('hi', 'हिंदी', 'হিন্দি · Hindi', 'अ'),
                 const SizedBox(height: 10),
                 Text(t.changeLater, style: Theme.of(context).textTheme.bodySmall),
                 const SizedBox(height: 18),
@@ -108,9 +73,8 @@ class WelcomeScreen extends StatelessWidget {
 }
 
 class _LangCard extends StatelessWidget {
-  const _LangCard(this.code, this.name, this.sub, this.glyph, this.color);
+  const _LangCard(this.code, this.name, this.sub, this.glyph);
   final String code, name, sub, glyph;
-  final Color color;
 
   @override
   Widget build(BuildContext context) {
@@ -119,32 +83,30 @@ class _LangCard extends StatelessWidget {
         selected: on,
         button: true,
         child: InkWell(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(EhSpace.radius),
             onTap: () => appState.setLocale(code),
-            child: AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
-                padding: const EdgeInsets.all(12),
+            child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(
-                    color: on ? color.withValues(alpha: 0.1) : Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: on ? color : EhColors.line, width: on ? 2.2 : 1.2)),
+                    color: on ? EhColors.cobaltTint : Colors.white,
+                    borderRadius: BorderRadius.circular(EhSpace.radius),
+                    border: Border.all(color: on ? EhColors.cobalt : EhColors.line, width: on ? 2 : 1)),
                 child: Row(children: [
                   Container(
-                      width: 50,
-                      height: 50,
+                      width: 44,
+                      height: 44,
                       alignment: Alignment.center,
-                      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(14)),
-                      child: Text(glyph, style: ehHeading(24, color: Colors.white, weight: FontWeight.w700))),
+                      decoration: BoxDecoration(
+                          color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: EhColors.line)),
+                      child: Text(glyph, style: ehHeading(21, color: EhColors.midnight, weight: FontWeight.w600))),
                   const SizedBox(width: 14),
                   Expanded(
                       child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [Text(name, style: ehHeading(20)), Text(sub, style: const TextStyle(color: EhColors.text3, fontSize: 14))])),
-                  AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 200),
-                      child: on
-                          ? Icon(Icons.check_circle_rounded, key: const ValueKey(1), color: color, size: 30)
-                          : const Icon(Icons.radio_button_unchecked_rounded, key: ValueKey(0), color: EhColors.lineStrong, size: 30))
+                          children: [Text(name, style: ehHeading(18)), Text(sub, style: const TextStyle(color: EhColors.text3, fontSize: 14))])),
+                  on
+                      ? const Icon(Icons.radio_button_checked_rounded, color: EhColors.cobalt, size: 26)
+                      : const Icon(Icons.radio_button_unchecked_rounded, color: EhColors.lineStrong, size: 26)
                 ]))));
   }
 }
@@ -199,7 +161,7 @@ class _DemoPersonaSheetState extends State<DemoPersonaSheet> {
                             label: p.name,
                             sub: context.isBn ? p.labelBn : p.label,
                             onTap: busy != null ? null : () => _go(p))),
-                    if (busy == p.phone) const Positioned.fill(child: Center(child: CircularProgressIndicator(color: Colors.white)))
+                    if (busy == p.phone) const Positioned.fill(child: Center(child: CircularProgressIndicator()))
                   ]);
                 })
             ])

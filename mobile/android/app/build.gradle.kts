@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -10,9 +12,25 @@ if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
 }
 
+// Release signing: android/key.properties (gitignored) with storeFile, storePassword, keyAlias,
+// keyPassword. storeFile is relative to android/ (or absolute). See docs/MOBILE_RELEASE.md.
+// Without key.properties, release builds are signed with the debug key so CI still builds;
+// those builds cannot be uploaded to Google Play.
+val keystorePropertiesFile = rootProject.file("key.properties")
+val keystoreProperties = Properties()
+val hasReleaseKey = keystorePropertiesFile.exists()
+if (hasReleaseKey) {
+    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
+}
+
+fun keyProperty(name: String): String =
+    keystoreProperties.getProperty(name)?.trim()?.takeIf { it.isNotEmpty() }
+        ?: throw GradleException("android/key.properties is missing '$name'")
+
 android {
-    namespace = "health.euphoria.euphoria_health"
-    compileSdk = flutter.compileSdkVersion
+    namespace = "com.euphoriainfotech.health"
+    // androidx.core 1.19 (pulled in by plugins) needs compileSdk 37+. targetSdk stays at Flutter's default.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -23,11 +41,8 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "health.euphoria.euphoria_health"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
-        // ML Kit pose detection and local_auth need API 24+.
+        applicationId = "com.euphoriainfotech.health"
+        // ML Kit pose detection, camera, local_auth and firebase_messaging need API 24+.
         minSdk = maxOf(flutter.minSdkVersion, 24)
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
@@ -38,11 +53,25 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = rootProject.file(keyProperty("storeFile"))
+                storePassword = keyProperty("storePassword")
+                keyAlias = keyProperty("keyAlias")
+                keyPassword = keyProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig =
+                if (hasReleaseKey) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
+            // R8: shrink and optimise code, drop unused resources. Plugin rules are in proguard-rules.pro.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }
@@ -55,6 +84,17 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+if (!hasReleaseKey) {
+    gradle.taskGraph.whenReady {
+        if (allTasks.any { it.name.contains("Release") }) {
+            logger.warn(
+                "WARNING: android/key.properties not found - this RELEASE build is signed with the DEBUG key. " +
+                    "It installs on phones but Google Play will reject it. See docs/MOBILE_RELEASE.md.",
+            )
+        }
+    }
 }
 
 dependencies {

@@ -3,13 +3,25 @@
 <plist version="1.0">
 <dict>
 	<key>NSCameraUsageDescription</key>
-	<string>The camera counts your exercises and photographs claim documents. Video stays on this phone.</string>
+	<string>Euphoria Health uses the camera to count your Physio exercises and to photograph claim documents. Exercise video is processed on this phone and is never uploaded.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>The microphone lets Scribe write the consultation note. Speech is turned into text on this phone.</string>
+	<string>Euphoria Health uses the microphone so Scribe can write the consultation note while the doctor talks. Speech is turned into text on this phone.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Scribe turns the consultation into text on this phone.</string>
+	<string>Euphoria Health turns the consultation into text for the doctor's note. Recognition runs on this phone where your iPhone supports it.</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Face ID unlocks Euphoria Health so only you can see patient information.</string>
+	<string>Euphoria Health uses Face ID to unlock the app, so only you can see patient information.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<!-- HTTPS only for every internet host. Local network (localhost, *.local) is allowed for development servers. -->
+		<key>NSAllowsArbitraryLoads</key>
+		<false/>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<!-- Only standard HTTPS encryption is used (no custom cryptography): no export-compliance documents needed. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<!-- fetch + processing: background outbox sync (workmanager, BGTaskScheduler). remote-notification: push (firebase_messaging). -->
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>
@@ -18,7 +30,7 @@
 	</array>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>health.euphoria.euphoriaHealth.outboxSync</string>
+		<string>com.euphoriainfotech.health.outboxSync</string>
 	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
@@ -33,7 +45,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>euphoria_health</string>
+	<string>Euphoria Health</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

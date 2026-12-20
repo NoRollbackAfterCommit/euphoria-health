@@ -26,10 +26,10 @@ const WHO = [
   { v: 'no_answer', label: 'No answer', icon: PhoneOff },
 ] as const
 const ADVICE = [
-  { v: 'emergency_now', label: 'Emergency now', icon: Ambulance, hex: '#F43F5E' },
-  { v: 'see_consultant_today', label: 'See consultant today', icon: Stethoscope, hex: '#8B5CF6' },
-  { v: 'visit_earlier', label: 'Visit moved earlier', icon: CalendarClock, hex: '#0EA5E9' },
-  { v: 'keep_plan', label: 'Keep to plan', icon: ThumbsUp, hex: '#22C55E' },
+  { v: 'emergency_now', label: 'Emergency now', icon: Ambulance, hex: '#D92D20' },
+  { v: 'see_consultant_today', label: 'See consultant today', icon: Stethoscope, hex: '#7A5AC8' },
+  { v: 'visit_earlier', label: 'Visit moved earlier', icon: CalendarClock, hex: '#3A7CC0' },
+  { v: 'keep_plan', label: 'Keep to plan', icon: ThumbsUp, hex: '#17A05D' },
   { v: 'false_alarm', label: 'False alarm', icon: CheckCircle2, hex: '#94A3B8' },
 ] as const
 
@@ -67,20 +67,19 @@ function Body({ d }: { d: Task }) {
 
   return (
     <>
-      <div className="relative overflow-hidden rounded-[20px] p-5 text-white" style={{ background: `linear-gradient(120deg, ${k.hex}, #EC4899 60%, #8B5CF6)` }}>
-        <k.icon className="pointer-events-none absolute right-6 -bottom-3 size-32 text-white/15" />
+      <div className="rounded-[10px] border border-line bg-white p-5" style={{ borderLeft: `3px solid ${k.hex}` }}>
         <div className="relative flex flex-wrap items-center gap-4">
-          <Avatar name={d.patient.name} size={56} />
+          <Avatar name={d.patient.name} size={44} />
           <div className="flex-1 min-w-[240px]">
-            <h1 className="text-[26px] leading-8">{d.title}</h1>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-[14px] text-white/90">
+            <h1 className="text-[21px] leading-7">{d.title}</h1>
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-[14px] text-text3">
               <b>{d.patient.name}, {d.patient.age}</b><span>·</span><ConditionIcon condition={d.condition} className="size-4" />{d.condition}<span>·</span>Day {d.call.day}, {fmtTime(d.call.due_at)}
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/20 px-3 text-[13px] font-bold"><k.icon className="size-4" />{k.label}</span>
-            {!closed && <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/20 px-3 text-[13px] font-bold"><Clock className="size-4" />Waiting {waiting(d.waiting_min)}</span>}
-            <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/20 px-3 text-[13px] font-bold"><ShieldCheck className="size-4" />Consent given</span>
+            <span className="inline-flex h-8 items-center gap-1.5 rounded-md bg-subtle border border-line px-2 text-[13px] font-semibold"><k.icon className="size-4" />{k.label}</span>
+            {!closed && <span className="inline-flex h-8 items-center gap-1.5 rounded-md bg-subtle border border-line px-2 text-[13px] font-semibold"><Clock className="size-4" />Waiting {waiting(d.waiting_min)}</span>}
+            <span className="inline-flex h-8 items-center gap-1.5 rounded-md bg-subtle border border-line px-2 text-[13px] font-semibold"><ShieldCheck className="size-4" />Consent given</span>
           </div>
         </div>
       </div>
@@ -89,8 +88,8 @@ function Body({ d }: { d: Task }) {
         <Panel title="Recording and transcript" color="aftercare" icon={PhoneCall} action={<LocalAIBadge label="Transcribed on hospital server" />}>
           {call?.duration_s ? (
             <Waveform duration={call.duration_s} seed={call.id} startAt={jump}
-              markers={[{ at: d.consent_line.at_s, color: '#22C55E', label: 'Consent' },
-                ...call.answers.map((a) => ({ at: a.at_s, color: a.is_red_flag ? '#F43F5E' : a.is_unclear ? '#F59E0B' : '#CBD5E1', label: `Q${a.position}` }))]} />
+              markers={[{ at: d.consent_line.at_s, color: '#17A05D', label: 'Consent' },
+                ...call.answers.map((a) => ({ at: a.at_s, color: a.is_red_flag ? '#D92D20' : a.is_unclear ? '#D48806' : '#CBD5E1', label: `Q${a.position}` }))]} />
           ) : <StatusChip status="neutral">No recording on this call</StatusChip>}
           <div className="mt-5 space-y-3">
             <Line at={d.consent_line.at_s} q="Consent line" heard={d.consent_line.heard} en={d.consent_line.heard_en}
@@ -107,8 +106,8 @@ function Body({ d }: { d: Task }) {
                 ) : null} />
             ))}
             {d.closing_line && (
-              <div className="rounded-2xl border border-dashed border-[#F43F5E66] bg-[#FFF5F7] p-3 text-[13.5px]">
-                <div className="mb-1 text-[12px] font-bold text-[#be123c]">Closing line · read because of the red flag</div>{d.closing_line}
+              <div className="rounded-lg border border-dashed border-[#F43F5E66] bg-[#FFF5F7] p-3 text-[13.5px]">
+                <div className="mb-1 text-[12px] font-semibold text-[#be123c]">Closing line · read because of the red flag</div>{d.closing_line}
               </div>
             )}
           </div>
@@ -122,11 +121,11 @@ function Body({ d }: { d: Task }) {
               <Fact boxed icon={Users} label="Family" value={d.contact ? `${d.contact.full_name}, ${d.contact.relation}` : '—'} />
               <Fact boxed icon={CalendarCheck} label="Follow-up" value={d.follow_up ? fmtDate(d.follow_up.due_on) : 'To book'} />
             </div>
-            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-mist px-3 py-2 text-[13.5px]">
-              <Pill className="size-4 text-[#EC4899]" />{d.medicines.join(', ')}<SourceChip>{d.medicines_source}</SourceChip>
+            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-mist px-3 py-2 text-[13.5px]">
+              <Pill className="size-4 text-[#B5527A]" />{d.medicines.join(', ')}<SourceChip>{d.medicines_source}</SourceChip>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <Button icon={Phone} loading={callBack.isPending} onClick={() => callBack.mutate()} disabled={closed} className="!bg-[#EC4899] hover:!bg-[#db2777]">
+              <Button icon={Phone} loading={callBack.isPending} onClick={() => callBack.mutate()} disabled={closed} className="!bg-[#B5527A] hover:!bg-[#A63D6B]">
                 {dialled ? 'Calling…' : `Call back ${d.enrolment?.phone ?? '[PHONE]'}`}
               </Button>
               {d.contact && <Button variant="secondary" icon={Users} disabled={closed}>Call {d.contact.full_name.split(' ')[0]}</Button>}
@@ -138,7 +137,7 @@ function Body({ d }: { d: Task }) {
             <Card className="flex items-center gap-3 border-good/30 bg-good-bg p-5">
               <CheckCircle2 className="size-8 text-good" />
               <div>
-                <div className="font-heading text-[17px]">Task closed</div>
+                <div className="text-[15px] font-semibold">Task closed</div>
                 <div className="text-[13.5px] text-text2">
                   by {d.red_flag?.closed_by ?? d.closed_by ?? me?.full_name} · {fmtDateTime(d.red_flag?.closed_at ?? d.closed_at ?? closedNow)}
                 </div>
@@ -150,7 +149,7 @@ function Body({ d }: { d: Task }) {
               <div className="text-[13px] font-semibold text-text2 mb-2">Who did you speak to?</div>
               <div className="grid grid-cols-3 gap-2">
                 {WHO.map((w) => (
-                  <Choice key={w.v} on={who === w.v} onClick={() => setWho(w.v)} icon={w.icon} label={w.label} hex="#EC4899" />
+                  <Choice key={w.v} on={who === w.v} onClick={() => setWho(w.v)} icon={w.icon} label={w.label} hex="#B5527A" />
                 ))}
               </div>
               {who !== 'no_answer' && (
@@ -186,8 +185,8 @@ function Line({ at, q, heard, en, chip, hot, extra, onPlay }: {
   at: number; q: string; heard: string | null; en: string | null; chip: React.ReactNode; hot?: string; extra?: React.ReactNode; onPlay: () => void
 }) {
   return (
-    <div className={clsx('flex gap-3 rounded-2xl p-3 transition', hot ? 'border-2' : 'border border-transparent hover:bg-mist')} style={hot ? { borderColor: hot, background: `${hot}0D` } : undefined}>
-      <button type="button" onClick={onPlay} className="h-7 w-12 shrink-0 cursor-pointer rounded-lg bg-mist text-[12px] font-bold tabular-nums text-text2 hover:bg-[#FDE7F3]">{mmss(at)}</button>
+    <div className={clsx('flex gap-3 rounded-lg p-3 transition', hot ? 'border-2' : 'border border-transparent hover:bg-mist')} style={hot ? { borderColor: hot, background: `${hot}0D` } : undefined}>
+      <button type="button" onClick={onPlay} className="h-7 w-12 shrink-0 cursor-pointer rounded-lg bg-mist text-[12px] font-semibold tabular-nums text-text2 hover:bg-[#FAF0F4]">{mmss(at)}</button>
       <div className="min-w-0 flex-1">
         <div className="text-[12.5px] text-text3">{q}</div>
         {heard && <div className="mt-0.5 text-[15px] font-semibold">{heard}</div>}

@@ -26,14 +26,14 @@ export function PastAlerts() {
           <>
             <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
               <Card className="p-5">
-                <Donut height={170} center={<div className="text-center"><div className="font-heading text-[26px]">{total}</div><div className="text-[12px] text-text3">closed</div></div>}
+                <Donut height={170} center={<div className="text-center"><div className="text-[24px] font-semibold leading-8 tabular-nums">{total}</div><div className="text-[12px] text-text3">closed</div></div>}
                   data={(['real', 'false', 'unknown', 'unmarked'] as const).map((k) => ({ name: verdictMeta[k].label, value: d.counts[k], color: verdictMeta[k].hex }))} />
               </Card>
               {d.pattern ? (
                 <Card className="overflow-hidden">
-                  <div className="flex items-center gap-3 p-4 text-white" style={{ background: 'linear-gradient(135deg,#F59E0B,#FB923C)' }}>
-                    <span className="inline-flex size-10 items-center justify-center rounded-xl bg-white/25"><Lightbulb className="size-5" /></span>
-                    <div className="font-heading text-[16px]">A pattern to look at</div>
+                  <div className="flex items-center gap-3 border-b border-line p-4">
+                    <span className="inline-flex size-8 items-center justify-center rounded-lg bg-watch-bg text-watch"><Lightbulb className="size-4" /></span>
+                    <div className="font-semibold text-[16px]">A pattern to look at</div>
                   </div>
                   <div className="space-y-3 p-4 text-[14px]">
                     <p><b>{d.pattern.count} false alarms</b> for <b>{d.pattern.kind.toLowerCase()}</b> {d.pattern.resident ? `at ${d.pattern.resident}'s home` : `across ${d.pattern.homes} homes`}.</p>
@@ -56,7 +56,7 @@ export function PastAlerts() {
                   const m = verdictMeta[a.verdict]
                   return (
                     <Card key={a.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                      <span className="inline-flex size-11 items-center justify-center rounded-xl text-white" style={{ background: k.hex }}><k.icon className="size-5" /></span>
+                      <span className="inline-flex size-9 items-center justify-center rounded-lg border border-line bg-white" style={{ color: k.hex }}><k.icon className="size-[18px]" /></span>
                       <button className="min-w-[200px] flex-1 cursor-pointer text-left" onClick={() => nav(`/eldercare/alerts/${a.id}`)}>
                         <div className="font-semibold">{k.label} · {a.resident}</div>
                         <div className="flex flex-wrap items-center gap-3 text-[13px] text-text3">

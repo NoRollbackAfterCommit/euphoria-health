@@ -11,7 +11,7 @@ type Side = { document_id: string; label: string; page_no: number; pages: number
 type Cmp = { finding: { id: string; title: string; detail: string; field: string; status: string; kind: string }; claim: Header; sides: Side[]; others: Side[]
   choices: { value: string; raw: string; fix: string }[]; position: number; total: number; prev_id: string | null; next_id: string | null }
 
-const SIDE_COLOR = ['#0EA5E9', '#F43F5E']
+const SIDE_COLOR = ['#3A7CC0', '#D92D20']
 
 export function Compare() {
   const { fid = '' } = useParams()
@@ -35,12 +35,12 @@ export function Compare() {
           <>
             <BackLink to={`/claims/${d.claim.id}/check`} label="readiness check" />
             <div className="flex flex-wrap items-center gap-3">
-              <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#8b5cf6] to-[#ec4899] text-white"><AlertTriangle className="size-6" /></span>
-              <div className="flex-1"><h1 className="text-[26px] leading-8">{d.finding.title}</h1>
+              <span className="inline-flex size-9 items-center justify-center rounded-lg border border-line bg-subtle text-text2"><AlertTriangle className="size-6" /></span>
+              <div className="flex-1"><h1 className="text-[21px] leading-7">{d.finding.title}</h1>
                 <div className="text-[13.5px] text-text2">{d.claim.patient.name} · {d.claim.package.name}</div></div>
               <div className="flex items-center gap-2">
                 <Button size="sm" variant="secondary" icon={ArrowLeft} disabled={!d.prev_id} onClick={() => d.prev_id && nav(`/claims/findings/${d.prev_id}/compare`)}>Prev</Button>
-                <span className="rounded-full bg-mist px-3 py-1 text-[13px] font-semibold">{d.position} of {d.total}</span>
+                <span className="rounded-md bg-mist px-2 py-1 text-[13px] font-semibold">{d.position} of {d.total}</span>
                 <Button size="sm" variant="secondary" disabled={!d.next_id} onClick={() => d.next_id && nav(`/claims/findings/${d.next_id}/compare`)}>Next <ArrowRight className="size-4" /></Button>
               </div>
             </div>
@@ -48,16 +48,16 @@ export function Compare() {
             <div className="grid gap-4 md:grid-cols-2">
               {d.sides.map((s, i) => (
                 <Card key={s.document_id} className="overflow-hidden">
-                  <div className="flex items-center gap-2 px-4 py-3 text-white" style={{ background: SIDE_COLOR[i] }}>
-                    <span className="inline-flex size-7 items-center justify-center rounded-full bg-white/25 text-[13px] font-bold">{String.fromCharCode(65 + i)}</span>
-                    <span className="flex-1 font-semibold">{s.label}</span><span className="text-[12.5px] text-white/85">p. {s.page_no} of {s.pages}</span>
+                  <div className="flex items-center gap-2 border-b border-line px-4 py-3" style={{ boxShadow: `inset 0 2px 0 ${SIDE_COLOR[i]}` }}>
+                    <span className="inline-flex size-6 items-center justify-center rounded-full border border-line bg-subtle text-[12px] font-semibold" style={{ color: SIDE_COLOR[i] }}>{String.fromCharCode(65 + i)}</span>
+                    <span className="flex-1 font-semibold">{s.label}</span><span className="text-[12.5px] text-text3">p. {s.page_no} of {s.pages}</span>
                   </div>
                   <div className="p-4">
                     <div className="mb-3 flex items-end gap-3">
-                      <div><div className="text-[12px] capitalize text-text3">{d.finding.field}</div><div className="font-heading text-[30px] leading-9" style={{ color: SIDE_COLOR[i] }}>{s.value}</div></div>
+                      <div><div className="text-[12px] capitalize text-text3">{d.finding.field}</div><div className="text-[24px] font-semibold leading-8 tabular-nums" style={{ color: SIDE_COLOR[i] }}>{s.value}</div></div>
                       <div className="ml-auto text-right">
-                        {s.check_this ? <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2.5 py-1 text-[12px] font-bold text-[#b45309]"><AlertTriangle className="size-3.5" />Check this one</span>
-                          : <span className="inline-flex items-center gap-1 rounded-full bg-good-bg px-2.5 py-1 text-[12px] font-bold text-[#0c7a4d]"><Users className="size-3.5" />{s.agrees_with} others agree</span>}
+                        {s.check_this ? <span className="inline-flex items-center gap-1 rounded-md bg-[#FEF6E7] px-2 py-1 text-[12px] font-semibold text-[#93520C]"><AlertTriangle className="size-3.5" />Check this one</span>
+                          : <span className="inline-flex items-center gap-1 rounded-md bg-good-bg px-2 py-1 text-[12px] font-semibold text-[#067647]"><Users className="size-3.5" />{s.agrees_with} others agree</span>}
                         <div className="mt-1 text-[12px] text-text3">Added {ago(s.added_at)}</div>
                       </div>
                     </div>
@@ -68,13 +68,13 @@ export function Compare() {
             </div>
 
             <Card className="p-5">
-              <div className="mb-3 font-heading text-[17px]">Every document that shows the {d.finding.field}</div>
+              <div className="mb-3 text-[15px] font-semibold">Every document that shows the {d.finding.field}</div>
               <div className="flex flex-wrap gap-2">
                 {all.map((s) => {
                   const ci = d.choices.findIndex((c) => c.raw === s.raw)
-                  const col = ci === 0 ? '#0EA5E9' : ci === 1 ? '#F43F5E' : '#64748B'
+                  const col = ci === 0 ? '#3A7CC0' : ci === 1 ? '#D92D20' : '#64748B'
                   return (
-                    <div key={s.document_id} className="flex items-center gap-2 rounded-xl border px-3 py-2" style={{ borderColor: `${col}55`, background: `${col}0D` }}>
+                    <div key={s.document_id} className="flex items-center gap-2 rounded-lg border px-3 py-2" style={{ borderColor: `${col}55`, background: `${col}0D` }}>
                       <span className="size-2.5 rounded-full" style={{ background: col }} /><span className="text-[13px] text-text2">{s.label}</span><b className="text-[13.5px]">{s.value}</b>
                     </div>
                   )
@@ -83,19 +83,19 @@ export function Compare() {
             </Card>
 
             <Card className="p-5">
-              <div className="mb-3 font-heading text-[17px]">Which is right?</div>
+              <div className="mb-3 text-[15px] font-semibold">Which is right?</div>
               <div className="grid gap-3 md:grid-cols-2">
                 {d.choices.map((c, i) => {
                   const n = all.filter((s) => s.raw === c.raw).length
                   const on = choice === c.value
                   return (
                     <button key={c.raw} onClick={() => { setChoice(c.value); const f = c.fix.toLowerCase(); setTo(f.includes('insurance desk') ? 'Insurance desk' : f.includes('doctor') ? 'Treating doctor' : 'Billing') }}
-                      className={clsx('flex items-center gap-3 rounded-2xl border-2 p-4 text-left transition', on ? 'bg-white shadow-md' : 'border-line hover:bg-mist')}
+                      className={clsx('flex items-center gap-3 rounded-lg border-2 p-4 text-left transition', on ? 'bg-white ' : 'border-line hover:bg-mist')}
                       style={on ? { borderColor: SIDE_COLOR[i] } : undefined}>
                       <span className={clsx('inline-flex size-7 shrink-0 items-center justify-center rounded-full border-2')} style={{ borderColor: SIDE_COLOR[i], background: on ? SIDE_COLOR[i] : 'white' }}>
                         {on && <CheckCircle2 className="size-5 text-white" />}</span>
-                      <div className="flex-1"><div className="font-heading text-[20px]" style={{ color: SIDE_COLOR[i] }}>{c.value}</div><div className="text-[12.5px] text-text2">{c.fix}</div></div>
-                      <span className="rounded-full bg-mist px-2.5 py-1 text-[12px] font-semibold">{n} doc{n === 1 ? '' : 's'}</span>
+                      <div className="flex-1"><div className="text-[19px] font-semibold leading-7" style={{ color: SIDE_COLOR[i] }}>{c.value}</div><div className="text-[12.5px] text-text2">{c.fix}</div></div>
+                      <span className="rounded-md bg-mist px-2 py-1 text-[12px] font-semibold">{n} doc{n === 1 ? '' : 's'}</span>
                     </button>
                   )
                 })}

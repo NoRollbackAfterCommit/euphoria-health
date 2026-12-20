@@ -59,8 +59,10 @@ class _StaffHomeScreenState extends State<StaffHomeScreen> {
           return Scaffold(
               floatingActionButton: FloatingActionButton.extended(
                   heroTag: 'scan',
-                  backgroundColor: EhColors.amber,
+                  backgroundColor: EhColors.midnight,
                   foregroundColor: Colors.white,
+                  elevation: 2,
+                  shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(EhSpace.radius))),
                   onPressed: () => context.push('/claims/capture'),
                   icon: const Icon(Icons.document_scanner_rounded),
                   label: Text(context.tr('Scan a document', 'নথি স্ক্যান', 'दस्तावेज़ स्कैन'))),
@@ -164,7 +166,6 @@ class StaffWorkScreen extends StatelessWidget {
         icon: Icons.grid_view_rounded,
         title: context.tr('Work', 'কাজ', 'काम'),
         subtitle: context.tr('Open a module', 'একটি মডিউল খুলুন', 'मॉड्यूल खोलें'),
-        gradient: const LinearGradient(colors: [Color(0xFF5B2EE8), EhColors.violet, EhColors.pink]),
         children: [
           GridView.count(
               crossAxisCount: 2,
@@ -353,7 +354,6 @@ class _AlertsScreenState extends State<AlertsScreen> {
             live: live,
             icon: Icons.notifications_active_rounded,
             title: AppLocalizations.of(context).navAlerts,
-            gradient: const LinearGradient(colors: [Color(0xFFBE123C), EhColors.rose, EhColors.amber]),
             onRefresh: () async => reload(),
             stats: [
               HeroStat(context.n(nUnread), context.tr('unread', 'না-পড়া', 'अनपढ़'), icon: Icons.mark_email_unread_rounded),
@@ -385,7 +385,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
     final m = moduleOf(a['module'] as String?);
     return EhCard(
         strip: a['urgent'] == true ? EhColors.critical : null,
-        color: unread ? const Color(0xFFFFF7F8) : Colors.white,
+        color: Colors.white,
         onTap: () {
           setState(() => readIds.add('${a['id']}'));
           widget.repo.readAlert('${a['id']}');
@@ -401,7 +401,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
               if (unread) const StatusChip('Unread', tone: Tone.info, icon: Icons.fiber_manual_record_rounded)
             ]),
             if (a['urgent'] == true || unread) const SizedBox(height: 4),
-            Text('${a['title']}', style: TextStyle(fontSize: 16, fontWeight: unread ? FontWeight.w800 : FontWeight.w600, color: EhColors.midnight)),
+            Text('${a['title']}', style: TextStyle(fontSize: 16, fontWeight: unread ? FontWeight.w700 : FontWeight.w500, color: EhColors.midnight)),
             Text('${a['body']}', style: const TextStyle(fontSize: 14, color: EhColors.text2))
           ])),
           Text(context.n('${a['time']}'), style: const TextStyle(fontSize: 13, color: EhColors.text3, fontWeight: FontWeight.w600))
@@ -427,9 +427,8 @@ class MeScreen extends StatelessWidget {
             ? '${u.roleTitle} · ${u.org}'
             : (u.isFamily ? context.tr('Family member', 'পরিবারের সদস্য', 'परिवार') : context.tr('Patient', 'রোগী', 'मरीज़')),
         showLang: !u.isStaff,
-        gradient: const LinearGradient(colors: [Color(0xFF0F766E), EhColors.teal, EhColors.sky]),
         heroBottom: Row(children: [
-          InitialsAvatar(u.initials, color: EhColors.cobalt, size: 52),
+          InitialsAvatar(u.initials, color: EhColors.cobalt, size: 48),
           const SizedBox(width: 10),
           StatusChip(appState.offlineSession ? context.tr('Offline demo', 'অফলাইন ডেমো', 'ऑफ़लाइन डेमो') : context.tr('Signed in', 'ঢুকেছেন', 'साइन इन'),
               tone: appState.offlineSession ? Tone.watch : Tone.good)

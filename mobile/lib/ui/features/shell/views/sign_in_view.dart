@@ -71,26 +71,19 @@ class _SignInScreenState extends State<SignInScreen> {
         body: SafeArea(
             child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
           Row(children: [
-            IconButton.filledTonal(
+            IconButton.outlined(
                 tooltip: t.back, onPressed: () => context.canPop() ? context.pop() : context.go('/welcome'), icon: const Icon(Icons.arrow_back_rounded)),
             const Spacer(),
             const LangSwitch(light: false)
           ]),
           const SizedBox(height: 18),
-          Center(
-              child: Container(
-                  width: 96,
-                  height: 96,
-                  decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: const LinearGradient(colors: [EhColors.cobalt, EhColors.violet]),
-                      boxShadow: [BoxShadow(color: EhColors.cobalt.withValues(alpha: 0.35), blurRadius: 20, offset: const Offset(0, 8))]),
-                  child: Icon(codeSent ? Icons.sms_rounded : Icons.phone_iphone_rounded, color: Colors.white, size: 48))),
-          const SizedBox(height: 18),
-          Text(t.signInPhone, textAlign: TextAlign.center, style: ehHeading(25)),
-          const SizedBox(height: 4),
-          Text(t.noPassword, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium),
-          const SizedBox(height: 22),
+          const SizedBox(height: 8),
+          const Align(alignment: Alignment.centerLeft, child: AppMark(withName: true)),
+          const SizedBox(height: 28),
+          Text(t.signInPhone, style: ehHeading(26)),
+          const SizedBox(height: 6),
+          Text(t.noPassword, style: Theme.of(context).textTheme.bodyMedium),
+          const SizedBox(height: 28),
           Text(t.phoneNumber, style: const TextStyle(fontWeight: FontWeight.w700, color: EhColors.midnight)),
           const SizedBox(height: 6),
           TextField(
@@ -104,8 +97,8 @@ class _SignInScreenState extends State<SignInScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       alignment: Alignment.center,
                       width: 64,
-                      decoration: BoxDecoration(color: EhColors.cobaltTint, borderRadius: BorderRadius.circular(10)),
-                      child: const Text('+91', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: EhColors.cobaltText))),
+                      decoration: const BoxDecoration(border: Border(right: BorderSide(color: EhColors.line))),
+                      child: const Text('+91', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: EhColors.text2))),
                   hintText: '90000 00007',
                   suffixIcon: codeSent ? const Icon(Icons.check_circle_rounded, color: EhColors.good) : null),
               onChanged: (_) => setState(() => codeSent = false)),
@@ -135,14 +128,11 @@ class _SignInScreenState extends State<SignInScreen> {
                   ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white))
                   : Text(codeSent ? t.signIn : t.sendCode)),
           const SizedBox(height: 18),
-          Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: EhColors.mist, borderRadius: BorderRadius.circular(16)),
-              child: Row(children: [
-                const IconTile(Icons.auto_awesome_rounded, color: EhColors.violet, size: 40),
-                const SizedBox(width: 12),
-                Expanded(child: Text(t.roleDetected, style: const TextStyle(fontSize: 15, color: EhColors.midnight)))
-              ]))
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Icon(Icons.info_outline_rounded, color: EhColors.text3, size: 20),
+            const SizedBox(width: 8),
+            Expanded(child: Text(t.roleDetected, style: Theme.of(context).textTheme.bodyMedium))
+          ])
         ])));
   }
 }
@@ -175,16 +165,15 @@ class _CodeBoxesState extends State<CodeBoxes> {
           Row(children: [
             for (var i = 0; i < 6; i++)
               Expanded(
-                  child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
+                  child: Container(
                       height: 60,
                       margin: EdgeInsets.only(right: i == 5 ? 0 : 8),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                          color: i < text.length ? EhColors.cobaltTint : Colors.white,
-                          borderRadius: BorderRadius.circular(14),
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                              color: i == text.length && focus.hasFocus ? EhColors.cobalt : EhColors.lineStrong, width: i == text.length ? 2.2 : 1.4)),
+                              color: i == text.length && focus.hasFocus ? EhColors.cobalt : EhColors.lineStrong, width: i == text.length && focus.hasFocus ? 2 : 1)),
                       child: Text(i < text.length ? context.n(text[i]) : '', style: ehHeading(26, weight: FontWeight.w700))))
           ]),
           Positioned.fill(

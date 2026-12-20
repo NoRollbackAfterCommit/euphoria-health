@@ -11,6 +11,7 @@ import 'ui/features/aftercare/views/aftercare_staff_views.dart' deferred as afte
 import 'ui/features/claims/views/claims_views.dart' deferred as claims;
 import 'ui/features/eldercare/views/eldercare_views.dart' deferred as eldercare;
 import 'ui/features/infection/views/infection_views.dart' deferred as infection;
+import 'ui/features/physio/views/physio_record_view.dart' deferred as physio_record;
 import 'ui/features/physio/views/physio_session_views.dart' deferred as physio_session;
 import 'ui/features/physio/views/physio_views.dart' deferred as physio;
 import 'ui/features/reports/views/reports_staff_views.dart' deferred as reports_staff;
@@ -135,6 +136,7 @@ final router = GoRouter(
     GoRoute(path: '/physio/session/done', builder: (_, _) => _lazy(physio_session.loadLibrary, () => physio_session.SessionDoneScreen())),
     GoRoute(path: '/physio/session/camera-problem', builder: (_, _) => _lazy(physio_session.loadLibrary, () => physio_session.CameraProblemScreen())),
     GoRoute(path: '/physio/progress', builder: (_, _) => _lazy(physio.loadLibrary, () => physio.PhysioProgressScreen())),
+    GoRoute(path: '/physio/record', builder: (_, _) => _lazy(physio_record.loadLibrary, () => physio_record.RecordExerciseScreen())),
     GoRoute(path: '/physio/messages/latest', builder: (_, _) => _lazy(physio.loadLibrary, () => physio.PhysioMessageScreen())),
 
     // ---------------------------------------------------------------- Elder Care

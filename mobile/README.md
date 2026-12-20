@@ -22,15 +22,18 @@ export PATH=/opt/flutter/bin:$PATH
 cd mobile
 flutter pub get            # also generates lib/l10n/app_localizations*.dart (generate: true)
 flutter analyze            # no issues (strict casts/raw types, avoid_dynamic_calls, unawaited_futures, const lints)
-flutter test               # 50 tests
+flutter test
 # Web (used for screenshots):
-flutter build web --no-web-resources-cdn --dart-define=API_BASE=http://localhost:8005/api
+flutter build web --no-web-resources-cdn --dart-define=EH_API_URL=http://localhost:8005
 python3 -m http.server 8095 -d build/web
 # Device / emulator:
-flutter run --dart-define=API_BASE=http://10.0.2.2:8000/api
+flutter run --dart-define=EH_API_URL=http://10.0.2.2:8000
+# Release builds for the stores (signing, CI, store upload): ../docs/MOBILE_RELEASE.md
+flutter build apk --release --split-per-abi
+flutter build appbundle --release
 ```
 
-`API_BASE` defaults to `http://localhost:8000/api`. Use `--no-web-resources-cdn` so the web build carries its own CanvasKit and does not download it from gstatic.
+`EH_API_URL` is the API server address (`/api` is added). Without it, debug builds use `http://localhost:8000/api` and release builds use the staging API `https://stageapi.health.demosites.co.in/api` (`lib/data/services/api_client.dart`, `resolveApiBase`). The older `--dart-define=API_BASE=http://host:port/api` still works. Use `--no-web-resources-cdn` so the web build carries its own CanvasKit and does not download it from gstatic.
 
 To run the backend against its own database:
 
@@ -115,7 +118,7 @@ The phone keeps its own SQLite database (`euphoria_health.sqlite` in the app sup
   - other 4xx → marked **failed** (shown in red with the error; "Send now" retries it, the bin removes it);
   - 8 tries → marked failed.
 - **When it syncs** (`SyncService`, started in `main.dart`): when connectivity comes back (`connectivity_plus`), when the app returns to the foreground, every minute while open (only items whose back-off has passed), and on pull-to-refresh or "Send now" (these skip the back-off).
-- **While the app is closed** (`BackgroundSync`, `lib/data/services/background_sync*.dart`, package `workmanager`): Android runs a periodic WorkManager job every 15 min (the minimum) when a network is connected; iOS runs a `BGAppRefreshTask` (`health.euphoria.euphoriaHealth.outboxSync`, listed in `Info.plist` `BGTaskSchedulerPermittedIdentifiers` with background modes `fetch` + `processing`, and registered in `AppDelegate.swift`; iOS decides when it actually runs). The background isolate opens the same drift database, reads the stored sign-in (`eh.token`, `eh.user`) and calls the normal `Outbox.flush` for that person only (`backgroundFlush`; back-off respected). Web and tests use `NoBackgroundSync`. The app and the background task can run at the same moment: each item is claimed with one atomic SQLite update (`claimOutbox`, status `sending`, 2-minute lease) before it is sent, so it is never sent twice; a claim left by a crashed sender is picked up after the lease ends.
+- **While the app is closed** (`BackgroundSync`, `lib/data/services/background_sync*.dart`, package `workmanager`): Android runs a periodic WorkManager job every 15 min (the minimum) when a network is connected; iOS runs a `BGAppRefreshTask` (`com.euphoriainfotech.health.outboxSync`, listed in `Info.plist` `BGTaskSchedulerPermittedIdentifiers` with background modes `fetch` + `processing`, and registered in `AppDelegate.swift`; iOS decides when it actually runs). The background isolate opens the same drift database, reads the stored sign-in (`eh.token`, `eh.user`) and calls the normal `Outbox.flush` for that person only (`backgroundFlush`; back-off respected). Web and tests use `NoBackgroundSync`. The app and the background task can run at the same moment: each item is claimed with one atomic SQLite update (`claimOutbox`, status `sending`, 2-minute lease) before it is sent, so it is never sent twice; a claim left by a crashed sender is picked up after the lease ends.
 - **Shared phones**: each item is tagged with the id of the person who queued it (`user_id`, schema v2). It is only shown and sent while that person is signed in; on sign-out it stays on the phone (never sent under someone else) and goes out when they sign in again. Items from before v2 (no user id) are **never sent on their own**: the Outbox card shows them as "From before the update: N" with "Send as me" (tags them with the signed-in person, then they sync normally) and "Discard" (after a confirm), for each item or all at once (`Outbox.legacy`, `adoptLegacy`, `discardLegacy`).
 - **Indicator**: the Outbox card (Work and Me) shows "N waiting to send" and "N not sent", and every screen shows a small "N waiting to send" pill while anything waits.
 - **Physio offline**: a session started offline queues "create session" first; its sets and "done" are queued with the path `/physio/me/sessions/@ref:<local ref>`. When the session is created, the server's id replaces the token and the sets follow, in order.
@@ -140,12 +143,20 @@ Each feature is one interface in `lib/device/`. `createDevices()` (`devices.dart
 
 ## Native setup
 
-Needs the Android SDK / Xcode (not on the build machine used so far, so native builds have not been run here).
+App id `com.euphoriainfotech.health` on both platforms, name "Euphoria Health", version from `pubspec.yaml`. Release builds, signing, CI (`.github/workflows/mobile-release.yml`, `codemagic.yaml`) and store upload: [docs/MOBILE_RELEASE.md](../docs/MOBILE_RELEASE.md).
 
-- **Android**: minSdk 24 (ML Kit, local_auth), core library desugaring (local notifications), `MainActivity` is a `FlutterFragmentActivity` (local_auth). Permissions in `AndroidManifest.xml`: `CAMERA`, `RECORD_AUDIO`, `POST_NOTIFICATIONS`, `USE_BIOMETRIC`.
-- **iOS**: deployment target 15.5 (ML Kit). `Info.plist` has camera, microphone, speech recognition and Face ID usage strings, the `remote-notification`, `fetch` and `processing` background modes, and the background sync task id. Test background sync in Xcode with `e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"health.euphoria.euphoriaHealth.outboxSync"]`. Run `pod install` in `ios/` after `flutter pub get`.
+- **Android**: minSdk 24 (ML Kit, local_auth), core library desugaring (local notifications), `MainActivity` (`com.euphoriainfotech.health`) is a `FlutterFragmentActivity` (local_auth). Permissions in `AndroidManifest.xml`: `INTERNET`, `ACCESS_NETWORK_STATE`, `CAMERA`, `RECORD_AUDIO`, `POST_NOTIFICATIONS`, `USE_BIOMETRIC` (WorkManager merges its own). Release builds: R8 + resource shrinking (`android/app/proguard-rules.pro`), HTTPS only (`res/xml/network_security_config.xml`; debug builds allow http), no cloud backup of app data. Signing: `android/key.properties` (gitignored):
+
+  ```bash
+  keytool -genkey -v -keystore android/upload-keystore.jks -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+  printf 'storeFile=upload-keystore.jks\nstorePassword=...\nkeyAlias=upload\nkeyPassword=...\n' > android/key.properties
+  ```
+
+  Without `key.properties` release builds are signed with the debug key (Gradle prints a warning; Play rejects them).
+- **Icons and splash**: adaptive launcher icon (`res/mipmap-anydpi-v26`, vector gradient background + pulse foreground + monochrome), legacy PNGs, Android 12+ splash (`values-v31`), iOS AppIcon and LaunchImage, store icons in `store/`. The PNGs are drawn from the logo by `python3 tool/make_icons.py .` (Pillow).
+- **iOS**: bundle id `com.euphoriainfotech.health`, deployment target 15.5 (ML Kit; `ios/Podfile` `platform :ios, '15.5'`). App Transport Security allows HTTPS only (plus local network for development). `Info.plist` has camera, microphone, speech recognition and Face ID usage strings, the `remote-notification`, `fetch` and `processing` background modes, and the background sync task id. Test background sync in Xcode with `e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"com.euphoriainfotech.health.outboxSync"]`. Run `pod install` in `ios/` after `flutter pub get`.
 - **Firebase (push)** — optional; without it the app runs with push off:
-  1. Create a Firebase project, add the Android app `health.euphoria.euphoria_health` and the iOS bundle id.
+  1. Create a Firebase project, add the Android app `com.euphoriainfotech.health` and the iOS bundle id `com.euphoriainfotech.health`.
   2. Put `google-services.json` in `android/app/` (the Gradle file applies the Google services plugin only when this file exists).
   3. Put `GoogleService-Info.plist` in `ios/Runner/` (add it to the Runner target in Xcode), enable Push Notifications and Background Modes → Remote notifications, and upload the APNs key in Firebase.
   4. Send fall alerts as high-priority data messages: `{module: "eldercare", kind: "fall", alert_id, title, body}`.

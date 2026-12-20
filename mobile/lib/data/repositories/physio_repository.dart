@@ -1,14 +1,44 @@
 import '../../device/pose.dart';
 import '../../ui/core/i18n.dart';
+import '../../ui/core/widgets/figure_anim.dart';
 import 'repository.dart';
 
 /// One exercise in today's programme.
 class PhysioExercise {
-  PhysioExercise({required this.id, required this.name, required this.sets, required this.reps, this.key = '', this.side = 'both', this.hold = 0, this.target = 90, this.changed = false, this.done = false});
+  PhysioExercise(
+      {required this.id,
+      required this.name,
+      required this.sets,
+      required this.reps,
+      this.key = '',
+      this.drawing = '',
+      this.side = 'both',
+      this.hold = 0,
+      this.target = 90,
+      this.changed = false,
+      this.done = false,
+      this.exerciseId = '',
+      this.joints = const [],
+      this.gifUrl = ''});
   final String id;
+
+  /// physio.exercise.id (the programme row is [id]).
+  final String exerciseId;
+
+  /// physio.exercise.joints_measured: the first one the camera can measure decides the joint ([joint]).
+  final List<String> joints;
+
+  /// Signed link to the animated GIF (opens without signing in), relative to the server.
+  final String gifUrl;
+
+  /// The joint the camera measures for this exercise.
+  Joint get joint => Joint.forExercise(key, joints: joints);
 
   /// physio.exercise.key (decides the joint measured) and the side to watch.
   final String key, side;
+
+  /// physio.exercise.drawing_key: the line figure shown for it (ExerciseFigure).
+  final String drawing;
   final L name;
   final int sets, reps, hold, target;
   final bool changed;
@@ -57,6 +87,10 @@ class PhysioRepository extends Repository {
               PhysioExercise(
                 id: e.s('programme_exercise_id'),
                 key: e.s('key'),
+                exerciseId: e.s('exercise_id'),
+                joints: [for (final j in (e['joints_measured'] as List? ?? const [])) '$j'],
+                gifUrl: e.s('gif_url'),
+                drawing: e.s('drawing_key'),
                 side: e.s('side', 'both'),
                 name: L(e.s('name'), e.s('name_bn', e.s('name'))),
                 sets: e.i('sets', 2),
@@ -75,10 +109,10 @@ class PhysioRepository extends Repository {
         'state': 'due',
         'physio': 'Debjani Mitra',
         'exercises': [
-          PhysioExercise(id: 'pe-1', key: 'ankle_pump', name: const L('Ankle pumps', 'গোড়ালি ওঠানো-নামানো', 'टखना ऊपर-नीचे'), sets: 2, reps: 15, target: 30),
-          PhysioExercise(id: 'pe-2', key: 'knee_bend_seated', name: const L('Seated knee bend', 'বসে হাঁটু ভাঁজ', 'बैठकर घुटना मोड़ना'), sets: 3, reps: 10, target: 110),
-          PhysioExercise(id: 'pe-3', key: 'heel_slide', name: const L('Heel slides', 'গোড়ালি টেনে হাঁটু ভাঁজ', 'एड़ी खींचकर घुटना मोड़ना'), sets: 2, reps: 10, target: 95, changed: true),
-          PhysioExercise(id: 'pe-4', key: 'straight_leg_raise', name: const L('Straight leg raise', 'পা সোজা রেখে তোলা', 'पैर सीधा रखकर उठाना'), sets: 2, reps: 10, target: 45),
+          PhysioExercise(id: 'pe-1', key: 'ankle_pump', drawing: 'ankle_pump', name: const L('Ankle pumps', 'গোড়ালি ওঠানো-নামানো', 'टखना ऊपर-नीचे'), sets: 2, reps: 15, target: 30),
+          PhysioExercise(id: 'pe-2', key: 'knee_bend_seated', drawing: 'knee_bend', name: const L('Seated knee bend', 'বসে হাঁটু ভাঁজ', 'बैठकर घुटना मोड़ना'), sets: 3, reps: 10, target: 110),
+          PhysioExercise(id: 'pe-3', key: 'heel_slide', drawing: 'heel_slide', name: const L('Heel slides', 'গোড়ালি টেনে হাঁটু ভাঁজ', 'एड़ी खींचकर घुटना मोड़ना'), sets: 2, reps: 10, target: 95, changed: true),
+          PhysioExercise(id: 'pe-4', key: 'straight_leg_raise', drawing: 'leg_raise', name: const L('Straight leg raise', 'পা সোজা রেখে তোলা', 'पैर सीधा रखकर उठाना'), sets: 2, reps: 10, target: 45),
         ],
         'message': {'id': 'm-1', 'body': const L('Fewer exercises from today', 'আজ থেকে ব্যায়াম একটু কম', 'आज से व्यायाम थोड़ा कम')},
       };
@@ -222,6 +256,35 @@ class PhysioRepository extends Repository {
     ],
     'phone': '[PHONE]',
   };
+
+  // ------------------------------------------------------------------ animated figures
+  final _figures = <String, Figure>{};
+
+  /// The figure of a recorded exercise (`rec:<id>`) from the server;
+  /// null for library drawings (the app has those) or when it cannot be fetched.
+  Future<Figure?> recordedFigure(String drawing) async {
+    if (!drawing.startsWith('rec:')) return null;
+    final id = drawing.substring(4);
+    if (_figures[id] case final f?) return f;
+    final r = await fetch<Figure?>('/physio/exercises/$id/figure', null, parse: (j) => Figure.fromJson(asJson(j).m('figure')));
+    if (r.data case final f?) _figures[id] = f;
+    return r.data;
+  }
+
+  /// A server path ("/api/...") as a full link.
+  String absoluteUrl(String path) => path.startsWith('http') ? path : '${api.baseUrl.replaceFirst(RegExp(r'/api$'), '')}$path';
+
+  /// The animated GIF of an exercise, to open or share (WhatsApp, print). The
+  /// server's signed link when there is one, else the public library figure.
+  String gifUrl(PhysioExercise e) => absoluteUrl(e.gifUrl.isNotEmpty
+      ? e.gifUrl
+      : '/api/library/figures/${e.drawing.isEmpty || e.drawing.startsWith('rec:') ? 'generic' : e.drawing}.gif');
+
+  // ------------------------------------------------------------------ record a new exercise (staff)
+  /// Sends a recorded exercise (stick-figure keyframes and numbers only, never
+  /// video). It becomes a draft until a physiotherapist approves it on the web.
+  /// Null when it could not be sent now: it then waits in the outbox.
+  Future<Json?> saveRecorded(Json body) => postOrQueue('/physio/exercises/recorded', body, 'Recorded exercise');
 
   Future<bool> markRead(String id) => id.startsWith('m-') ? Future.value(false) : act('POST', '/physio/me/messages/$id/read', {}, 'Message read');
 }

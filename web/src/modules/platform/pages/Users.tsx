@@ -43,7 +43,7 @@ export function Users() {
             {(['all', 'active', 'invited', 'suspended'] as StatusF[]).map((s) => (
               <Chip key={s} active={status === s} onClick={() => setStatus(s)}>{s === 'suspended' ? 'Paused' : s[0].toUpperCase() + s.slice(1)}</Chip>
             ))}
-            <div className="ml-auto flex h-9 items-center gap-2 rounded-xl bg-mist px-3"><Search className="size-4 text-text3" />
+            <div className="ml-auto flex h-9 items-center gap-2 rounded-lg bg-mist px-3"><Search className="size-4 text-text3" />
               <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find a person" className="w-40 bg-transparent text-[14px] outline-none" /></div>
           </div>
           <Async q={people}>{(d) => (
@@ -52,8 +52,8 @@ export function Users() {
               columns={[
                 { key: 'p', header: 'Person', render: (r) => <div className="flex items-center gap-2.5"><Avatar name={r.full_name} size={34} /><div className="leading-tight"><div className="font-semibold">{r.full_name}</div><div className="text-[12.5px] text-text3">{r.phone ?? r.email}</div></div></div> },
                 { key: 'r', header: 'Role', render: (r) => r.needs_role ? <StatusChip status="watch">Needs a role</StatusChip> : (
-                  <div className="flex flex-wrap gap-1">{r.roles.slice(0, 2).map((x) => <span key={x.key} className="rounded-full bg-cobalt-tint px-2 py-0.5 text-[12px] font-semibold text-cobalt-text">{x.name}</span>)}
-                    {r.roles.length > 2 && <span className="rounded-full bg-mist px-2 py-0.5 text-[12px] font-semibold text-text2">+{r.roles.length - 2}</span>}</div>) },
+                  <div className="flex flex-wrap gap-1">{r.roles.slice(0, 2).map((x) => <span key={x.key} className="rounded-md bg-cobalt-tint px-2 py-0.5 text-[12px] font-semibold text-cobalt-text">{x.name}</span>)}
+                    {r.roles.length > 2 && <span className="rounded-md bg-mist px-2 py-0.5 text-[12px] font-semibold text-text2">+{r.roles.length - 2}</span>}</div>) },
                 { key: 'l', header: 'Last seen', className: 'whitespace-nowrap', render: (r) => <span className="text-[13px] text-text2">{r.last_sign_in_at ? ago(r.last_sign_in_at) : 'Not yet'}</span> },
                 { key: 's', header: 'State', render: (r) => stateChip(r.status) },
                 { key: 'e', header: '', render: (r) => <Button size="sm" variant="ghost" icon={r.needs_role ? ShieldCheck : Pencil} className="whitespace-nowrap">{r.needs_role ? 'Give a role' : 'Edit'}</Button> },
@@ -87,7 +87,7 @@ function RolePanel({ roles, modules }: { roles: Role[]; modules: { key: ModuleKe
       action={editing ? <div className="flex gap-2"><Button size="sm" variant="secondary" onClick={() => setEditing(null)}>Cancel</Button><Button size="sm" loading={save.isPending} onClick={() => save.mutate()}>Save</Button></div>
         : <Button size="sm" variant="ghost" icon={Pencil} onClick={() => setEditing({ ...role.access })}>Edit this role</Button>}>
       <select value={key} onChange={(e) => { setKey(e.target.value); setEditing(null) }}
-        className="mb-3 h-10 w-full rounded-xl border border-strong-line bg-white px-3 text-[15px] font-semibold outline-none">
+        className="mb-3 h-10 w-full rounded-lg border border-strong-line bg-white px-3 text-[15px] font-semibold outline-none">
         {roles.map((r) => <option key={r.key} value={r.key}>{r.name} ({r.members})</option>)}
       </select>
       <div className="mb-3 flex items-center gap-2 text-[13px] text-text2"><UsersIcon className="size-4" />{role.members} people hold this role</div>
@@ -96,7 +96,7 @@ function RolePanel({ roles, modules }: { roles: Role[]; modules: { key: ModuleKe
           const lv = access[m.key] ?? 'none'
           const li = levelInfo[lv]
           return (
-            <div key={m.key} className="flex items-center gap-3 rounded-xl px-1 py-1.5">
+            <div key={m.key} className="flex items-center gap-3 rounded-lg px-1 py-1.5">
               <ModuleIcon module={m.key} size={32} solid={lv !== 'none'} />
               <span className="flex-1 text-[14px] font-medium">{m.name}</span>
               {editing ? (

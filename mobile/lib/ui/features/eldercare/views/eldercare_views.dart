@@ -28,7 +28,6 @@ Widget _callDadu(BuildContext context, String phone, {bool outlined = false}) {
   return outlined
       ? OutlinedButton.icon(onPressed: () => callNumber(context, phone), icon: const Icon(Icons.call_rounded), label: label)
       : FilledButton.icon(
-          style: FilledButton.styleFrom(backgroundColor: _m.color),
           onPressed: () => callNumber(context, phone),
           icon: const Icon(Icons.call_rounded),
           label: label);
@@ -96,10 +95,10 @@ class ElderHomeScreen extends StatelessWidget {
         onRefresh: () async => reload(),
         heroBottom: Row(children: [
           Container(
-              width: 56,
-              height: 56,
-              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-              child: Icon(alertId != null ? Icons.warning_rounded : Icons.check_rounded, color: alertId != null ? EhColors.critical : EhColors.good, size: 34)),
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(color: alertId != null ? EhColors.criticalTint : EhColors.goodTint, shape: BoxShape.circle),
+              child: Icon(alertId != null ? Icons.warning_rounded : Icons.check_rounded, color: alertId != null ? EhColors.critical : EhColors.good, size: 28)),
           const SizedBox(width: 12),
           Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -107,7 +106,7 @@ class ElderHomeScreen extends StatelessWidget {
                 alertId != null
                     ? context.tr('Needs you now', 'এখনই দেখুন', 'अभी देखें')
                     : context.tr('Up and moving about', 'উঠেছেন, চলাফেরা করছেন', 'उठे हैं, चल-फिर रहे हैं'),
-                style: ehHeading(19, color: Colors.white)),
+                style: ehHeading(19)),
             const SizedBox(height: 4),
             StatusChip(
                 alertId != null ? context.tr('Possible fall', 'সম্ভাব্য পড়ে যাওয়া', 'संभावित गिरना') : context.tr('All well', 'সব ঠিক আছে', 'सब ठीक है'),
@@ -229,11 +228,10 @@ class ElderHomeScreen extends StatelessWidget {
           icon: Icons.pause_circle_rounded,
           title: context.tr('Monitoring is paused', 'নজর রাখা বন্ধ আছে', 'निगरानी रुकी है'),
           subtitle: '${d['resident']}, ${d['address']}',
-          gradient: const LinearGradient(colors: [Color(0xFF475569), Color(0xFF64748B), EhColors.sky]),
           heroBottom: Text(
               context.tr('Dadu is taking a break until ${d['pause_until']} pm', 'দাদু সন্ধ্যা ${context.n(d['pause_until'])}টা পর্যন্ত বিরতি নিয়েছেন',
                   'दादू शाम ${d['pause_until']} बजे तक विराम पर हैं'),
-              style: ehHeading(19, color: Colors.white)),
+              style: ehHeading(19)),
           bottom: _callDadu(context, '${d['phone']}'),
           children: [
             EhCard(
@@ -244,7 +242,7 @@ class ElderHomeScreen extends StatelessWidget {
                 Expanded(
                     child: ClipRRect(
                         borderRadius: BorderRadius.circular(99),
-                        child: const LinearProgressIndicator(value: 0.48, minHeight: 12, color: EhColors.sky, backgroundColor: EhColors.mist))),
+                        child: const LinearProgressIndicator(value: 0.48, minHeight: 8, color: EhColors.sky, backgroundColor: Color(0xFFE6E8EE)))),
                 const SizedBox(width: 8),
                 Text(context.n('${d['pause_until']}'), style: ehHeading(16))
               ]),
@@ -292,7 +290,6 @@ class ElderHomeScreen extends StatelessWidget {
           icon: Icons.wifi_off_rounded,
           title: context.tr('No internet at the home', 'বাড়িতে ইন্টারনেট নেই', 'घर पर इंटरनेट नहीं'),
           subtitle: '${d['resident']}, ${d['address']}',
-          gradient: const LinearGradient(colors: [Color(0xFF92400E), EhColors.amber, Color(0xFFFCD34D)]),
           heroBottom: StatusChip(
               context.tr(
                   'Offline since ${d['offline_since']} am', 'অফলাইন, আজ সকাল ${context.n(d['offline_since'])} থেকে', 'ऑफ़लाइन, सुबह ${d['offline_since']} से'),
@@ -304,7 +301,6 @@ class ElderHomeScreen extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
                 child: FilledButton.icon(
-                    style: FilledButton.styleFrom(backgroundColor: _m.color),
                     onPressed: () {
                       reload();
                       toast(context, context.tr('Still offline', 'এখনও অফলাইন', 'अभी भी ऑफ़लाइन'), icon: Icons.cloud_off_rounded, color: EhColors.amber);
@@ -423,7 +419,6 @@ class _FallAlertScreenState extends State<FallAlertScreen> {
             title: context.tr('Dadu may have fallen', 'দাদু হয়তো পড়ে গেছেন', 'दादू शायद गिर गए'),
             subtitle: context.tr('${context.txt(a['room'])}, at ${a['time']} am', '${context.txt(a['room'])}, সকাল ${context.n(a['time'])}-এ',
                 '${context.txt(a['room'])}, सुबह ${a['time']} बजे'),
-            gradient: const LinearGradient(colors: [Color(0xFF9F1239), EhColors.rose, Color(0xFFFB7185)]),
             heroBottom: StatusChip(context.tr('Alert', 'সতর্কবার্তা', 'अलर्ट'), tone: Tone.critical, icon: Icons.warning_rounded, big: true),
             actions: [
               HeroAction(Icons.timeline_rounded,
@@ -431,7 +426,7 @@ class _FallAlertScreenState extends State<FallAlertScreen> {
             ],
             bottom: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: EhColors.rose, minimumSize: const Size.fromHeight(58)),
+                  style: FilledButton.styleFrom(backgroundColor: EhColors.critical, minimumSize: const Size.fromHeight(58)),
                   onPressed: () => callNumber(context, '[PHONE]'),
                   icon: const Icon(Icons.call_rounded, size: 26),
                   label: Text(context.tr('Call Dadu', 'দাদুকে ফোন করুন', 'दादू को फ़ोन करें'), style: const TextStyle(fontSize: 18))),
@@ -945,14 +940,13 @@ class SensorsScreen extends StatelessWidget {
             heroBottom: Row(children: [
               ProgressRing(
                   value: ok / total,
-                  color: Colors.white,
-                  track: Colors.white24,
+                  color: EhColors.cobalt,
                   size: 60,
-                  center: Text('${context.n(ok)}/${context.n(total)}', style: ehHeading(15, color: Colors.white))),
+                  center: Text('${context.n(ok)}/${context.n(total)}', style: ehHeading(15))),
               const SizedBox(width: 12),
               Expanded(
                   child: Text(context.tr('$ok of $total working', '${context.n(total)}টির মধ্যে ${context.n(ok)}টি ঠিক আছে', '$total में से $ok ठीक'),
-                      style: ehHeading(18, color: Colors.white)))
+                      style: ehHeading(18)))
             ]),
             children: [
               for (final s in low)
@@ -1043,7 +1037,7 @@ class SensorsScreen extends StatelessWidget {
     };
     return Container(
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: EhColors.line)),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(EhSpace.radius), border: Border.all(color: EhColors.line)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [IconTile(_icon(kind), color: c, size: 40), const Spacer(), const Icon(Icons.check_circle_rounded, color: EhColors.good, size: 22)]),
           const Spacer(),

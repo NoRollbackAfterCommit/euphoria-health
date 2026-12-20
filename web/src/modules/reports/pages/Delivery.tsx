@@ -12,10 +12,10 @@ type D = {
 }
 const ST: Record<D['status'], { label: string; status: Status; icon: LucideIcon; color: string }> = {
   queued: { label: 'Queued', status: 'neutral', icon: Send, color: '#94A3B8' },
-  sent: { label: 'Sent', status: 'info', icon: Check, color: '#0EA5E9' },
-  delivered: { label: 'Delivered', status: 'watch', icon: CheckCheck, color: '#8B5CF6' },
-  read: { label: 'Read', status: 'good', icon: Eye, color: '#22C55E' },
-  failed: { label: 'Failed', status: 'critical', icon: XCircle, color: '#F43F5E' },
+  sent: { label: 'Sent', status: 'info', icon: Check, color: '#3A7CC0' },
+  delivered: { label: 'Delivered', status: 'watch', icon: CheckCheck, color: '#7A5AC8' },
+  read: { label: 'Read', status: 'good', icon: Eye, color: '#17A05D' },
+  failed: { label: 'Failed', status: 'critical', icon: XCircle, color: '#D92D20' },
 }
 
 export function Delivery() {
@@ -39,11 +39,11 @@ export function Delivery() {
         return (
           <>
             {failed.map((x) => (
-              <div key={x.id} className="flex flex-wrap items-center gap-4 rounded-[18px] bg-gradient-to-r from-[#e11d48] to-[#f97316] p-4 text-white">
-                <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-white/20"><AlertOctagon className="size-6" /></span>
+              <div key={x.id} className="flex flex-wrap items-center gap-4 rounded-[10px] border border-[#fecdca] bg-critical-bg p-4">
+                <span className="inline-flex size-9 items-center justify-center rounded-lg border border-[#fecdca] bg-white text-critical"><AlertOctagon className="size-[18px]" /></span>
                 <div className="min-w-[220px] flex-1">
-                  <div className="font-heading text-[18px]">{x.patient.name} did not get the {x.panel.toLowerCase()}</div>
-                  <div className="text-[13.5px] text-white/90">{x.error} · {x.recipient}</div>
+                  <div className="text-[15px] font-semibold">{x.patient.name} did not get the {x.panel.toLowerCase()}</div>
+                  <div className="text-[13.5px] text-text2">{x.error} · {x.recipient}</div>
                 </div>
                 <Button variant="secondary" icon={HandHelping} loading={hand.isPending} onClick={() => hand.mutate(x.id)}>Handed over</Button>
                 <Button variant="secondary" icon={RotateCw} onClick={() => { setNum(x.recipient ?? ''); setFix(x) }}>Correct number</Button>
@@ -62,7 +62,7 @@ export function Delivery() {
                 { key: 'r', header: 'Report', render: (x) => <span className="text-[13.5px]">{x.panel}</span> },
                 { key: 'c', header: 'Sent by', render: (x) => (
                   <span className="inline-flex items-center gap-1.5 text-[13px]">
-                    <span className={`inline-flex size-7 items-center justify-center rounded-lg text-white ${x.channel === 'whatsapp' ? 'bg-[#25D366]' : 'bg-[#8B5CF6]'}`}>{x.channel === 'whatsapp' ? <MessageCircle className="size-4" /> : <Smartphone className="size-4" />}</span>
+                    <span className={`inline-flex size-7 items-center justify-center rounded-lg text-white ${x.channel === 'whatsapp' ? 'bg-[#25D366]' : 'bg-[#7A5AC8]'}`}>{x.channel === 'whatsapp' ? <MessageCircle className="size-4" /> : <Smartphone className="size-4" />}</span>
                     {LANG_NAME[x.language] ?? '—'}
                   </span>) },
                 { key: 'a', header: 'Approved by', render: (x) => x.approved_by ? <div className="leading-tight text-[13px]"><b>{x.approved_by}</b><div className="text-text3">{x.released ? 'Released' : 'Approved'} {fmtTime(x.approved_at)}</div></div> : '—' },

@@ -25,9 +25,9 @@ export function Thresholds() {
           <Panel title="Limits" icon={SlidersHorizontal} color="infection" action={d.pending && <StatusChip status="watch">Draft v{d.pending.version_no} waiting</StatusChip>}>
             <div className="grid gap-3 sm:grid-cols-2">
               {d.limits.map((l) => (
-                <div key={l.key} className="rounded-2xl border border-line bg-gradient-to-br from-white to-infection-100/40 p-3.5">
+                <div key={l.key} className="rounded-lg border border-line bg-subtle p-3.5">
                   <div className="text-[13px] font-semibold text-text2">{l.label}</div>
-                  <div className="mt-2 flex items-center gap-2"><Input className="w-28 font-heading text-[18px]" value={edits[l.key] ?? l.value} onChange={(e) => setEdits({ ...edits, [l.key]: e.target.value })} /><span className="text-[13px] text-text3">{l.unit}</span></div>
+                  <div className="mt-2 flex items-center gap-2"><Input className="w-28 text-[15px] font-semibold" value={edits[l.key] ?? l.value} onChange={(e) => setEdits({ ...edits, [l.key]: e.target.value })} /><span className="text-[13px] text-text3">{l.unit}</span></div>
                 </div>
               ))}
             </div>
@@ -36,8 +36,8 @@ export function Thresholds() {
           </Panel>
           <Panel title="Organisms to watch" icon={Eye} color="infection" bodyClass="space-y-2">
             {d.organisms.map((o) => (
-              <div key={o.id} className="flex items-center gap-3 rounded-xl border border-line px-3 py-2.5">
-                <span className="inline-flex size-8 items-center justify-center rounded-lg" style={{ background: o.is_watchlisted ? '#FFE6EA' : '#F3F5FA', color: o.is_watchlisted ? '#F43F5E' : '#5B6585' }}><Bug className="size-4" /></span>
+              <div key={o.id} className="flex items-center gap-3 rounded-lg border border-line px-3 py-2.5">
+                <span className="inline-flex size-8 items-center justify-center rounded-lg" style={{ background: o.is_watchlisted ? '#FBEFEF' : '#F3F4F7', color: o.is_watchlisted ? '#D92D20' : '#5D6B82' }}><Bug className="size-4" /></span>
                 <div className="flex-1"><div className="font-semibold italic">{o.name}</div><div className="text-[12px] text-text3">Gram {o.gram}</div></div>
                 <Toggle checked={o.is_watchlisted} onChange={(v) => watch.mutate({ organism_id: o.id, watch: v })} label={o.is_watchlisted ? 'Watched' : 'Not watched'} />
               </div>
@@ -48,7 +48,7 @@ export function Thresholds() {
           <div className="grid gap-3 md:grid-cols-3">
             {d.definitions.map((x) => (
               <Card key={x.id} className="p-4">
-                <div className="flex items-center gap-2"><span className="rounded-lg bg-infection-100 px-2 py-0.5 font-heading text-[13px] uppercase text-infection-700">{x.key}</span><span className="text-[12.5px] text-text3">v{x.version_no}</span>
+                <div className="flex items-center gap-2"><span className="rounded-lg bg-infection-100 px-2 py-0.5 font-semibold text-[13px] uppercase text-infection-700">{x.key}</span><span className="text-[12.5px] text-text3">v{x.version_no}</span>
                   <span className="ml-auto">{x.state === 'in_use' ? <StatusChip status="good">In use</StatusChip> : <StatusChip status="watch">Draft</StatusChip>}</span></div>
                 <div className="mt-2 font-semibold">{x.title}</div>
                 <p className="mt-1 text-[13px] text-text2">{x.body}</p>

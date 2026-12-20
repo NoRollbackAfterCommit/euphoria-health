@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import { Building2, Bug, CloudOff, Cpu, FlaskConical, HeartHandshake, House, Mic, PersonStanding, ReceiptIndianRupee, RotateCw, ShieldCheck, Smartphone } from 'lucide-react'
+import { Building2, KeyRound, Lock, RotateCw, Server, ShieldCheck, UserCheck } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Field, Input, Select, clsx } from '../components/ui'
 import { api, post, tokenStore } from '../lib/api'
 
-const floating = [
-  { icon: FlaskConical, c: '#8B5CF6' }, { icon: ReceiptIndianRupee, c: '#F59E0B' }, { icon: HeartHandshake, c: '#EC4899' },
-  { icon: Mic, c: '#14B8A6' }, { icon: Bug, c: '#F43F5E' }, { icon: PersonStanding, c: '#22C55E' }, { icon: House, c: '#0EA5E9' },
+const trust = [
+  { icon: Server, title: 'Data stays on your hospital server', text: 'AI runs inside the hospital network. No cloud calls.' },
+  { icon: UserCheck, title: 'A person signs off', text: 'Every AI draft is reviewed and approved by staff.' },
+  { icon: KeyRound, title: 'No passwords', text: 'One-time codes to your registered phone or email.' },
 ]
 
 type Lang = 'en' | 'bn' | 'hi'
@@ -30,8 +31,8 @@ function CodeBoxes({ value, onChange, onDone }: { value: string; onChange: (v: s
             if (e.key === 'Backspace') { e.preventDefault(); onChange(value.slice(0, Math.max(0, value.length - 1))) }
             if (e.key === 'Enter' && value.length === 6) onDone()
           }}
-          className={clsx('h-14 w-12 rounded-xl border-2 bg-white text-center font-heading text-[24px] outline-none transition',
-            value[i] ? 'border-cobalt bg-cobalt-tint/40' : i === value.length ? 'border-cobalt ring-4 ring-cobalt/15' : 'border-strong-line')} />
+          className={clsx('h-12 w-11 rounded-lg border bg-white text-center text-[20px] font-semibold tabular-nums shadow-[var(--shadow-raise)] outline-none transition-colors',
+            i === value.length ? 'border-cobalt ring-[3px] ring-cobalt/15' : value[i] ? 'border-[#98a2b3]' : 'border-strong-line')} />
       ))}
     </div>
   )
@@ -62,69 +63,78 @@ export function SignIn() {
     } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
   }
 
+  const hospital = orgs.data?.find((o) => o.id === org) ?? orgs.data?.[0]
+
   return (
-    <div className="grid min-h-full lg:grid-cols-2">
-      <div className="relative hidden overflow-hidden bg-midnight p-12 text-white lg:flex lg:flex-col">
-        <div className="absolute -left-24 -top-24 size-96 rounded-full bg-cobalt/50 blur-3xl" />
-        <div className="absolute -bottom-32 right-0 size-96 rounded-full bg-[#EC4899]/30 blur-3xl" />
-        <div className="relative flex items-center gap-3"><img src="/favicon.svg" className="size-11" alt="" /><span className="font-heading text-[22px]">Euphoria Health</span></div>
-        <div className="relative mt-auto">
-          <div className="mb-8 grid w-fit grid-cols-4 gap-3">
-            {floating.map(({ icon: I, c }, i) => (
-              <span key={i} className="inline-flex size-16 items-center justify-center rounded-2xl animate-rise" style={{ background: `linear-gradient(135deg, ${c}, ${c}99)`, animationDelay: `${i * 70}ms` }}>
-                <I className="size-8" strokeWidth={1.8} />
-              </span>
+    <div className="grid min-h-full bg-white lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      {/* Brand panel */}
+      <div className="hidden flex-col bg-midnight px-12 py-10 text-white lg:flex">
+        <div className="flex items-center gap-2.5"><img src="/favicon.svg" className="size-8 rounded-[7px] ring-1 ring-white/15" alt="" /><span className="text-[16px] font-semibold tracking-[-0.01em]">Euphoria Health</span></div>
+        <div className="my-auto max-w-md py-12">
+          <h1 className="text-[30px] leading-[38px] font-semibold tracking-[-0.02em]">Clinical operations, reviewed by your people.</h1>
+          <p className="mt-3 text-[15px] leading-6 text-white/70">Lab reports, claims, aftercare, documentation, infection control, physiotherapy and elder care in one hospital system.</p>
+          <ul className="mt-10 space-y-5">
+            {trust.map(({ icon: I, title, text }) => (
+              <li key={title} className="flex gap-3.5">
+                <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-white/15 text-[#a9b8ff]"><I className="size-4" strokeWidth={1.9} aria-hidden /></span>
+                <div><div className="text-[14px] font-medium">{title}</div><div className="text-[13px] text-white/60">{text}</div></div>
+              </li>
             ))}
-          </div>
-          <h1 className="text-[40px] leading-[46px]">Seven AI helpers.<br />One hospital.</h1>
-          <div className="mt-6 flex w-fit flex-wrap gap-3">
-            <div className="flex items-center gap-3 rounded-2xl bg-white/10 p-4">
-              <span className="relative inline-flex"><Cpu className="size-6 text-aqua" /><span className="absolute -right-1 -top-1 size-2.5 rounded-full bg-[#22C55E] animate-pulse" /></span>
-              <div className="text-[14px]"><b>Local AI is running</b><div className="text-white/70">Nothing leaves the hospital</div></div>
-            </div>
-            <div className="flex items-center gap-3 rounded-2xl bg-white/10 p-4"><CloudOff className="size-6 text-aqua" /><div className="text-[14px]"><b>0 cloud calls</b><div className="text-white/70">No passwords either</div></div></div>
-          </div>
+          </ul>
+        </div>
+        <div className="flex items-center gap-4 text-[12px] text-white/50">
+          <span className="inline-flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-[#12b76a]" aria-hidden />Local AI running</span>
+          <span>Nothing leaves the hospital</span>
         </div>
       </div>
-      <div className="flex items-center justify-center p-8">
-        <div className="w-full max-w-sm space-y-6">
-          <div className="flex justify-end gap-1 rounded-xl">
+
+      {/* Form */}
+      <div className="flex flex-col px-6 py-8 sm:px-12">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 lg:invisible"><img src="/favicon.svg" className="size-7" alt="" /><span className="text-[15px] font-semibold">Euphoria Health</span></div>
+          <div className="inline-flex rounded-lg border border-line bg-mist p-0.5" role="group" aria-label="Language">
             {(['en', 'bn', 'hi'] as Lang[]).map((l) => (
-              <button key={l} onClick={() => setLang(l)} className={clsx('h-8 rounded-lg px-3 text-[13px] font-semibold cursor-pointer', lang === l ? 'bg-midnight text-white' : 'text-text2 hover:bg-white')}>
+              <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l}
+                className={clsx('h-7 rounded-md px-2.5 text-[12.5px] font-medium cursor-pointer transition-colors', lang === l ? 'bg-white text-midnight shadow-[0_1px_2px_rgb(16_24_40/0.08)] ring-1 ring-line' : 'text-text2 hover:text-midnight')}>
                 {{ en: 'English', bn: 'বাংলা', hi: 'हिंदी' }[l]}
               </button>
             ))}
           </div>
-          <div>
-            <h2 className="text-[30px] leading-9">{t.title}</h2>
-            <p className="text-text2">{orgs.data?.find((o) => o.id === org)?.name ?? orgs.data?.[0]?.name ?? 'Meghna Hospital'}, Kolkata</p>
+        </div>
+        <div className="mx-auto my-auto w-full max-w-[380px] py-10">
+          <div className="mb-8">
+            <h2 className="text-[24px] leading-8 tracking-[-0.015em]">{t.title}</h2>
+            <p className="mt-1 text-[14px] text-text2">{hospital ? `${hospital.name}, ${hospital.city}` : 'Meghna Hospital, Kolkata'}</p>
           </div>
-          {step === 'login' ? (
-            <>
-              <Field label={t.hospital}>
-                <div className="relative"><Building2 className="pointer-events-none absolute left-3 top-3 size-4 text-text3" />
-                  <Select value={org} onChange={(e) => setOrg(e.target.value)} className="pl-9">
-                    {(orgs.data ?? [{ id: '', name: 'Meghna Hospital', city: 'Kolkata' }]).map((o) => <option key={o.id} value={o.id}>{o.name}, {o.city}</option>)}
-                  </Select></div>
-              </Field>
-              <Field label={t.login} help="Demo: 9000000000 (all roles)" error={err}>
-                <Input value={login} onChange={(e) => setLogin(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()} />
-              </Field>
-              <Button className="w-full" size="lg" icon={Smartphone} loading={busy} onClick={send}>{t.send}</Button>
-            </>
-          ) : (
-            <>
-              <div className="rounded-2xl bg-good-bg px-4 py-3 text-[14px] text-good"><b>Code sent</b> to {login}</div>
-              <Field label={t.code} help="Demo code: 123456" error={err}>
-                <CodeBoxes value={code} onChange={setCode} onDone={verify} />
-              </Field>
-              <Button className="w-full" size="lg" icon={ShieldCheck} loading={busy} disabled={code.length !== 6} onClick={verify}>{t.signIn}</Button>
-              <div className="flex justify-between text-[14px] font-semibold text-cobalt-text">
-                <button className="cursor-pointer" onClick={() => setStep('login')}>{t.other}</button>
-                <button className="inline-flex cursor-pointer items-center gap-1" onClick={send}><RotateCw className="size-3.5" />{t.resend}</button>
-              </div>
-            </>
-          )}
+          <div className="space-y-5">
+            {step === 'login' ? (
+              <>
+                <Field label={t.hospital}>
+                  <div className="relative"><Building2 className="pointer-events-none absolute left-3 top-2.5 size-4 text-[#98a2b3]" />
+                    <Select value={org} onChange={(e) => setOrg(e.target.value)} className="pl-9">
+                      {(orgs.data ?? [{ id: '', name: 'Meghna Hospital', city: 'Kolkata' }]).map((o) => <option key={o.id} value={o.id}>{o.name}, {o.city}</option>)}
+                    </Select></div>
+                </Field>
+                <Field label={t.login} help="Demo: 9000000000 (all roles)" error={err}>
+                  <Input value={login} onChange={(e) => setLogin(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()} autoComplete="username" />
+                </Field>
+                <Button className="w-full" size="lg" loading={busy} onClick={send}>{t.send}</Button>
+              </>
+            ) : (
+              <>
+                <div className="flex items-start gap-2.5 rounded-lg border border-[#abefc6] bg-good-bg px-3.5 py-2.5 text-[13.5px] text-good"><ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden /><span><b className="font-semibold">Code sent</b> to {login}</span></div>
+                <Field label={t.code} help="Demo code: 123456" error={err}>
+                  <CodeBoxes value={code} onChange={setCode} onDone={verify} />
+                </Field>
+                <Button className="w-full" size="lg" loading={busy} disabled={code.length !== 6} onClick={verify}>{t.signIn}</Button>
+                <div className="flex justify-between text-[13px] font-medium text-cobalt-text">
+                  <button className="cursor-pointer hover:underline" onClick={() => setStep('login')}>{t.other}</button>
+                  <button className="inline-flex cursor-pointer items-center gap-1 hover:underline" onClick={send}><RotateCw className="size-3.5" />{t.resend}</button>
+                </div>
+              </>
+            )}
+          </div>
+          <p className="mt-10 flex items-center gap-1.5 border-t border-line pt-5 text-[12px] text-text3"><Lock className="size-3.5" aria-hidden />Authorised hospital staff only. Access is logged.</p>
         </div>
       </div>
     </div>

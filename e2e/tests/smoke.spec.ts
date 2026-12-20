@@ -3,7 +3,7 @@ import { expect, main, settled, test } from './fixtures'
 /** Every module: home path, hero title and the shell tabs (label -> path). Mirrors web/src/modules/*\/index.tsx. */
 const MODULES = [
   { name: 'Suite home', home: '/', tabs: [['My tasks', '/tasks'], ['Users', '/admin/users'], ['Rules', '/admin/rules'], ['Audit', '/admin/audit'],
-    ['Local AI', '/admin/ai'], ['Privacy', '/admin/consent'], ['Connections', '/admin/connections'], ['Foundations', '/foundations']] },
+    ['Local AI', '/admin/ai'], ['Privacy', '/admin/consent'], ['Connections', '/admin/connections'], ['Library', '/admin/library'], ['Foundations', '/foundations']] },
   { name: 'Lab Reports', home: '/reports', tabs: [['On hold', '/reports/holds'], ['History', '/reports/history'], ['Tests', '/reports/tests'],
     ['Delivery', '/reports/delivery'], ['Activity', '/reports/activity'], ['Settings', '/reports/settings']] },
   { name: 'Claims', home: '/claims', tabs: [['Start', '/claims/new'], ['Approve', '/claims/approve'], ['Queries', '/claims/queries'],
@@ -27,7 +27,7 @@ for (const m of MODULES) {
     test('home loads with hero', async ({ page }) => {
       await page.goto(m.home)
       await expect(page.locator('header').getByText(m.name, { exact: true })).toBeVisible()
-      const hero = main(page).locator('.bg-gradient-to-br').filter({ has: page.locator('h1') }).first()
+      const hero = main(page).locator('[data-page-header]').filter({ has: page.locator('h1') }).first()
       await expect(hero).toBeVisible()
       await expect(hero.locator('h1')).not.toBeEmpty()
       await settled(page)

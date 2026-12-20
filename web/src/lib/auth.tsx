@@ -54,7 +54,7 @@ export function IfCan({ module, action = 'approve', waitingFor, children }: { mo
   const { can } = useAuth()
   if (can(module, action)) return <>{children}</>
   return (
-    <div className="flex items-center gap-3 rounded-[16px] border border-line bg-white px-5 py-3.5 text-[14px] text-text2">
+    <div className="flex items-center gap-3 rounded-[10px] border border-line bg-white px-5 py-3.5 text-[14px] text-text2">
       <Lock className="size-4 text-text3" />
       <span>Waiting for {waitingFor ? <b className="text-midnight">{waitingFor}</b> : 'someone who can approve'}. Your role can view this but not approve it.</span>
     </div>

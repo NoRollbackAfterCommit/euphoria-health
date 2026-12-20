@@ -40,6 +40,15 @@ void main() {
       expect(Joint.forExercise('ankle_pump'), Joint.ankle);
     });
 
+    test('the exercise\'s joints_measured decides first; the key mapping is the fallback', () {
+      expect(Joint.forExercise('heel_slide', joints: ['hip']), Joint.hip);
+      expect(Joint.forExercise('anything', joints: ['Shoulder', 'elbow']), Joint.shoulder);
+      expect(Joint.forExercise('ankle_pump', joints: ['wrist', 'spine']), Joint.ankle, reason: 'wrist and spine are not camera joints');
+      expect(Joint.forExercise('rec_new_one', joints: ['neck']), Joint.knee);
+      expect(Joint.byName('elbow'), Joint.elbow);
+      expect(Joint.byName('neck'), isNull);
+    });
+
     test('synthetic poses round-trip through the measurement for every joint', () {
       for (final j in Joint.values) {
         for (final v in [0.0, 30.0, if (j != Joint.ankle) 95.0 else 45.0]) {

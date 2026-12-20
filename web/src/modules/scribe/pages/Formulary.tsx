@@ -40,10 +40,10 @@ export function Formulary() {
           <DataTable rows={d.items} rowKey={(r) => r.id} empty={<EmptyState color="scribe" icon={Pill} title="No medicine matches" />}
             columns={[
               { key: 'n', header: 'Medicine', render: (r) => (
-                <div className="flex items-center gap-3"><span className="inline-flex size-9 items-center justify-center rounded-xl text-white" style={{ background: FORM_HEX[r.form ?? ''] ?? '#64748B' }}><Pill className="size-4" /></span>
+                <div className="flex items-center gap-3"><span className="inline-flex size-9 items-center justify-center rounded-lg border border-line bg-white" style={{ color: FORM_HEX[r.form ?? ''] ?? '#64748B' }}><Pill className="size-4" /></span>
                   <div><div className="font-semibold">{r.generic_name}</div><div className="text-[12.5px] text-text3">{r.form ?? '—'}</div></div></div>) },
               { key: 's', header: 'Strengths', render: (r) => <span className="text-text2">{r.strengths?.join(', ') || '[DOSE]'}</span> },
-              { key: 'a', header: 'Also heard as', render: (r) => <div className="flex flex-wrap gap-1">{r.aliases.map((a) => <span key={a} className="rounded-md bg-[#DCFAF5] px-1.5 py-0.5 text-[12px] font-semibold text-[#0f766e]">{a}</span>)}</div> },
+              { key: 'a', header: 'Also heard as', render: (r) => <div className="flex flex-wrap gap-1">{r.aliases.map((a) => <span key={a} className="rounded-md bg-[#EBF6F5] px-1.5 py-0.5 text-[12px] font-semibold text-[#0f766e]">{a}</span>)}</div> },
               { key: 'u', header: 'Used', render: (r) => <span className="font-semibold tabular-nums">{r.uses}</span> },
               { key: 'c', header: 'Changed', render: (r) => <span className="text-text3 text-[13px]">{ago(r.updated_at)}</span> },
             ]} />
@@ -61,9 +61,9 @@ function UnCard({ r, onNew }: { r: Un; onNew: () => void }) {
   const go = useMutation({ mutationFn: (b: object) => post('/scribe/formulary/unmatched/resolve', { spoken: r.spoken, ...b }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['scribe'] }) })
   return (
-    <div className="rounded-2xl border-2 border-watch/50 bg-[#FFFBEB] p-3.5">
+    <div className="rounded-lg border-2 border-watch/50 bg-[#FFFAEB] p-3.5">
       <div className="flex items-center gap-2">
-        <span className="inline-flex size-9 items-center justify-center rounded-xl bg-[#F59E0B] text-white"><Ear className="size-4.5" /></span>
+        <span className="inline-flex size-9 items-center justify-center rounded-lg bg-watch-bg text-watch"><Ear className="size-[18px]" /></span>
         <div className="flex-1"><div className="font-semibold">“{r.spoken}”</div><div className="text-[12.5px] text-text3">Heard {r.times}× · {ago(r.last_heard)}</div></div>
         <div className="flex -space-x-2">{r.doctors.map((d) => <Avatar key={d} name={d} size={26} />)}</div>
       </div>
@@ -72,7 +72,7 @@ function UnCard({ r, onNew }: { r: Un; onNew: () => void }) {
           {r.suggestions.map((s) => <option key={s.id} value={s.id}>{s.generic_name} {s.form}</option>)}
           {r.suggestions.length === 0 && <option value="">No close name</option>}
         </Select>
-        <Button size="sm" icon={Link2} disabled={!pick} loading={go.isPending} onClick={() => go.mutate({ action: 'alias', formulary_item_id: pick })} className="!bg-[#14B8A6]">Same as</Button>
+        <Button size="sm" icon={Link2} disabled={!pick} loading={go.isPending} onClick={() => go.mutate({ action: 'alias', formulary_item_id: pick })} className="!bg-[#108A80]">Same as</Button>
       </div>
       <div className="mt-2 flex gap-2">
         <Button size="sm" variant="secondary" icon={BookPlus} onClick={onNew}>New medicine</Button>

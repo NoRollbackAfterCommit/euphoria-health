@@ -31,7 +31,7 @@ export function Trends() {
               <StatTile icon={TrendingUp} color="eldercare" label="Isolates tested" value={d.months.reduce((a: number, m) => a + m.tested, 0)} />
             </div>
             <Panel title={<span><i>{d.organism}</i> · {d.antibiotic}</span>} icon={TrendingUp} color="infection">
-              <LineTrend data={d.months.map((m) => ({ month: m.label, resistant: m.too_few ? null : m.pct }))} x="month" series={[{ key: 'resistant', label: '% resistant', color: '#F43F5E' }]} unit="%" height={280} />
+              <LineTrend data={d.months.map((m) => ({ month: m.label, resistant: m.too_few ? null : m.pct }))} x="month" series={[{ key: 'resistant', label: '% resistant', color: '#D92D20' }]} unit="%" height={280} />
               <p className="text-[12.5px] text-text3">A month with too few isolates is left out and marked “Too few to judge”.</p>
             </Panel>
             <Card className="p-4">
@@ -39,7 +39,7 @@ export function Trends() {
                 { key: 'm', header: 'Month', render: (r) => new Date(r.month).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) },
                 { key: 't', header: 'Tested', render: (r) => r.tested },
                 { key: 'r', header: 'Resistant', render: (r) => r.resistant },
-                { key: 'p', header: '% resistant', render: (r) => r.too_few ? <StatusChip status="neutral">Too few to judge</StatusChip> : <b style={{ color: r.pct >= 50 ? '#c62839' : r.pct >= 25 ? '#8f5400' : '#0c7a4d' }}>{r.pct}%</b> },
+                { key: 'p', header: '% resistant', render: (r) => r.too_few ? <StatusChip status="neutral">Too few to judge</StatusChip> : <b style={{ color: r.pct >= 50 ? '#B42318' : r.pct >= 25 ? '#A14A07' : '#067647' }}>{r.pct}%</b> },
               ]} />
             </Card>
           </>

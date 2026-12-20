@@ -31,7 +31,7 @@ export function Scripts() {
   return (
     <div className="space-y-5">
       <PageTitle title="Call scripts" subtitle="Fixed questions, fixed answers. Calls use only the signed-off version."
-        actions={<Button icon={FilePlus2} onClick={() => setCreating(true)} className="!bg-[#EC4899]">New script</Button>} />
+        actions={<Button icon={FilePlus2} onClick={() => setCreating(true)} className="!bg-[#B5527A]">New script</Button>} />
       <Async q={l}>{(d) => (
         <div className="grid gap-5 xl:grid-cols-[340px_minmax(0,1fr)]">
           <div className="space-y-3">
@@ -41,8 +41,8 @@ export function Scripts() {
             {d.items.map((s) => {
               return (
                 <button key={s.id} type="button" onClick={() => setSel(s.id)}
-                  className={clsx('flex w-full cursor-pointer items-center gap-3 rounded-2xl border bg-white p-3 text-left transition hover:shadow-sm', id === s.id ? 'border-[#EC4899] ring-2 ring-[#EC4899]/20' : 'border-line')}>
-                  <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#FDE7F3] text-[#EC4899]"><ConditionIcon condition={s.condition} className="size-5" /></span>
+                  className={clsx('flex w-full cursor-pointer items-center gap-3 rounded-lg border bg-white p-3 text-left transition hover:shadow-sm', id === s.id ? 'border-[#B5527A] ring-2 ring-[#B5527A]/20' : 'border-line')}>
+                  <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#FAF0F4] text-[#B5527A]"><ConditionIcon condition={s.condition} className="size-5" /></span>
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-semibold">{s.condition}</div>
                     <div className="text-[12.5px] text-text3">v{s.latest?.version_no}{s.in_use && s.in_use.version_no !== s.latest?.version_no ? ` · v${s.in_use.version_no} in use` : ''}</div>
@@ -80,16 +80,16 @@ function ScriptDetail({ id, onEdit }: { id: string; onEdit: (qid: string) => voi
       return (
         <div className="space-y-4">
           <Card className="overflow-hidden">
-            <div className="bg-gradient-to-r from-[#FDE7F3] to-white p-5">
+            <div className="border-b border-line p-5">
               <div className="flex flex-wrap items-center gap-3">
-                <ScrollText className="size-6 text-[#EC4899]" />
-                <h2 className="text-[20px]">{d.condition}, version {d.version.version_no}</h2>
+                <ScrollText className="size-5 text-aftercare-700" />
+                <h2 className="text-[17px]">{d.condition}, version {d.version.version_no}</h2>
                 <StatusChip status={d.version.status === 'approved' ? 'good' : d.version.status === 'in_review' ? 'watch' : 'neutral'}>
                   {{ approved: 'Signed off', in_review: 'Waiting for sign-off', draft: 'Draft', retired: 'Retired' }[d.version.status]}</StatusChip>
                 <div className="ml-auto flex flex-wrap gap-2">
                   {d.versions.map((v) => (
                     <button key={v.id} type="button" onClick={() => setVer(v.id)}
-                      className={clsx('h-8 cursor-pointer rounded-full px-3 text-[12.5px] font-bold', v.id === d.version.id ? 'bg-[#EC4899] text-white' : 'bg-white border border-line text-text2')}>v{v.version_no}</button>
+                      className={clsx('h-8 cursor-pointer rounded-md px-2 text-[12.5px] font-semibold', v.id === d.version.id ? 'border-[#b8c3fb] bg-cobalt-tint text-cobalt-text' : 'bg-white border border-line text-text2')}>v{v.version_no}</button>
                   ))}
                 </div>
               </div>
@@ -101,8 +101,8 @@ function ScriptDetail({ id, onEdit }: { id: string; onEdit: (qid: string) => voi
             </div>
             <div className="divide-y divide-line">
               {qs.map((q) => (
-                <div key={q.id} className={clsx('flex gap-4 p-4', compare && q.change === 'new' && 'bg-[#ECFDF5]', compare && q.change === 'changed' && 'bg-[#FFFBEB]')}>
-                  <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#EC4899] to-[#8B5CF6] font-bold text-white">{q.position}</span>
+                <div key={q.id} className={clsx('flex gap-4 p-4', compare && q.change === 'new' && 'bg-[#ECFDF5]', compare && q.change === 'changed' && 'bg-[#FFFAEB]')}>
+                  <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-line bg-white text-[13px] font-semibold tabular-nums text-aftercare-700">{q.position}</span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold">{q.text_en}</span>
@@ -111,8 +111,8 @@ function ScriptDetail({ id, onEdit }: { id: string; onEdit: (qid: string) => voi
                     </div>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {q.answers.map((a) => (
-                        <span key={a.id} className={clsx('inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[12.5px] font-bold',
-                          a.is_red_flag ? 'bg-[#F43F5E] text-white' : a.then_action === 'raise_task' ? 'bg-[#E0F4FE] text-[#0369a1]' : 'bg-mist text-text2')}>
+                        <span key={a.id} className={clsx('inline-flex h-7 items-center gap-1 rounded-md px-2 text-[12.5px] font-semibold',
+                          a.is_red_flag ? 'bg-[#D92D20] text-white' : a.then_action === 'raise_task' ? 'bg-[#EEF4FA] text-[#285E96]' : 'bg-mist text-text2')}>
                           {a.is_red_flag ? <Siren className="size-3.5" /> : a.then_action === 'raise_task' ? <PhoneCall className="size-3.5" /> : <ArrowRight className="size-3.5" />}
                           {a.label_en}
                         </span>
@@ -127,8 +127,8 @@ function ScriptDetail({ id, onEdit }: { id: string; onEdit: (qid: string) => voi
           <div className="grid gap-3 md:grid-cols-3">
             {d.rules.map((r, i) => {
               const Icon = [ShieldCheck, CircleHelp, Siren][i] ?? ShieldCheck
-              const hex = ['#22C55E', '#F59E0B', '#F43F5E'][i] ?? '#22C55E'
-              return <Card key={r} className="flex gap-3 p-3.5 text-[13px]"><span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-white" style={{ background: hex }}><Icon className="size-4" /></span>{r}</Card>
+              const hex = ['#17A05D', '#D48806', '#D92D20'][i] ?? '#17A05D'
+              return <Card key={r} className="flex gap-3 p-3.5 text-[13px]"><span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-line bg-white" style={{ color: hex }}><Icon className="size-4" /></span>{r}</Card>
             })}
           </div>
           {d.version.status === 'in_review' && me && (

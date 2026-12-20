@@ -11,8 +11,8 @@ type Sec = { key: string; title: string; guidance: string; required: boolean }
 type Full = { id: string; name: string; status: string; sections: Sec[] }
 
 const ICON: Record<string, [LucideIcon, string]> = {
-  general_medicine: [Stethoscope, '#14B8A6'], paediatrics: [Baby, '#EC4899'], orthopaedics: [Bone, '#8B5CF6'],
-  diabetes: [Droplets, '#0EA5E9'], ent: [Ear, '#F59E0B'],
+  general_medicine: [Stethoscope, '#108A80'], paediatrics: [Baby, '#B5527A'], orthopaedics: [Bone, '#7A5AC8'],
+  diabetes: [Droplets, '#3A7CC0'], ent: [Ear, '#D48806'],
 }
 const look = (s: string) => ICON[Object.keys(ICON).find((k) => s.toLowerCase().includes(k.split('_')[0])) ?? ''] ?? [FileText, '#64748B']
 const ST: Record<string, ['good' | 'watch' | 'neutral', string]> = { approved: ['good', 'In use'], draft: ['watch', 'Draft'], retired: ['neutral', 'Retired'] }
@@ -34,10 +34,10 @@ export function Templates() {
               const [Icon, hex] = look(t.specialty)
               return (
                 <button key={t.id} type="button" onClick={() => setSel(t.id)}
-                  className={clsx('flex w-full cursor-pointer items-center gap-3 rounded-2xl border-2 bg-white p-3 text-left transition', current === t.id ? 'border-[#14B8A6] shadow-md' : 'border-transparent hover:border-line')}>
-                  <span className="inline-flex size-11 items-center justify-center rounded-xl text-white" style={{ background: hex }}><Icon className="size-5" /></span>
+                  className={clsx('flex w-full cursor-pointer items-center gap-3 rounded-lg border-2 bg-white p-3 text-left transition', current === t.id ? 'border-[#108A80] ' : 'border-transparent hover:border-line')}>
+                  <span className="inline-flex size-9 items-center justify-center rounded-lg border border-line bg-white" style={{ color: hex }}><Icon className="size-[18px]" /></span>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 font-semibold">{t.name}{t.is_default && <Star className="size-3.5 fill-[#F59E0B] text-[#F59E0B]" />}</div>
+                    <div className="flex items-center gap-1.5 font-semibold">{t.name}{t.is_default && <Star className="size-3.5 fill-[#D48806] text-[#D48806]" />}</div>
                     <div className="text-[12.5px] text-text3">{t.sections} sections · {t.notes} notes</div>
                   </div>
                   <StatusChip status={ST[t.status]?.[0] ?? 'neutral'}>{ST[t.status]?.[1] ?? t.status}</StatusChip>
@@ -67,15 +67,15 @@ function Editor({ id, meta }: { id: string; meta: T }) {
   const move = (i: number, d: number) => setSecs((s) => { const n = [...s]; const [x] = n.splice(i, 1); n.splice(i + d, 0, x); return n })
   const [Icon, hex] = look(meta.specialty)
   return (
-    <Panel title={<span className="flex items-center gap-2"><span className="inline-flex size-8 items-center justify-center rounded-lg text-white" style={{ background: hex }}><Icon className="size-4" /></span>{meta.name}</span>}
+    <Panel title={<span className="flex items-center gap-2"><span className="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-white" style={{ color: hex }}><Icon className="size-4" /></span>{meta.name}</span>}
       color="scribe" action={<span className="text-[12.5px] text-text3">Changed {ago(meta.updated_at)}</span>}>
       <Async q={q}>{() => (
         <div className="space-y-4">
           <Field label="Template name"><Input value={name} onChange={(e) => { setSaved(false); setName(e.target.value) }} /></Field>
           <div className="space-y-2">
             {secs.map((s, i) => (
-              <div key={i} className="flex items-start gap-2 rounded-2xl border border-line bg-mist/50 p-3">
-                <span className="mt-2 inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-[#14B8A6] text-[12.5px] font-bold text-white">{i + 1}</span>
+              <div key={i} className="flex items-start gap-2 rounded-lg border border-line bg-mist/50 p-3">
+                <span className="mt-2 inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-[#108A80] text-[12.5px] font-semibold text-white">{i + 1}</span>
                 <div className="grid flex-1 gap-2 md:grid-cols-[1fr_1.6fr]">
                   <Input value={s.title} placeholder="Section" onChange={(e) => upd(i, { title: e.target.value, key: s.key || e.target.value.toLowerCase().replace(/\W+/g, '_') })} />
                   <Input value={s.guidance} placeholder="What goes here (optional)" onChange={(e) => upd(i, { guidance: e.target.value })} />
@@ -95,7 +95,7 @@ function Editor({ id, meta }: { id: string; meta: T }) {
             {saved && !dirty && <StatusChip status="good">Saved</StatusChip>}
             <span className="flex-1" />
             {meta.status === 'draft' && <Button variant="secondary" icon={CheckCircle2} onClick={() => save.mutate('approved')}>Approve for use</Button>}
-            <Button icon={Save} disabled={!dirty} loading={save.isPending} onClick={() => save.mutate(undefined)} className="!bg-[#14B8A6]">Save</Button>
+            <Button icon={Save} disabled={!dirty} loading={save.isPending} onClick={() => save.mutate(undefined)} className="!bg-[#108A80]">Save</Button>
           </div>
           <div className="text-[12.5px] text-text3">Notes already signed keep the sections they were written with.</div>
         </div>

@@ -13,9 +13,9 @@ type Scheme = { id: string; key: string; name: string; payer_kind: string; kind:
 type Item = { doc_type: string; label: string; who: string; when: string; stage?: string; if_missing?: string }
 
 const SCHEME_STYLE: Record<string, { grad: string; icon: typeof Landmark }> = {
-  government: { grad: 'from-[#0ea5e9] to-[#2545F5]', icon: Landmark },
-  tpa: { grad: 'from-[#ec4899] to-[#8b5cf6]', icon: Building2 },
-  insurer: { grad: 'from-[#f97316] to-[#f43f5e]', icon: Hospital },
+  government: { grad: '', icon: Landmark },
+  tpa: { grad: '', icon: Building2 },
+  insurer: { grad: '', icon: Hospital },
 }
 
 export function StartClaim() {
@@ -61,11 +61,11 @@ export function StartClaim() {
                   {pats.isLoading && <Loading />}
                   {pats.data?.slice(0, 8).map((p) => (
                     <button key={p.id} onClick={() => setPt(p)} disabled={p.has_claim}
-                      className={clsx('flex items-center gap-3 rounded-xl border p-3 text-left transition', p.has_claim ? 'border-line bg-mist opacity-60' : 'border-line bg-white hover:border-[#F59E0B] hover:shadow-sm')}>
+                      className={clsx('flex items-center gap-3 rounded-lg border p-3 text-left transition', p.has_claim ? 'border-line bg-mist opacity-60' : 'border-line bg-white hover:border-[#D48806] hover:shadow-sm')}>
                       <Avatar name={p.name} size={34} />
                       <div className="min-w-0 flex-1"><div className="truncate font-semibold">{p.name}, {p.age}</div>
                         <div className="flex items-center gap-1 text-[12.5px] text-text2"><Bed className="size-3.5 shrink-0" /><span className="truncate">{p.ward ?? 'Not admitted'}{p.bed && `, ${p.bed}`}</span></div></div>
-                      {p.has_claim && <span className="shrink-0 rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-semibold text-[#b45309]">Has claim</span>}
+                      {p.has_claim && <span className="shrink-0 rounded-md bg-[#FEF6E7] px-2 py-0.5 text-[11px] font-semibold text-[#93520C]">Has claim</span>}
                     </button>
                   ))}
                 </div>
@@ -82,12 +82,11 @@ export function StartClaim() {
                 const on = sch?.id === s.id
                 return (
                   <button key={s.id} disabled={!pt} onClick={() => { setSch(s); setPkg(null) }}
-                    className={clsx('relative overflow-hidden rounded-2xl bg-gradient-to-br p-4 text-left text-white transition', st.grad, on ? 'ring-4 ring-[#F59E0B]/50' : 'opacity-90 hover:opacity-100')}>
-                    <st.icon className="absolute -bottom-2 -right-2 size-16 text-white/20" />
-                    {on && <span className="absolute right-2 top-2 inline-flex size-6 items-center justify-center rounded-full bg-white text-[#b45309]"><Check className="size-4" /></span>}
-                    <st.icon className="size-6" />
-                    <div className="mt-2 font-heading text-[16px] leading-5">{s.name}</div>
-                    <div className="text-[12px] text-white/80">{s.kind} · {s.packages.length} packages</div>
+                    className={clsx('relative rounded-lg border bg-white p-3.5 text-left transition-colors', on ? 'border-cobalt ring-[3px] ring-cobalt/15' : 'border-line hover:border-strong-line')}>
+                    {on && <span className="absolute right-2.5 top-2.5 inline-flex size-5 items-center justify-center rounded-full bg-cobalt text-white"><Check className="size-3.5" /></span>}
+                    <st.icon className="size-5 text-claims-700" />
+                    <div className="mt-2 text-[14px] font-semibold leading-5">{s.name}</div>
+                    <div className="text-[12px] text-text3">{s.kind} · {s.packages.length} packages</div>
                   </button>
                 )
               })}
@@ -106,10 +105,10 @@ export function StartClaim() {
             <div className="mt-3 space-y-2">
               {(sch?.packages ?? []).map((p) => (
                 <button key={p.id} onClick={() => setPkg(p)}
-                  className={clsx('flex w-full items-center gap-3 rounded-xl border p-3 text-left transition', pkg?.id === p.id ? 'border-[#F59E0B] bg-[#FFFBEB]' : 'border-line hover:bg-mist')}>
-                  <span className={clsx('inline-flex size-9 items-center justify-center rounded-xl', pkg?.id === p.id ? 'bg-[#F59E0B] text-white' : 'bg-[#FEF3C7] text-[#b45309]')}><Package className="size-4.5" /></span>
+                  className={clsx('flex w-full items-center gap-3 rounded-lg border p-3 text-left transition', pkg?.id === p.id ? 'border-[#D48806] bg-[#FFFAEB]' : 'border-line hover:bg-mist')}>
+                  <span className={clsx('inline-flex size-9 items-center justify-center rounded-lg', pkg?.id === p.id ? 'border-[#b8c3fb] bg-cobalt-tint text-cobalt-text' : 'bg-[#FEF6E7] text-[#93520C]')}><Package className="size-4.5" /></span>
                   <div className="flex-1"><div className="font-semibold">{p.name}</div><div className="text-[12.5px] text-text2">{p.specialty}</div></div>
-                  <span className="text-[12px] font-semibold text-[#b45309]">{p.code}</span>
+                  <span className="text-[12px] font-semibold text-[#93520C]">{p.code}</span>
                 </button>
               ))}
               {!sch && <div className="text-[13px] text-text3">Choose a scheme first.</div>}
@@ -120,11 +119,11 @@ export function StartClaim() {
         {/* 4 checklist preview */}
         <div className="space-y-4 lg:sticky lg:top-4 lg:self-start">
           <Card className="overflow-hidden">
-            <div className="flex items-center gap-3 bg-gradient-to-r from-[#f59e0b] to-[#f97316] px-5 py-4 text-white">
-              <FileCheck2 className="size-6" />
-              <div className="flex-1"><div className="font-heading text-[18px]">Document checklist</div>
-                <div className="text-[12.5px] text-white/85">{preview.data ? `${preview.data.items.length} documents · rule version ${preview.data.version}` : 'Appears when a package is chosen'}</div></div>
-              {preview.data && <span className="font-heading text-[30px]">{preview.data.items.length}</span>}
+            <div className="flex items-center gap-3 border-b border-line px-5 py-3.5">
+              <FileCheck2 className="size-4 text-claims-700" />
+              <div className="flex-1"><div className="text-[15px] font-semibold">Document checklist</div>
+                <div className="text-[12.5px] text-text3">{preview.data ? `${preview.data.items.length} documents · rule version ${preview.data.version}` : 'Appears when a package is chosen'}</div></div>
+              {preview.data && <span className="text-[22px] font-semibold tabular-nums">{preview.data.items.length}</span>}
             </div>
             <div className="p-4">
               {!pkg && <EmptyState icon={FileCheck2} color="claims" title="No package yet" hint="Pick a package to see what the payer needs." />}
@@ -159,15 +158,15 @@ export function StartClaim() {
 function SectionHead({ n, icon: Icon, title, done }: { n: number; icon: typeof Search; title: string; done: boolean }) {
   return (
     <div className="flex items-center gap-3">
-      <span className={clsx('inline-flex size-8 items-center justify-center rounded-full text-[14px] font-bold', done ? 'bg-good text-white' : 'bg-[#FEF3C7] text-[#b45309]')}>
+      <span className={clsx('inline-flex size-8 items-center justify-center rounded-full text-[14px] font-semibold', done ? 'bg-good text-white' : 'bg-[#FEF6E7] text-[#93520C]')}>
         {done ? <Check className="size-4.5" /> : n}</span>
-      <Icon className="size-5 text-[#F59E0B]" /><span className="font-heading text-[17px]">{title}</span>
+      <Icon className="size-5 text-[#D48806]" /><span className="text-[15px] font-semibold">{title}</span>
     </div>
   )
 }
 function Picked({ children, onChange }: { children: React.ReactNode; onChange: () => void }) {
-  return <div className="mt-3 flex items-center gap-3 rounded-xl bg-[#FFFBEB] p-3 ring-1 ring-[#FDE68A]">{children}<button className="ml-auto text-[13px] font-semibold text-cobalt-text hover:underline" onClick={onChange}>Change</button></div>
+  return <div className="mt-3 flex items-center gap-3 rounded-lg bg-[#FFFAEB] p-3 ring-1 ring-[#F3E0A8]">{children}<button className="ml-auto text-[13px] font-semibold text-cobalt-text hover:underline" onClick={onChange}>Change</button></div>
 }
 function Sum({ icon: Icon, label }: { icon: typeof Search; label: string }) {
-  return <div className="rounded-xl bg-mist px-2 py-2"><Icon className="mx-auto mb-1 size-4 text-[#F59E0B]" /><div className="truncate font-semibold">{label}</div></div>
+  return <div className="rounded-lg bg-mist px-2 py-2"><Icon className="mx-auto mb-1 size-4 text-[#D48806]" /><div className="truncate font-semibold">{label}</div></div>
 }

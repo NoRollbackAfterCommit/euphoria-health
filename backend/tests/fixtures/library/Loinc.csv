@@ -1,0 +1,6 @@
+"LOINC_NUM","COMPONENT","PROPERTY","TIME_ASPCT","SYSTEM","SCALE_TYP","METHOD_TYP","CLASS","CLASSTYPE","LONG_COMMON_NAME","SHORTNAME","EXTERNAL_COPYRIGHT_NOTICE","STATUS","VersionFirstReleased","VersionLastChanged","EXAMPLE_UCUM_UNITS"
+"718-7","Hemoglobin","MCnc","Pt","Bld","Qn","","HEM/BC","1","Hemoglobin [Mass/volume] in Blood","Hgb Bld-mCnc","","ACTIVE","1.0","2.73","g/dL"
+"1558-6","Glucose^post CFst","MCnc","Pt","Ser/Plas","Qn","","CHEM","1","Fasting glucose [Mass/volume] in Serum or Plasma","Glucose p fast SerPl-mCnc","","ACTIVE","1.0","2.73","mg/dL"
+"777-3","Platelets","NCnc","Pt","Bld","Qn","Automated count","HEM/BC","1","Platelets [#/volume] in Blood by Automated count","Platelet # Bld Auto","","ACTIVE","1.0","2.73","10*3/uL"
+"2345-7","Glucose","MCnc","Pt","Ser/Plas","Qn","","CHEM","1","Glucose [Mass/volume] in Serum or Plasma","Glucose SerPl-mCnc","","ACTIVE","1.0","2.73","mg/dL"
+"9999-1","Old thing","MCnc","Pt","Bld","Qn","","CHEM","1","Old deprecated test","Old","","DEPRECATED","1.0","2.73",""

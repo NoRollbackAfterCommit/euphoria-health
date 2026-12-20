@@ -1,0 +1,2893 @@
+{
+ "pack": "antibiotics",
+ "kind": "antibiotic",
+ "version": "2026.12.1",
+ "title": "Antibacterials, anti-TB medicines and antifungals",
+ "publisher": "Euphoria Health clinical content",
+ "sources": [
+  {
+   "key": "who_aware",
+   "citation": "WHO AWaRe classification of antibiotics for evaluation and monitoring of use, 2023",
+   "url": "https://www.who.int/publications/i/item/WHO-MHP-HPS-EML-2023.04"
+  },
+  {
+   "key": "atc",
+   "citation": "WHO Collaborating Centre for Drug Statistics Methodology, ATC/DDD Index 2024",
+   "url": "https://atcddd.fhi.no/atc_ddd_index/"
+  },
+  {
+   "key": "icmr_amr",
+   "citation": "ICMR Treatment Guidelines for Antimicrobial Use in Common Syndromes (2019, updated editions)",
+   "url": "https://www.icmr.gov.in"
+  }
+ ],
+ "review": {
+  "status": "draft",
+  "note": "Infectious-disease pharmacist / microbiologist review needed. AWaRe groups follow the WHO 2023 list; items with properties.verify must be checked against the official AWaRe 2023 spreadsheet. ddd_grams is the WHO DDD for the route in ddd_route (colistin is in million IU, see ddd_unit); DDDs only given where known and must be verified against the current ATC/DDD index. Codes are local short codes (existing AMK, GEN, CIP, CRO, TZP, MEM, COL, OXA, VAN, LZD kept). Bengali and Hindi names need native-speaker review."
+ },
+ "items": [
+  {
+   "code": "PEN",
+   "display": "Benzylpenicillin",
+   "labels": {
+    "bn": "বেনজাইলপেনিসিলিন",
+    "hi": "बेंज़िलपेनिसिलिन"
+   },
+   "properties": {
+    "drug_class": "Penicillin",
+    "aware": "access",
+    "ddd_grams": 3.6,
+    "ddd_route": "parenteral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01CE01"
+    }
+   ]
+  },
+  {
+   "code": "BPG",
+   "display": "Benzathine benzylpenicillin",
+   "labels": {
+    "bn": "বেনজাথিন বেনজাইলপেনিসিলিন",
+    "hi": "बेंज़ाथिन बेंज़िलपेनिसिलिन"
+   },
+   "properties": {
+    "drug_class": "Penicillin",
+    "aware": "access",
+    "ddd_grams": 3.6,
+    "ddd_route": "parenteral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01CE08"
+    }
+   ]
+  },
+  {
+   "code": "PRP",
+   "display": "Procaine benzylpenicillin",
+   "labels": {
+    "bn": "প্রোকেন বেনজাইলপেনিসিলিন",
+    "hi": "प्रोकेन बेंज़िलपेनिसिलिन"
+   },
+   "properties": {
+    "drug_class": "Penicillin",
+    "aware": "access",
+    "ddd_grams": 0.6,
+    "ddd_route": "parenteral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01CE09"
+    }
+   ]
+  },
+  {
+   "code": "PHN",
+   "display": "Phenoxymethylpenicillin",
+   "labels": {
+    "bn": "ফেনক্সিমিথাইলপেনিসিলিন (পেনিসিলিন ভি)",
+    "hi": "फ़ेनॉक्सीमिथाइलपेनिसिलिन (पेनिसिलिन वी)"
+   },
+   "properties": {
+    "drug_class": "Penicillin",
+    "aware": "access",
+    "ddd_grams": 2.0,
+    "ddd_route": "oral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01CE02"
+    }
+   ]
+  },
+  {
+   "code": "AMP",
+   "display": "Ampicillin",
+   "labels": {
+    "bn": "অ্যাম্পিসিলিন",
+    "hi": "एम्पिसिलिन"
+   },
+   "properties": {
+    "drug_class": "Penicillin",
+    "aware": "access",
+    "ddd_grams": 6.0,
+    "ddd_route": "parenteral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01CA01"
+    }
+   ]
+  },
+  {
+   "code": "AMX",
+   "display": "Amoxicillin",
+   "labels": {
+    "bn": "অ্যামক্সিসিলিন",
+    "hi": "एमॉक्सिसिलिन"
+   },
+   "properties": {
+    "drug_class": "Penicillin",
+    "aware": "access",
+    "ddd_grams": 1.5,
+    "ddd_route": "oral",
+    "ddd_other": [
+     {
+      "route": "parenteral",
+      "value": 3.0,
+      "unit": "g"
+     }
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01CA04"
+    }
+   ]
+  },
+  {
+   "code": "AMC",
+   "display": "Amoxicillin + Clavulanic acid",
+   "labels": {
+    "bn": "অ্যামক্সিসিলিন + ক্ল্যাভুল্যানিক অ্যাসিড",
+    "hi": "एमॉक्सिसिलिन + क्लैवुलैनिक एसिड"
+   },
+   "properties": {
+    "drug_class": "Penicillin + beta-lactamase inhibitor",
+    "aware": "access",
+    "ddd_grams": 1.5,
+    "ddd_route": "oral",
+    "ddd_other": [
+     {
+      "route": "parenteral",
+      "value": 3.0,
+      "unit": "g"
+     }
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01CR02"
+    }
+   ]
+  },
+  {
+   "code": "SAM",
+   "display": "Ampicillin + Sulbactam",
+   "labels": {
+    "bn": "অ্যাম্পিসিলিন + সালব্যাকটাম",
+    "hi": "एम्पिसिलिन + सल्बैक्टम"
+   },
+   "properties": {
+    "drug_class": "Penicillin + beta-lactamase inhibitor",
+    "aware": "access"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01CR01"
+    }
+   ]
+  },
+  {
+   "code": "OXA",
+   "display": "Oxacillin",
+   "labels": {
+    "bn": "অক্সাসিলিন",
+    "hi": "ऑक्सासिलिन"
+   },
+   "properties": {
+    "drug_class": "Penicillin (anti-staphylococcal)",
+    "aware": "access",
+    "ddd_grams": 2.0,
+    "ddd_route": "parenteral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01CF04"
+    }
+   ]
+  },
+  {
+   "code": "CLO",
+   "display": "Cloxacillin",
+   "labels": {
+    "bn": "ক্লক্সাসিলিন",
+    "hi": "क्लोक्सासिलिन"
+   },
+   "properties": {
+    "drug_class": "Penicillin (anti-staphylococcal)",
+    "aware": "access",
+    "ddd_grams": 2.0,
+    "ddd_route": "oral",
+    "ddd_other": [
+     {
+      "route": "parenteral",
+      "value": 2.0,
+      "unit": "g"
+     }
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01CF02"
+    }
+   ]
+  },
+  {
+   "code": "FLC",
+   "display": "Flucloxacillin",
+   "labels": {
+    "bn": "ফ্লুক্লক্সাসিলিন",
+    "hi": "फ़्लूक्लोक्सासिलिन"
+   },
+   "properties": {
+    "drug_class": "Penicillin (anti-staphylococcal)",
+    "aware": "access"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01CF05"
+    }
+   ]
+  },
+  {
+   "code": "DCX",
+   "display": "Dicloxacillin",
+   "labels": {
+    "bn": "ডাইক্লক্সাসিলিন",
+    "hi": "डाइक्लोक्सासिलिन"
+   },
+   "properties": {
+    "drug_class": "Penicillin (anti-staphylococcal)",
+    "aware": "access"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01CF01"
+    }
+   ]
+  },
+  {
+   "code": "MEC",
+   "display": "Pivmecillinam",
+   "labels": {
+    "bn": "পিভমেসিলিন্যাম",
+    "hi": "पिवमेसिलिनम"
+   },
+   "properties": {
+    "drug_class": "Penicillin",
+    "aware": "access",
+    "ddd_grams": 0.6,
+    "ddd_route": "oral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01CA08"
+    }
+   ]
+  },
+  {
+   "code": "PIP",
+   "display": "Piperacillin",
+   "labels": {
+    "bn": "পিপারাসিলিন",
+    "hi": "पाइपरासिलिन"
+   },
+   "properties": {
+    "drug_class": "Penicillin (antipseudomonal)",
+    "aware": "watch"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01CA12"
+    }
+   ]
+  },
+  {
+   "code": "TZP",
+   "display": "Piperacillin + Tazobactam",
+   "labels": {
+    "bn": "পিপারাসিলিন + ট্যাজোব্যাকটাম",
+    "hi": "पाइपरासिलिन + टैज़ोबैक्टम"
+   },
+   "properties": {
+    "drug_class": "Penicillin + beta-lactamase inhibitor",
+    "aware": "watch",
+    "ddd_grams": 14.0,
+    "ddd_route": "parenteral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01CR05"
+    }
+   ]
+  },
+  {
+   "code": "TCC",
+   "display": "Ticarcillin + Clavulanic acid",
+   "labels": {
+    "bn": "টিকারসিলিন + ক্ল্যাভুল্যানিক অ্যাসিড",
+    "hi": "टिकार्सिलिन + क्लैवुलैनिक एसिड"
+   },
+   "properties": {
+    "drug_class": "Penicillin + beta-lactamase inhibitor",
+    "aware": "watch"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01CR03"
+    }
+   ]
+  },
+  {
+   "code": "TEM",
+   "display": "Temocillin",
+   "labels": {
+    "bn": "টেমোসিলিন",
+    "hi": "टेमोसिलिन"
+   },
+   "properties": {
+    "drug_class": "Penicillin",
+    "aware": "watch",
+    "verify": [
+     "aware"
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01CA17"
+    }
+   ]
+  },
+  {
+   "code": "CZO",
+   "display": "Cefazolin",
+   "labels": {
+    "bn": "সেফাজোলিন",
+    "hi": "सेफ़ाज़ोलिन"
+   },
+   "properties": {
+    "drug_class": "Cephalosporin (1st generation)",
+    "aware": "access",
+    "ddd_grams": 3.0,
+    "ddd_route": "parenteral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DB04"
+    }
+   ]
+  },
+  {
+   "code": "LEX",
+   "display": "Cephalexin",
+   "labels": {
+    "bn": "সেফালেক্সিন",
+    "hi": "सेफ़ालेक्सिन"
+   },
+   "properties": {
+    "drug_class": "Cephalosporin (1st generation)",
+    "aware": "access",
+    "ddd_grams": 2.0,
+    "ddd_route": "oral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DB01"
+    }
+   ]
+  },
+  {
+   "code": "CDR",
+   "display": "Cefadroxil",
+   "labels": {
+    "bn": "সেফাড্রক্সিল",
+    "hi": "सेफ़ाड्रॉक्सिल"
+   },
+   "properties": {
+    "drug_class": "Cephalosporin (1st generation)",
+    "aware": "access",
+    "ddd_grams": 2.0,
+    "ddd_route": "oral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DB05"
+    }
+   ]
+  },
+  {
+   "code": "RAD",
+   "display": "Cefradine",
+   "labels": {
+    "bn": "সেফরাডিন",
+    "hi": "सेफ़्राडिन"
+   },
+   "properties": {
+    "drug_class": "Cephalosporin (1st generation)",
+    "aware": "access",
+    "verify": [
+     "aware"
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DB09"
+    }
+   ]
+  },
+  {
+   "code": "CXM",
+   "display": "Cefuroxime",
+   "labels": {
+    "bn": "সেফিউরক্সিম",
+    "hi": "सेफ़्यूरॉक्सिम"
+   },
+   "properties": {
+    "drug_class": "Cephalosporin (2nd generation)",
+    "aware": "watch",
+    "ddd_grams": 0.5,
+    "ddd_route": "oral",
+    "ddd_other": [
+     {
+      "route": "parenteral",
+      "value": 3.0,
+      "unit": "g"
+     }
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DC02"
+    }
+   ]
+  },
+  {
+   "code": "FOX",
+   "display": "Cefoxitin",
+   "labels": {
+    "bn": "সেফক্সিটিন",
+    "hi": "सेफ़ॉक्सिटिन"
+   },
+   "properties": {
+    "drug_class": "Cephalosporin (2nd generation, cephamycin)",
+    "aware": "watch",
+    "ddd_grams": 6.0,
+    "ddd_route": "parenteral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DC01"
+    }
+   ]
+  },
+  {
+   "code": "CEC",
+   "display": "Cefaclor",
+   "labels": {
+    "bn": "সেফাক্লর",
+    "hi": "सेफ़ाक्लोर"
+   },
+   "properties": {
+    "drug_class": "Cephalosporin (2nd generation)",
+    "aware": "watch",
+    "ddd_grams": 1.0,
+    "ddd_route": "oral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DC04"
+    }
+   ]
+  },
+  {
+   "code": "CPR",
+   "display": "Cefprozil",
+   "labels": {
+    "bn": "সেফপ্রোজিল",
+    "hi": "सेफ़प्रोज़िल"
+   },
+   "properties": {
+    "drug_class": "Cephalosporin (2nd generation)",
+    "aware": "watch"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DC10"
+    }
+   ]
+  },
+  {
+   "code": "CTX",
+   "display": "Cefotaxime",
+   "labels": {
+    "bn": "সেফোট্যাক্সিম",
+    "hi": "सेफ़ोटैक्सिम"
+   },
+   "properties": {
+    "drug_class": "Cephalosporin (3rd generation)",
+    "aware": "watch",
+    "ddd_grams": 4.0,
+    "ddd_route": "parenteral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DD01"
+    }
+   ]
+  },
+  {
+   "code": "CRO",
+   "display": "Ceftriaxone",
+   "labels": {
+    "bn": "সেফট্রিঅ্যাক্সোন",
+    "hi": "सेफ़्ट्रियाक्सोन"
+   },
+   "properties": {
+    "drug_class": "Cephalosporin (3rd generation)",
+    "aware": "watch",
+    "ddd_grams": 2.0,
+    "ddd_route": "parenteral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DD04"
+    }
+   ]
+  },
+  {
+   "code": "CAZ",
+   "display": "Ceftazidime",
+   "labels": {
+    "bn": "সেফটাজিডিম",
+    "hi": "सेफ़्टाज़िडिम"
+   },
+   "properties": {
+    "drug_class": "Cephalosporin (3rd generation, antipseudomonal)",
+    "aware": "watch",
+    "ddd_grams": 4.0,
+    "ddd_route": "parenteral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DD02"
+    }
+   ]
+  },
+  {
+   "code": "CFM",
+   "display": "Cefixime",
+   "labels": {
+    "bn": "সেফিক্সিম",
+    "hi": "सेफ़िक्सिम"
+   },
+   "properties": {
+    "drug_class": "Cephalosporin (3rd generation, oral)",
+    "aware": "watch",
+    "ddd_grams": 0.4,
+    "ddd_route": "oral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DD08"
+    }
+   ]
+  },
+  {
+   "code": "CPD",
+   "display": "Cefpodoxime",
+   "labels": {
+    "bn": "সেফপোডক্সিম",
+    "hi": "सेफ़पोडॉक्सिम"
+   },
+   "properties": {
+    "drug_class": "Cephalosporin (3rd generation, oral)",
+    "aware": "watch",
+    "ddd_grams": 0.4,
+    "ddd_route": "oral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DD13"
+    }
+   ]
+  },
+  {
+   "code": "CDN",
+   "display": "Cefdinir",
+   "labels": {
+    "bn": "সেফডিনির",
+    "hi": "सेफ़डिनिर"
+   },
+   "properties": {
+    "drug_class": "Cephalosporin (3rd generation, oral)",
+    "aware": "watch",
+    "ddd_grams": 0.6,
+    "ddd_route": "oral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DD15"
+    }
+   ]
+  },
+  {
+   "code": "CFP",
+   "display": "Cefoperazone",
+   "labels": {
+    "bn": "সেফোপেরাজোন",
+    "hi": "सेफ़ोपेराज़ोन"
+   },
+   "properties": {
+    "drug_class": "Cephalosporin (3rd generation)",
+    "aware": "watch"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DD12"
+    }
+   ]
+  },
+  {
+   "code": "CSL",
+   "display": "Cefoperazone + Sulbactam",
+   "labels": {
+    "bn": "সেফোপেরাজোন + সালব্যাকটাম",
+    "hi": "सेफ़ोपेराज़ोन + सल्बैक्टम"
+   },
+   "properties": {
+    "drug_class": "Cephalosporin + beta-lactamase inhibitor",
+    "aware": "watch",
+    "verify": [
+     "aware"
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DD62"
+    }
+   ]
+  },
+  {
+   "code": "ZOX",
+   "display": "Ceftizoxime",
+   "labels": {
+    "bn": "সেফটিজক্সিম",
+    "hi": "सेफ़्टिज़ॉक्सिम"
+   },
+   "properties": {
+    "drug_class": "Cephalosporin (3rd generation)",
+    "aware": "watch"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DD07"
+    }
+   ]
+  },
+  {
+   "code": "FEP",
+   "display": "Cefepime",
+   "labels": {
+    "bn": "সেফেপিম",
+    "hi": "सेफ़ेपिम"
+   },
+   "properties": {
+    "drug_class": "Cephalosporin (4th generation)",
+    "aware": "watch"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DE01"
+    }
+   ]
+  },
+  {
+   "code": "CZA",
+   "display": "Ceftazidime + Avibactam",
+   "labels": {
+    "bn": "সেফটাজিডিম + অ্যাভিব্যাকটাম",
+    "hi": "सेफ़्टाज़िडिम + एविबैक्टम"
+   },
+   "properties": {
+    "drug_class": "Cephalosporin + beta-lactamase inhibitor",
+    "aware": "reserve"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DD52"
+    }
+   ]
+  },
+  {
+   "code": "CZT",
+   "display": "Ceftolozane + Tazobactam",
+   "labels": {
+    "bn": "সেফটোলোজেন + ট্যাজোব্যাকটাম",
+    "hi": "सेफ़्टोलोज़ेन + टैज़ोबैक्टम"
+   },
+   "properties": {
+    "drug_class": "Cephalosporin + beta-lactamase inhibitor",
+    "aware": "reserve"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DI54"
+    }
+   ]
+  },
+  {
+   "code": "CPT",
+   "display": "Ceftaroline fosamil",
+   "labels": {
+    "bn": "সেফটারোলিন",
+    "hi": "सेफ़्टारोलिन"
+   },
+   "properties": {
+    "drug_class": "Cephalosporin (5th generation, anti-MRSA)",
+    "aware": "reserve",
+    "ddd_grams": 1.2,
+    "ddd_route": "parenteral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DI02"
+    }
+   ]
+  },
+  {
+   "code": "BPR",
+   "display": "Ceftobiprole medocaril",
+   "labels": {
+    "bn": "সেফটোবিপ্রোল",
+    "hi": "सेफ़्टोबिप्रोल"
+   },
+   "properties": {
+    "drug_class": "Cephalosporin (5th generation, anti-MRSA)",
+    "aware": "reserve"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DI01"
+    }
+   ]
+  },
+  {
+   "code": "FDC",
+   "display": "Cefiderocol",
+   "labels": {
+    "bn": "সেফিডেরোকল",
+    "hi": "सेफ़िडेरोकोल"
+   },
+   "properties": {
+    "drug_class": "Cephalosporin (siderophore)",
+    "aware": "reserve"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DI04"
+    }
+   ]
+  },
+  {
+   "code": "FPE",
+   "display": "Cefepime + Enmetazobactam",
+   "labels": {
+    "bn": "সেফেপিম + এনমেটাজোব্যাকটাম",
+    "hi": "सेफ़ेपिम + एनमेटाज़ोबैक्टम"
+   },
+   "properties": {
+    "drug_class": "Cephalosporin + beta-lactamase inhibitor",
+    "aware": "reserve",
+    "verify": [
+     "aware"
+    ]
+   }
+  },
+  {
+   "code": "IPM",
+   "display": "Imipenem + Cilastatin",
+   "labels": {
+    "bn": "ইমিপেনেম + সিলাস্ট্যাটিন",
+    "hi": "इमिपेनेम + सिलास्टैटिन"
+   },
+   "properties": {
+    "drug_class": "Carbapenem",
+    "aware": "watch",
+    "ddd_grams": 2.0,
+    "ddd_route": "parenteral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DH51"
+    }
+   ]
+  },
+  {
+   "code": "MEM",
+   "display": "Meropenem",
+   "labels": {
+    "bn": "মেরোপেনেম",
+    "hi": "मेरोपेनेम"
+   },
+   "properties": {
+    "drug_class": "Carbapenem",
+    "aware": "watch",
+    "ddd_grams": 3.0,
+    "ddd_route": "parenteral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DH02"
+    }
+   ]
+  },
+  {
+   "code": "ETP",
+   "display": "Ertapenem",
+   "labels": {
+    "bn": "আর্টাপেনেম",
+    "hi": "अर्टापेनेम"
+   },
+   "properties": {
+    "drug_class": "Carbapenem",
+    "aware": "watch",
+    "ddd_grams": 1.0,
+    "ddd_route": "parenteral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DH03"
+    }
+   ]
+  },
+  {
+   "code": "DOR",
+   "display": "Doripenem",
+   "labels": {
+    "bn": "ডোরিপেনেম",
+    "hi": "डोरिपेनेम"
+   },
+   "properties": {
+    "drug_class": "Carbapenem",
+    "aware": "watch",
+    "ddd_grams": 1.5,
+    "ddd_route": "parenteral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DH04"
+    }
+   ]
+  },
+  {
+   "code": "FAR",
+   "display": "Faropenem",
+   "labels": {
+    "bn": "ফ্যারোপেনেম",
+    "hi": "फ़ैरोपेनेम"
+   },
+   "properties": {
+    "drug_class": "Penem",
+    "aware": "reserve",
+    "verify": [
+     "aware"
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DI03"
+    }
+   ]
+  },
+  {
+   "code": "MEV",
+   "display": "Meropenem + Vaborbactam",
+   "labels": {
+    "bn": "মেরোপেনেম + ভ্যাবরব্যাকটাম",
+    "hi": "मेरोपेनेम + वैबोरबैक्टम"
+   },
+   "properties": {
+    "drug_class": "Carbapenem + beta-lactamase inhibitor",
+    "aware": "reserve"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DH52"
+    }
+   ]
+  },
+  {
+   "code": "IMR",
+   "display": "Imipenem + Cilastatin + Relebactam",
+   "labels": {
+    "bn": "ইমিপেনেম + সিলাস্ট্যাটিন + রেলেব্যাকটাম",
+    "hi": "इमिपेनेम + सिलास्टैटिन + रेलेबैक्टम"
+   },
+   "properties": {
+    "drug_class": "Carbapenem + beta-lactamase inhibitor",
+    "aware": "reserve"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DH56"
+    }
+   ]
+  },
+  {
+   "code": "ATM",
+   "display": "Aztreonam",
+   "labels": {
+    "bn": "অ্যাজট্রিওনাম",
+    "hi": "एज़्ट्रियोनम"
+   },
+   "properties": {
+    "drug_class": "Monobactam",
+    "aware": "reserve",
+    "ddd_grams": 4.0,
+    "ddd_route": "parenteral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01DF01"
+    }
+   ]
+  },
+  {
+   "code": "AZA",
+   "display": "Aztreonam + Avibactam",
+   "labels": {
+    "bn": "অ্যাজট্রিওনাম + অ্যাভিব্যাকটাম",
+    "hi": "एज़्ट्रियोनम + एविबैक्टम"
+   },
+   "properties": {
+    "drug_class": "Monobactam + beta-lactamase inhibitor",
+    "aware": "reserve",
+    "verify": [
+     "aware"
+    ]
+   }
+  },
+  {
+   "code": "SDU",
+   "display": "Sulbactam + Durlobactam",
+   "labels": {
+    "bn": "সালব্যাকটাম + ডারলোব্যাকটাম",
+    "hi": "सल्बैक्टम + डर्लोबैक्टम"
+   },
+   "properties": {
+    "drug_class": "Beta-lactamase inhibitor combination",
+    "aware": "reserve",
+    "verify": [
+     "aware"
+    ]
+   }
+  },
+  {
+   "code": "GEN",
+   "display": "Gentamicin",
+   "labels": {
+    "bn": "জেন্টামাইসিন",
+    "hi": "जेंटामाइसिन"
+   },
+   "properties": {
+    "drug_class": "Aminoglycoside",
+    "aware": "access",
+    "ddd_grams": 0.24,
+    "ddd_route": "parenteral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01GB03"
+    }
+   ]
+  },
+  {
+   "code": "AMK",
+   "display": "Amikacin",
+   "labels": {
+    "bn": "অ্যামিকাসিন",
+    "hi": "एमिकासिन"
+   },
+   "properties": {
+    "drug_class": "Aminoglycoside",
+    "aware": "access",
+    "ddd_grams": 1.0,
+    "ddd_route": "parenteral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01GB06"
+    }
+   ]
+  },
+  {
+   "code": "TOB",
+   "display": "Tobramycin",
+   "labels": {
+    "bn": "টোব্রামাইসিন",
+    "hi": "टोब्रामाइसिन"
+   },
+   "properties": {
+    "drug_class": "Aminoglycoside",
+    "aware": "watch",
+    "ddd_grams": 0.24,
+    "ddd_route": "parenteral",
+    "verify": [
+     "aware"
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01GB01"
+    }
+   ]
+  },
+  {
+   "code": "NET",
+   "display": "Netilmicin",
+   "labels": {
+    "bn": "নেটিলমাইসিন",
+    "hi": "नेटिल्माइसिन"
+   },
+   "properties": {
+    "drug_class": "Aminoglycoside",
+    "aware": "watch",
+    "ddd_grams": 0.35,
+    "ddd_route": "parenteral",
+    "verify": [
+     "aware"
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01GB07"
+    }
+   ]
+  },
+  {
+   "code": "STR",
+   "display": "Streptomycin",
+   "labels": {
+    "bn": "স্ট্রেপটোমাইসিন",
+    "hi": "स्ट्रेप्टोमाइसिन"
+   },
+   "properties": {
+    "drug_class": "Aminoglycoside",
+    "aware": "watch",
+    "ddd_grams": 1.0,
+    "ddd_route": "parenteral",
+    "verify": [
+     "aware"
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01GA01"
+    }
+   ]
+  },
+  {
+   "code": "KAN",
+   "display": "Kanamycin",
+   "labels": {
+    "bn": "ক্যানামাইসিন",
+    "hi": "कैनामाइसिन"
+   },
+   "properties": {
+    "drug_class": "Aminoglycoside",
+    "aware": "watch",
+    "verify": [
+     "aware"
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01GB04"
+    }
+   ]
+  },
+  {
+   "code": "PLZ",
+   "display": "Plazomicin",
+   "labels": {
+    "bn": "প্লাজোমাইসিন",
+    "hi": "प्लाज़ोमाइसिन"
+   },
+   "properties": {
+    "drug_class": "Aminoglycoside",
+    "aware": "reserve"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01GB14"
+    }
+   ]
+  },
+  {
+   "code": "SPT",
+   "display": "Spectinomycin",
+   "labels": {
+    "bn": "স্পেকটিনোমাইসিন",
+    "hi": "स्पेक्टिनोमाइसिन"
+   },
+   "properties": {
+    "drug_class": "Aminocyclitol",
+    "aware": "access",
+    "verify": [
+     "aware"
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01XX04"
+    }
+   ]
+  },
+  {
+   "code": "ERY",
+   "display": "Erythromycin",
+   "labels": {
+    "bn": "ইরিথ্রোমাইসিন",
+    "hi": "एरिथ्रोमाइसिन"
+   },
+   "properties": {
+    "drug_class": "Macrolide",
+    "aware": "watch",
+    "ddd_grams": 2.0,
+    "ddd_route": "oral",
+    "ddd_other": [
+     {
+      "route": "parenteral",
+      "value": 1.0,
+      "unit": "g"
+     }
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01FA01"
+    }
+   ]
+  },
+  {
+   "code": "AZM",
+   "display": "Azithromycin",
+   "labels": {
+    "bn": "অ্যাজিথ্রোমাইসিন",
+    "hi": "एज़िथ्रोमाइसिन"
+   },
+   "properties": {
+    "drug_class": "Macrolide",
+    "aware": "watch",
+    "ddd_grams": 0.3,
+    "ddd_route": "oral",
+    "ddd_other": [
+     {
+      "route": "parenteral",
+      "value": 0.5,
+      "unit": "g"
+     }
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01FA10"
+    }
+   ]
+  },
+  {
+   "code": "CLR",
+   "display": "Clarithromycin",
+   "labels": {
+    "bn": "ক্ল্যারিথ্রোমাইসিন",
+    "hi": "क्लैरिथ्रोमाइसिन"
+   },
+   "properties": {
+    "drug_class": "Macrolide",
+    "aware": "watch",
+    "ddd_grams": 0.5,
+    "ddd_route": "oral",
+    "ddd_other": [
+     {
+      "route": "parenteral",
+      "value": 1.0,
+      "unit": "g"
+     }
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01FA09"
+    }
+   ]
+  },
+  {
+   "code": "ROX",
+   "display": "Roxithromycin",
+   "labels": {
+    "bn": "রক্সিথ্রোমাইসিন",
+    "hi": "रॉक्सिथ्रोमाइसिन"
+   },
+   "properties": {
+    "drug_class": "Macrolide",
+    "aware": "watch",
+    "ddd_grams": 0.3,
+    "ddd_route": "oral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01FA06"
+    }
+   ]
+  },
+  {
+   "code": "SPI",
+   "display": "Spiramycin",
+   "labels": {
+    "bn": "স্পাইরামাইসিন",
+    "hi": "स्पाइरामाइसिन"
+   },
+   "properties": {
+    "drug_class": "Macrolide",
+    "aware": "watch"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01FA02"
+    }
+   ]
+  },
+  {
+   "code": "CLI",
+   "display": "Clindamycin",
+   "labels": {
+    "bn": "ক্লিন্ডামাইসিন",
+    "hi": "क्लिंडामाइसिन"
+   },
+   "properties": {
+    "drug_class": "Lincosamide",
+    "aware": "access",
+    "ddd_grams": 1.2,
+    "ddd_route": "oral",
+    "ddd_other": [
+     {
+      "route": "parenteral",
+      "value": 1.8,
+      "unit": "g"
+     }
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01FF01"
+    }
+   ]
+  },
+  {
+   "code": "LIN",
+   "display": "Lincomycin",
+   "labels": {
+    "bn": "লিনকোমাইসিন",
+    "hi": "लिंकोमाइसिन"
+   },
+   "properties": {
+    "drug_class": "Lincosamide",
+    "aware": "watch",
+    "verify": [
+     "aware"
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01FF02"
+    }
+   ]
+  },
+  {
+   "code": "QDA",
+   "display": "Quinupristin + Dalfopristin",
+   "labels": {
+    "bn": "কুইনুপ্রিস্টিন + ড্যালফোপ্রিস্টিন",
+    "hi": "क्विनुप्रिस्टिन + डैल्फ़ोप्रिस्टिन"
+   },
+   "properties": {
+    "drug_class": "Streptogramin",
+    "aware": "reserve"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01FG02"
+    }
+   ]
+  },
+  {
+   "code": "TCY",
+   "display": "Tetracycline",
+   "labels": {
+    "bn": "টেট্রাসাইক্লিন",
+    "hi": "टेट्रासाइक्लिन"
+   },
+   "properties": {
+    "drug_class": "Tetracycline",
+    "aware": "access",
+    "ddd_grams": 1.0,
+    "ddd_route": "oral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01AA07"
+    }
+   ]
+  },
+  {
+   "code": "DOX",
+   "display": "Doxycycline",
+   "labels": {
+    "bn": "ডক্সিসাইক্লিন",
+    "hi": "डॉक्सीसाइक्लिन"
+   },
+   "properties": {
+    "drug_class": "Tetracycline",
+    "aware": "access",
+    "ddd_grams": 0.1,
+    "ddd_route": "oral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01AA02"
+    }
+   ]
+  },
+  {
+   "code": "MNO",
+   "display": "Minocycline",
+   "labels": {
+    "bn": "মিনোসাইক্লিন",
+    "hi": "मिनोसाइक्लिन"
+   },
+   "properties": {
+    "drug_class": "Tetracycline",
+    "aware": "watch",
+    "ddd_grams": 0.2,
+    "ddd_route": "oral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01AA08"
+    }
+   ]
+  },
+  {
+   "code": "TGC",
+   "display": "Tigecycline",
+   "labels": {
+    "bn": "টাইজিসাইক্লিন",
+    "hi": "टाइजिसाइक्लिन"
+   },
+   "properties": {
+    "drug_class": "Glycylcycline",
+    "aware": "reserve",
+    "ddd_grams": 0.1,
+    "ddd_route": "parenteral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01AA12"
+    }
+   ]
+  },
+  {
+   "code": "ERV",
+   "display": "Eravacycline",
+   "labels": {
+    "bn": "ইরাভাসাইক্লিন",
+    "hi": "एरावासाइक्लिन"
+   },
+   "properties": {
+    "drug_class": "Tetracycline (fluorocycline)",
+    "aware": "reserve"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01AA13"
+    }
+   ]
+  },
+  {
+   "code": "OMC",
+   "display": "Omadacycline",
+   "labels": {
+    "bn": "ওমাডাসাইক্লিন",
+    "hi": "ओमाडासाइक्लिन"
+   },
+   "properties": {
+    "drug_class": "Tetracycline (aminomethylcycline)",
+    "aware": "reserve"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01AA15"
+    }
+   ]
+  },
+  {
+   "code": "NAL",
+   "display": "Nalidixic acid",
+   "labels": {
+    "bn": "ন্যালিডিক্সিক অ্যাসিড",
+    "hi": "नैलिडिक्सिक एसिड"
+   },
+   "properties": {
+    "drug_class": "Quinolone",
+    "aware": "watch",
+    "ddd_grams": 4.0,
+    "ddd_route": "oral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01MB02"
+    }
+   ]
+  },
+  {
+   "code": "NOR",
+   "display": "Norfloxacin",
+   "labels": {
+    "bn": "নরফ্লক্সাসিন",
+    "hi": "नॉरफ़्लॉक्सासिन"
+   },
+   "properties": {
+    "drug_class": "Fluoroquinolone",
+    "aware": "watch",
+    "ddd_grams": 0.8,
+    "ddd_route": "oral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01MA06"
+    }
+   ]
+  },
+  {
+   "code": "CIP",
+   "display": "Ciprofloxacin",
+   "labels": {
+    "bn": "সিপ্রোফ্লক্সাসিন",
+    "hi": "सिप्रोफ़्लॉक्सासिन"
+   },
+   "properties": {
+    "drug_class": "Fluoroquinolone",
+    "aware": "watch",
+    "ddd_grams": 1.0,
+    "ddd_route": "oral",
+    "ddd_other": [
+     {
+      "route": "parenteral",
+      "value": 0.8,
+      "unit": "g"
+     }
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01MA02"
+    }
+   ]
+  },
+  {
+   "code": "OFX",
+   "display": "Ofloxacin",
+   "labels": {
+    "bn": "অফ্লক্সাসিন",
+    "hi": "ओफ़्लॉक्सासिन"
+   },
+   "properties": {
+    "drug_class": "Fluoroquinolone",
+    "aware": "watch",
+    "ddd_grams": 0.4,
+    "ddd_route": "oral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01MA01"
+    }
+   ]
+  },
+  {
+   "code": "LVX",
+   "display": "Levofloxacin",
+   "labels": {
+    "bn": "লেভোফ্লক্সাসিন",
+    "hi": "लेवोफ़्लॉक्सासिन"
+   },
+   "properties": {
+    "drug_class": "Fluoroquinolone",
+    "aware": "watch",
+    "ddd_grams": 0.5,
+    "ddd_route": "oral",
+    "ddd_other": [
+     {
+      "route": "parenteral",
+      "value": 0.5,
+      "unit": "g"
+     }
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01MA12"
+    }
+   ]
+  },
+  {
+   "code": "MFX",
+   "display": "Moxifloxacin",
+   "labels": {
+    "bn": "মক্সিফ্লক্সাসিন",
+    "hi": "मॉक्सिफ़्लॉक्सासिन"
+   },
+   "properties": {
+    "drug_class": "Fluoroquinolone",
+    "aware": "watch",
+    "ddd_grams": 0.4,
+    "ddd_route": "oral",
+    "ddd_other": [
+     {
+      "route": "parenteral",
+      "value": 0.4,
+      "unit": "g"
+     }
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01MA14"
+    }
+   ]
+  },
+  {
+   "code": "GAT",
+   "display": "Gatifloxacin",
+   "labels": {
+    "bn": "গ্যাটিফ্লক্সাসিন",
+    "hi": "गैटिफ़्लॉक्सासिन"
+   },
+   "properties": {
+    "drug_class": "Fluoroquinolone",
+    "aware": "watch",
+    "verify": [
+     "aware"
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01MA16"
+    }
+   ]
+  },
+  {
+   "code": "PRU",
+   "display": "Prulifloxacin",
+   "labels": {
+    "bn": "প্রুলিফ্লক্সাসিন",
+    "hi": "प्रुलिफ़्लॉक्सासिन"
+   },
+   "properties": {
+    "drug_class": "Fluoroquinolone",
+    "aware": "watch",
+    "verify": [
+     "aware"
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01MA17"
+    }
+   ]
+  },
+  {
+   "code": "SXT",
+   "display": "Co-trimoxazole",
+   "labels": {
+    "bn": "কো-ট্রাইমক্সাজোল",
+    "hi": "को-ट्राइमोक्साज़ोल"
+   },
+   "properties": {
+    "drug_class": "Sulfonamide + trimethoprim",
+    "aware": "access"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01EE01"
+    }
+   ]
+  },
+  {
+   "code": "TMP",
+   "display": "Trimethoprim",
+   "labels": {
+    "bn": "ট্রাইমেথোপ্রিম",
+    "hi": "ट्राइमेथोप्रिम"
+   },
+   "properties": {
+    "drug_class": "Trimethoprim",
+    "aware": "access",
+    "ddd_grams": 0.4,
+    "ddd_route": "oral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01EA01"
+    }
+   ]
+  },
+  {
+   "code": "SDZ",
+   "display": "Sulfadiazine",
+   "labels": {
+    "bn": "সালফাডায়াজিন",
+    "hi": "सल्फ़ाडायज़ीन"
+   },
+   "properties": {
+    "drug_class": "Sulfonamide",
+    "aware": "access",
+    "verify": [
+     "aware"
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01EC02"
+    }
+   ]
+  },
+  {
+   "code": "VAN",
+   "display": "Vancomycin",
+   "labels": {
+    "bn": "ভ্যানকোমাইসিন",
+    "hi": "वैनकोमाइसिन"
+   },
+   "properties": {
+    "drug_class": "Glycopeptide",
+    "aware": "watch",
+    "ddd_grams": 2.0,
+    "ddd_route": "parenteral",
+    "ddd_other": [
+     {
+      "route": "oral",
+      "value": 0.5,
+      "unit": "g"
+     }
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01XA01"
+    }
+   ]
+  },
+  {
+   "code": "TEC",
+   "display": "Teicoplanin",
+   "labels": {
+    "bn": "টেইকোপ্ল্যানিন",
+    "hi": "टेइकोप्लानिन"
+   },
+   "properties": {
+    "drug_class": "Glycopeptide",
+    "aware": "watch",
+    "ddd_grams": 0.4,
+    "ddd_route": "parenteral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01XA02"
+    }
+   ]
+  },
+  {
+   "code": "DAL",
+   "display": "Dalbavancin",
+   "labels": {
+    "bn": "ড্যালব্যাভান্সিন",
+    "hi": "डैल्बावैंसिन"
+   },
+   "properties": {
+    "drug_class": "Lipoglycopeptide",
+    "aware": "reserve"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01XA04"
+    }
+   ]
+  },
+  {
+   "code": "ORI",
+   "display": "Oritavancin",
+   "labels": {
+    "bn": "অরিটাভান্সিন",
+    "hi": "ओरिटावैंसिन"
+   },
+   "properties": {
+    "drug_class": "Lipoglycopeptide",
+    "aware": "reserve"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01XA05"
+    }
+   ]
+  },
+  {
+   "code": "TLV",
+   "display": "Telavancin",
+   "labels": {
+    "bn": "টেলাভান্সিন",
+    "hi": "टेलावैंसिन"
+   },
+   "properties": {
+    "drug_class": "Lipoglycopeptide",
+    "aware": "reserve"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01XA03"
+    }
+   ]
+  },
+  {
+   "code": "LZD",
+   "display": "Linezolid",
+   "labels": {
+    "bn": "লাইনজোলিড",
+    "hi": "लाइनज़ोलिड"
+   },
+   "properties": {
+    "drug_class": "Oxazolidinone",
+    "aware": "reserve",
+    "ddd_grams": 1.2,
+    "ddd_route": "oral",
+    "ddd_other": [
+     {
+      "route": "parenteral",
+      "value": 1.2,
+      "unit": "g"
+     }
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01XX08"
+    }
+   ]
+  },
+  {
+   "code": "TZD",
+   "display": "Tedizolid",
+   "labels": {
+    "bn": "টেডিজোলিড",
+    "hi": "टेडिज़ोलिड"
+   },
+   "properties": {
+    "drug_class": "Oxazolidinone",
+    "aware": "reserve",
+    "ddd_grams": 0.2,
+    "ddd_route": "oral",
+    "ddd_other": [
+     {
+      "route": "parenteral",
+      "value": 0.2,
+      "unit": "g"
+     }
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01XX11"
+    }
+   ]
+  },
+  {
+   "code": "DAP",
+   "display": "Daptomycin",
+   "labels": {
+    "bn": "ড্যাপটোমাইসিন",
+    "hi": "डैप्टोमाइसिन"
+   },
+   "properties": {
+    "drug_class": "Lipopeptide",
+    "aware": "reserve",
+    "ddd_grams": 0.28,
+    "ddd_route": "parenteral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01XX09"
+    }
+   ]
+  },
+  {
+   "code": "COL",
+   "display": "Colistin",
+   "labels": {
+    "bn": "কোলিস্টিন",
+    "hi": "कोलिस्टिन"
+   },
+   "properties": {
+    "drug_class": "Polymyxin",
+    "aware": "reserve",
+    "ddd_grams": 9.0,
+    "ddd_route": "parenteral",
+    "ddd_unit": "MU"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01XB01"
+    }
+   ]
+  },
+  {
+   "code": "PLB",
+   "display": "Polymyxin B",
+   "labels": {
+    "bn": "পলিমিক্সিন বি",
+    "hi": "पॉलीमिक्सिन बी"
+   },
+   "properties": {
+    "drug_class": "Polymyxin",
+    "aware": "reserve",
+    "ddd_grams": 0.15,
+    "ddd_route": "parenteral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01XB02"
+    }
+   ]
+  },
+  {
+   "code": "FOS",
+   "display": "Fosfomycin (oral)",
+   "labels": {
+    "bn": "ফসফোমাইসিন (মুখে খাওয়ার)",
+    "hi": "फ़ॉस्फ़ोमाइसिन (मुँह से)"
+   },
+   "properties": {
+    "drug_class": "Phosphonic acid derivative",
+    "aware": "watch",
+    "ddd_grams": 3.0,
+    "ddd_route": "oral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01XX01"
+    }
+   ]
+  },
+  {
+   "code": "FOSIV",
+   "display": "Fosfomycin (intravenous)",
+   "labels": {
+    "bn": "ফসফোমাইসিন (শিরায়)",
+    "hi": "फ़ॉस्फ़ोमाइसिन (नस में)"
+   },
+   "properties": {
+    "drug_class": "Phosphonic acid derivative",
+    "aware": "reserve",
+    "ddd_grams": 8.0,
+    "ddd_route": "parenteral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01XX01"
+    }
+   ]
+  },
+  {
+   "code": "NIT",
+   "display": "Nitrofurantoin",
+   "labels": {
+    "bn": "নাইট্রোফিউরান্টয়েন",
+    "hi": "नाइट्रोफ़्यूरेंटॉइन"
+   },
+   "properties": {
+    "drug_class": "Nitrofuran",
+    "aware": "access",
+    "ddd_grams": 0.2,
+    "ddd_route": "oral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01XE01"
+    }
+   ]
+  },
+  {
+   "code": "MTR",
+   "display": "Metronidazole",
+   "labels": {
+    "bn": "মেট্রোনিডাজোল",
+    "hi": "मेट्रोनिडाज़ोल"
+   },
+   "properties": {
+    "drug_class": "Nitroimidazole",
+    "aware": "access",
+    "ddd_grams": 2.0,
+    "ddd_route": "oral",
+    "ddd_other": [
+     {
+      "route": "parenteral",
+      "value": 1.5,
+      "unit": "g"
+     }
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01XD01"
+    }
+   ]
+  },
+  {
+   "code": "TIN",
+   "display": "Tinidazole",
+   "labels": {
+    "bn": "টিনিডাজোল",
+    "hi": "टिनिडाज़ोल"
+   },
+   "properties": {
+    "drug_class": "Nitroimidazole",
+    "aware": "access",
+    "ddd_grams": 2.0,
+    "ddd_route": "oral",
+    "verify": [
+     "aware"
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01XD02"
+    }
+   ]
+  },
+  {
+   "code": "ORN",
+   "display": "Ornidazole",
+   "labels": {
+    "bn": "অর্নিডাজোল",
+    "hi": "ऑर्निडाज़ोल"
+   },
+   "properties": {
+    "drug_class": "Nitroimidazole",
+    "aware": "access",
+    "verify": [
+     "aware"
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01XD03"
+    }
+   ]
+  },
+  {
+   "code": "SEC",
+   "display": "Secnidazole",
+   "labels": {
+    "bn": "সেকনিডাজোল",
+    "hi": "सेक्निडाज़ोल"
+   },
+   "properties": {
+    "drug_class": "Nitroimidazole",
+    "aware": "access",
+    "verify": [
+     "aware"
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "P01AB07"
+    }
+   ]
+  },
+  {
+   "code": "CHL",
+   "display": "Chloramphenicol",
+   "labels": {
+    "bn": "ক্লোরামফেনিকল",
+    "hi": "क्लोरैम्फ़ेनिकॉल"
+   },
+   "properties": {
+    "drug_class": "Amphenicol",
+    "aware": "access",
+    "ddd_grams": 3.0,
+    "ddd_route": "oral",
+    "ddd_other": [
+     {
+      "route": "parenteral",
+      "value": 3.0,
+      "unit": "g"
+     }
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01BA01"
+    }
+   ]
+  },
+  {
+   "code": "FUS",
+   "display": "Fusidic acid",
+   "labels": {
+    "bn": "ফিউসিডিক অ্যাসিড",
+    "hi": "फ़्यूसिडिक एसिड"
+   },
+   "properties": {
+    "drug_class": "Steroid antibacterial",
+    "aware": "watch",
+    "ddd_grams": 1.5,
+    "ddd_route": "oral"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01XC01"
+    }
+   ]
+  },
+  {
+   "code": "LEF",
+   "display": "Lefamulin",
+   "labels": {
+    "bn": "লেফামুলিন",
+    "hi": "लेफ़ामुलिन"
+   },
+   "properties": {
+    "drug_class": "Pleuromutilin",
+    "aware": "reserve"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J01XX12"
+    }
+   ]
+  },
+  {
+   "code": "MUP",
+   "display": "Mupirocin",
+   "labels": {
+    "bn": "মিউপিরোসিন",
+    "hi": "म्यूपिरोसिन"
+   },
+   "properties": {
+    "drug_class": "Topical antibacterial",
+    "aware": null,
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "D06AX09"
+    }
+   ]
+  },
+  {
+   "code": "RFX",
+   "display": "Rifaximin",
+   "labels": {
+    "bn": "রিফ্যাক্সিমিন",
+    "hi": "रिफ़ैक्सिमिन"
+   },
+   "properties": {
+    "drug_class": "Rifamycin (gut-acting)",
+    "aware": "watch",
+    "verify": [
+     "aware"
+    ]
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "A07AA11"
+    }
+   ]
+  },
+  {
+   "code": "RIF",
+   "display": "Rifampicin",
+   "labels": {
+    "bn": "রিফাম্পিসিন",
+    "hi": "रिफ़ैम्पिसिन"
+   },
+   "properties": {
+    "drug_class": "Rifamycin",
+    "aware": null,
+    "ddd_grams": 0.6,
+    "ddd_route": "oral",
+    "aware_note": "Rifampicin is listed in AWaRe for non-TB use; TB use is outside AWaRe. Check classification in the 2023 list."
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J04AB02"
+    }
+   ]
+  },
+  {
+   "code": "RFB",
+   "display": "Rifabutin",
+   "labels": {
+    "bn": "রিফাবিউটিন",
+    "hi": "रिफ़ाब्यूटिन"
+   },
+   "properties": {
+    "drug_class": "Rifamycin",
+    "aware": null,
+    "ddd_grams": 0.15,
+    "ddd_route": "oral",
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J04AB04"
+    }
+   ]
+  },
+  {
+   "code": "RFP",
+   "display": "Rifapentine",
+   "labels": {
+    "bn": "রিফাপেন্টিন",
+    "hi": "रिफ़ापेंटिन"
+   },
+   "properties": {
+    "drug_class": "Rifamycin (anti-TB)",
+    "aware": null,
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J04AB05"
+    }
+   ]
+  },
+  {
+   "code": "INH",
+   "display": "Isoniazid",
+   "labels": {
+    "bn": "আইসোনিয়াজিড",
+    "hi": "आइसोनियाज़िड"
+   },
+   "properties": {
+    "drug_class": "Anti-TB (hydrazide)",
+    "aware": null,
+    "ddd_grams": 0.3,
+    "ddd_route": "oral",
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J04AC01"
+    }
+   ]
+  },
+  {
+   "code": "PZA",
+   "display": "Pyrazinamide",
+   "labels": {
+    "bn": "পাইরাজিনামাইড",
+    "hi": "पायराज़िनामाइड"
+   },
+   "properties": {
+    "drug_class": "Anti-TB",
+    "aware": null,
+    "ddd_grams": 1.5,
+    "ddd_route": "oral",
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J04AK01"
+    }
+   ]
+  },
+  {
+   "code": "EMB",
+   "display": "Ethambutol",
+   "labels": {
+    "bn": "ইথামবুটল",
+    "hi": "एथाम्बुटोल"
+   },
+   "properties": {
+    "drug_class": "Anti-TB",
+    "aware": null,
+    "ddd_grams": 1.2,
+    "ddd_route": "oral",
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J04AK02"
+    }
+   ]
+  },
+  {
+   "code": "BDQ",
+   "display": "Bedaquiline",
+   "labels": {
+    "bn": "বেডাকুইলিন",
+    "hi": "बेडाक्विलिन"
+   },
+   "properties": {
+    "drug_class": "Anti-TB (diarylquinoline)",
+    "aware": null,
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J04AK05"
+    }
+   ]
+  },
+  {
+   "code": "DLM",
+   "display": "Delamanid",
+   "labels": {
+    "bn": "ডেলামানিড",
+    "hi": "डेलामानिड"
+   },
+   "properties": {
+    "drug_class": "Anti-TB (nitroimidazole)",
+    "aware": null,
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J04AK06"
+    }
+   ]
+  },
+  {
+   "code": "PTM",
+   "display": "Pretomanid",
+   "labels": {
+    "bn": "প্রিটোমানিড",
+    "hi": "प्रीटोमानिड"
+   },
+   "properties": {
+    "drug_class": "Anti-TB (nitroimidazole)",
+    "aware": null,
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J04AK08"
+    }
+   ]
+  },
+  {
+   "code": "CYS",
+   "display": "Cycloserine",
+   "labels": {
+    "bn": "সাইক্লোসেরিন",
+    "hi": "साइक्लोसेरिन"
+   },
+   "properties": {
+    "drug_class": "Anti-TB",
+    "aware": null,
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J04AB01"
+    }
+   ]
+  },
+  {
+   "code": "ETH",
+   "display": "Ethionamide",
+   "labels": {
+    "bn": "ইথিওনামাইড",
+    "hi": "एथियोनामाइड"
+   },
+   "properties": {
+    "drug_class": "Anti-TB (thioamide)",
+    "aware": null,
+    "ddd_grams": 0.75,
+    "ddd_route": "oral",
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J04AD03"
+    }
+   ]
+  },
+  {
+   "code": "PAS",
+   "display": "Para-aminosalicylic acid",
+   "labels": {
+    "bn": "প্যারা-অ্যামিনোস্যালিসাইলিক অ্যাসিড",
+    "hi": "पैरा-अमीनोसैलिसिलिक एसिड"
+   },
+   "properties": {
+    "drug_class": "Anti-TB",
+    "aware": null,
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J04AA01"
+    }
+   ]
+  },
+  {
+   "code": "CFZ",
+   "display": "Clofazimine",
+   "labels": {
+    "bn": "ক্লোফাজিমিন",
+    "hi": "क्लोफ़ाज़िमिन"
+   },
+   "properties": {
+    "drug_class": "Anti-leprosy / anti-TB (riminophenazine)",
+    "aware": null,
+    "ddd_grams": 0.1,
+    "ddd_route": "oral",
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J04BA01"
+    }
+   ]
+  },
+  {
+   "code": "DPS",
+   "display": "Dapsone",
+   "labels": {
+    "bn": "ড্যাপসোন",
+    "hi": "डैप्सोन"
+   },
+   "properties": {
+    "drug_class": "Anti-leprosy (sulfone)",
+    "aware": null,
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J04BA02"
+    }
+   ]
+  },
+  {
+   "code": "CAP",
+   "display": "Capreomycin",
+   "labels": {
+    "bn": "ক্যাপ্রিওমাইসিন",
+    "hi": "कैप्रियोमाइसिन"
+   },
+   "properties": {
+    "drug_class": "Anti-TB (polypeptide)",
+    "aware": null,
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J04AB30"
+    }
+   ]
+  },
+  {
+   "code": "AMB",
+   "display": "Amphotericin B (conventional)",
+   "labels": {
+    "bn": "অ্যামফোটেরিসিন বি (কনভেনশনাল)",
+    "hi": "एम्फ़ोटेरिसिन बी (पारंपरिक)"
+   },
+   "properties": {
+    "drug_class": "Antifungal (polyene)",
+    "aware": null,
+    "ddd_grams": 0.035,
+    "ddd_route": "parenteral",
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J02AA01"
+    }
+   ]
+  },
+  {
+   "code": "LAMB",
+   "display": "Liposomal amphotericin B",
+   "labels": {
+    "bn": "লাইপোজোমাল অ্যামফোটেরিসিন বি",
+    "hi": "लिपोसोमल एम्फ़ोटेरिसिन बी"
+   },
+   "properties": {
+    "drug_class": "Antifungal (polyene)",
+    "aware": null,
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J02AA01"
+    }
+   ]
+  },
+  {
+   "code": "FLU",
+   "display": "Fluconazole",
+   "labels": {
+    "bn": "ফ্লুকোনাজোল",
+    "hi": "फ़्लुकोनाज़ोल"
+   },
+   "properties": {
+    "drug_class": "Antifungal (triazole)",
+    "aware": null,
+    "ddd_grams": 0.2,
+    "ddd_route": "oral",
+    "ddd_other": [
+     {
+      "route": "parenteral",
+      "value": 0.2,
+      "unit": "g"
+     }
+    ],
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J02AC01"
+    }
+   ]
+  },
+  {
+   "code": "ITR",
+   "display": "Itraconazole",
+   "labels": {
+    "bn": "ইট্রাকোনাজোল",
+    "hi": "इट्राकोनाज़ोल"
+   },
+   "properties": {
+    "drug_class": "Antifungal (triazole)",
+    "aware": null,
+    "ddd_grams": 0.2,
+    "ddd_route": "oral",
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J02AC02"
+    }
+   ]
+  },
+  {
+   "code": "VOR",
+   "display": "Voriconazole",
+   "labels": {
+    "bn": "ভোরিকোনাজোল",
+    "hi": "वोरिकोनाज़ोल"
+   },
+   "properties": {
+    "drug_class": "Antifungal (triazole)",
+    "aware": null,
+    "ddd_grams": 0.4,
+    "ddd_route": "oral",
+    "ddd_other": [
+     {
+      "route": "parenteral",
+      "value": 0.4,
+      "unit": "g"
+     }
+    ],
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J02AC03"
+    }
+   ]
+  },
+  {
+   "code": "POS",
+   "display": "Posaconazole",
+   "labels": {
+    "bn": "পোসাকোনাজোল",
+    "hi": "पोसाकोनाज़ोल"
+   },
+   "properties": {
+    "drug_class": "Antifungal (triazole)",
+    "aware": null,
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J02AC04"
+    }
+   ]
+  },
+  {
+   "code": "ISA",
+   "display": "Isavuconazole",
+   "labels": {
+    "bn": "আইসাভুকোনাজোল",
+    "hi": "इसावुकोनाज़ोल"
+   },
+   "properties": {
+    "drug_class": "Antifungal (triazole)",
+    "aware": null,
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J02AC05"
+    }
+   ]
+  },
+  {
+   "code": "KET",
+   "display": "Ketoconazole",
+   "labels": {
+    "bn": "কিটোকোনাজোল",
+    "hi": "कीटोकोनाज़ोल"
+   },
+   "properties": {
+    "drug_class": "Antifungal (imidazole)",
+    "aware": null,
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J02AB02"
+    }
+   ]
+  },
+  {
+   "code": "CAS",
+   "display": "Caspofungin",
+   "labels": {
+    "bn": "ক্যাসপোফাঞ্জিন",
+    "hi": "कैस्पोफ़ंगिन"
+   },
+   "properties": {
+    "drug_class": "Antifungal (echinocandin)",
+    "aware": null,
+    "ddd_grams": 0.05,
+    "ddd_route": "parenteral",
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J02AX04"
+    }
+   ]
+  },
+  {
+   "code": "MIF",
+   "display": "Micafungin",
+   "labels": {
+    "bn": "মাইকাফাঞ্জিন",
+    "hi": "माइकाफ़ंगिन"
+   },
+   "properties": {
+    "drug_class": "Antifungal (echinocandin)",
+    "aware": null,
+    "ddd_grams": 0.1,
+    "ddd_route": "parenteral",
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J02AX05"
+    }
+   ]
+  },
+  {
+   "code": "ANF",
+   "display": "Anidulafungin",
+   "labels": {
+    "bn": "অ্যানিডুলাফাঞ্জিন",
+    "hi": "एनिडुलाफ़ंगिन"
+   },
+   "properties": {
+    "drug_class": "Antifungal (echinocandin)",
+    "aware": null,
+    "ddd_grams": 0.1,
+    "ddd_route": "parenteral",
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J02AX06"
+    }
+   ]
+  },
+  {
+   "code": "FCY",
+   "display": "Flucytosine",
+   "labels": {
+    "bn": "ফ্লুসাইটোসিন",
+    "hi": "फ़्लूसाइटोसिन"
+   },
+   "properties": {
+    "drug_class": "Antifungal (pyrimidine analogue)",
+    "aware": null,
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "J02AX01"
+    }
+   ]
+  },
+  {
+   "code": "TER",
+   "display": "Terbinafine",
+   "labels": {
+    "bn": "টারবিনাফিন",
+    "hi": "टर्बिनाफ़ाइन"
+   },
+   "properties": {
+    "drug_class": "Antifungal (allylamine)",
+    "aware": null,
+    "ddd_grams": 0.25,
+    "ddd_route": "oral",
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "D01BA02"
+    }
+   ]
+  },
+  {
+   "code": "GRI",
+   "display": "Griseofulvin",
+   "labels": {
+    "bn": "গ্রিসিওফালভিন",
+    "hi": "ग्रिसियोफ़ुल्विन"
+   },
+   "properties": {
+    "drug_class": "Antifungal",
+    "aware": null,
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "D01BA01"
+    }
+   ]
+  },
+  {
+   "code": "NYS",
+   "display": "Nystatin",
+   "labels": {
+    "bn": "নিস্ট্যাটিন",
+    "hi": "निस्टैटिन"
+   },
+   "properties": {
+    "drug_class": "Antifungal (polyene)",
+    "aware": null,
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "A07AA02"
+    }
+   ]
+  },
+  {
+   "code": "CLT",
+   "display": "Clotrimazole",
+   "labels": {
+    "bn": "ক্লোট্রিমাজোল",
+    "hi": "क्लोट्रिमाज़ोल"
+   },
+   "properties": {
+    "drug_class": "Antifungal (imidazole, topical)",
+    "aware": null,
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "D01AC01"
+    }
+   ]
+  },
+  {
+   "code": "LUL",
+   "display": "Luliconazole",
+   "labels": {
+    "bn": "লুলিকোনাজোল",
+    "hi": "लुलिकोनाज़ोल"
+   },
+   "properties": {
+    "drug_class": "Antifungal (imidazole, topical)",
+    "aware": null,
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "D01AC18"
+    }
+   ]
+  },
+  {
+   "code": "NAT",
+   "display": "Natamycin",
+   "labels": {
+    "bn": "ন্যাটামাইসিন",
+    "hi": "नैटामाइसिन"
+   },
+   "properties": {
+    "drug_class": "Antifungal (polyene, ophthalmic)",
+    "aware": null,
+    "aware_note": "Not in the WHO AWaRe antibiotic classification (antifungal, anti-TB/anti-leprosy or topical use)"
+   },
+   "refs": [
+    {
+     "system": "atc",
+     "code": "S01AA10"
+    }
+   ]
+  }
+ ]
+}

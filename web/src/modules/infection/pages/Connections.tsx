@@ -26,18 +26,18 @@ export function Connections() {
                 <Card key={c.id} className={clsx('p-5', failed && 'border-2 border-critical/40')}>
                   <div className="flex items-start gap-3">
                     <IconBubble icon={feedIcon[c.feed]} color={feedColor[c.feed as keyof typeof feedColor]} size="lg" solid />
-                    <div className="min-w-0 flex-1"><div className="font-heading text-[16px] leading-5">{c.name}</div><div className="text-[12.5px] text-text3 uppercase">{c.method.replace('_', ' ')}</div></div>
+                    <div className="min-w-0 flex-1"><div className="font-semibold text-[16px] leading-5">{c.name}</div><div className="text-[12.5px] text-text3 uppercase">{c.method.replace('_', ' ')}</div></div>
                   </div>
                   <div className="mt-4 flex items-end gap-3">
-                    <div><div className="font-heading text-[30px] leading-8">{c.last_run?.rows_read ?? 0}</div><div className="text-[12.5px] text-text3">rows last night</div></div>
+                    <div><div className="text-[24px] font-semibold leading-8 tabular-nums">{c.last_run?.rows_read ?? 0}</div><div className="text-[12.5px] text-text3">rows last night</div></div>
                     <div className="ml-auto">{failed ? <StatusChip status="critical" icon={XCircle}>Failed</StatusChip> : <StatusChip status="good">Imported</StatusChip>}</div>
                   </div>
-                  <div className="mt-3 flex gap-1">{[...c.runs].reverse().map((r) => <span key={r.id} title={`${fmtDay(r.started_at)}: ${r.status}`} className="h-6 flex-1 rounded-md" style={{ background: r.status === 'ok' ? '#22C55E' : '#F43F5E' }} />)}</div>
+                  <div className="mt-3 flex gap-1">{[...c.runs].reverse().map((r) => <span key={r.id} title={`${fmtDay(r.started_at)}: ${r.status}`} className="h-6 flex-1 rounded-md" style={{ background: r.status === 'ok' ? '#17A05D' : '#D92D20' }} />)}</div>
                   <div className="mt-1 text-[12px] text-text3">Last 8 nights · {fmtTime(c.last_run?.finished_at)}</div>
                   {failed && (
-                    <div className="mt-4 rounded-xl bg-critical-bg p-3">
+                    <div className="mt-4 rounded-lg bg-critical-bg p-3">
                       <div className="text-[13.5px] font-semibold text-critical">{c.last_error}</div>
-                      <ol className="mt-2 space-y-1.5">{d.fix_steps.map((s: string, i: number) => <li key={s} className="flex items-center gap-2 text-[13px]"><span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-bold text-critical">{i + 1}</span>{s}</li>)}</ol>
+                      <ol className="mt-2 space-y-1.5">{d.fix_steps.map((s: string, i: number) => <li key={s} className="flex items-center gap-2 text-[13px]"><span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-semibold text-critical">{i + 1}</span>{s}</li>)}</ol>
                     </div>
                   )}
                   <div className="mt-4 flex gap-2">
@@ -51,7 +51,7 @@ export function Connections() {
           <Panel title="Nights" icon={CheckCircle2} color="infection">
             <div className="grid gap-2 sm:grid-cols-4 lg:grid-cols-8">
               {d.nights.map((n) => (
-                <div key={n.night} className={clsx('rounded-xl p-2.5 text-center', n.all_ok ? 'bg-good-bg' : 'bg-critical-bg')}>
+                <div key={n.night} className={clsx('rounded-lg p-2.5 text-center', n.all_ok ? 'bg-good-bg' : 'bg-critical-bg')}>
                   <div className="text-[12px] text-text3">{fmtDay(n.night)}</div>
                   {n.all_ok ? <CheckCircle2 className="mx-auto my-1 size-5 text-good" /> : <XCircle className="mx-auto my-1 size-5 text-critical" />}
                   <div className={clsx('text-[12px] font-semibold', n.all_ok ? 'text-good' : 'text-critical')}>{n.all_ok ? 'All imported' : `${n.feeds.find((f) => f.status !== 'ok')?.feed} failed`}</div>

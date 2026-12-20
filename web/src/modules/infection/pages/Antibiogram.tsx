@@ -50,7 +50,7 @@ export function Antibiogram() {
                       <td key={c.antibiotic_id} title={c.state === 'not_tested' ? 'Not tested' : c.state === 'too_few' ? `Too few to judge (${c.n})` : `${c.pct}% susceptible of ${c.n}`}>
                         {c.state === 'not_tested' ? <HeatCell value={null} />
                           : c.state === 'too_few' ? <span className="inline-flex h-9 w-full flex-col items-center justify-center rounded-lg border-2 border-dashed border-strong-line text-[11px] leading-3 text-text3">Too few<span>n={c.n}</span></span>
-                          : <div className="relative"><HeatCell value={c.pct} /><span className="absolute bottom-0.5 right-1 text-[9.5px] font-semibold text-white/85">{c.n}</span></div>}
+                          : <div className="relative"><HeatCell value={c.pct} /><span className="absolute bottom-0.5 right-1 text-[9.5px] font-medium text-text3">{c.n}</span></div>}
                       </td>
                     ))}
                   </tr>
@@ -58,7 +58,7 @@ export function Antibiogram() {
               </tbody>
             </table>
             <div className="mt-3 flex flex-wrap gap-4 text-[12.5px] text-text2">
-              {[['#22C55E', '80% or more'], ['#A3E635', '60–79%'], ['#F59E0B', '40–59%'], ['#F43F5E', 'Under 40%']].map(([c, l]) => <span key={l} className="inline-flex items-center gap-1.5"><span className="size-3 rounded" style={{ background: c }} />{l}</span>)}
+              {[['#D1FADF', '80% or more'], ['#ECFDF3', '60–79%'], ['#FEF0C7', '40–59%'], ['#FEE4E2', 'Under 40%']].map(([c, l]) => <span key={l} className="inline-flex items-center gap-1.5"><span className="size-3 rounded border border-black/10" style={{ background: c }} />{l}</span>)}
               <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded border-2 border-dashed border-strong-line" />Too few to judge (under {d.min_tested})</span>
               <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded bg-mist" />Not tested</span>
             </div>

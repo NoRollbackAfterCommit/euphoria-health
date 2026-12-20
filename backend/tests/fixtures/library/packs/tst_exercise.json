@@ -1,0 +1,19 @@
+{
+  "pack": "tst_exercise",
+  "kind": "exercise",
+  "version": "2026.12.1",
+  "title": "Test fixture: exercises",
+  "review": {"status": "draft"},
+  "items": [
+    {"code": "TST_HEEL_SLIDE", "display": "Heel slide", "labels": {"bn": "গোড়ালি স্লাইড", "hi": "एड़ी स्लाइड"},
+     "properties": {"body_region": "knee", "category": "rom", "position": "supine", "equipment": "none",
+                    "joints_measured": ["knee"], "drawing_key": "heel_slide",
+                    "limits": {"angle_min": 0, "angle_max": 135, "target": 90, "hold": 5}, "camera_position": "side",
+                    "dose": {"sets": 2, "reps": 10},
+                    "steps": {"en": ["Lie on your back.", "Slide the heel towards you."], "bn": ["চিত হয়ে শুয়ে পড়ুন।"], "hi": ["पीठ के बल लेटें।"]},
+                    "cues": [{"key": "slow", "en": "Slowly", "bn": "আস্তে", "hi": "धीरे"},
+                             {"key": "breathe", "en": "Keep breathing", "bn": "শ্বাস নিন", "hi": "सांस लेते रहें"}],
+                    "indications": ["After knee replacement"], "precautions": ["Stop if sharp pain"],
+                    "evidence": ["Fixture citation"]}}
+  ]
+}

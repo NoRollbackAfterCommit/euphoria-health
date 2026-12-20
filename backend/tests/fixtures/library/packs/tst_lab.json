@@ -1,0 +1,27 @@
+{
+  "pack": "tst_lab",
+  "kind": "lab_test",
+  "version": "2026.12.1",
+  "title": "Test fixture: laboratory tests",
+  "publisher": "Euphoria Health clinical content",
+  "sources": [{"key": "loinc", "citation": "LOINC (Regenstrief Institute)", "url": "https://loinc.org"}],
+  "review": {"status": "draft", "note": "Fixture for backend/tests/test_library.py"},
+  "items": [
+    {"code": "TST_HB", "display": "Haemoglobin", "labels": {"bn": "হিমোগ্লোবিন পরীক্ষা", "hi": "हीमोग्लोबिन"},
+     "synonyms": ["Hb"], "refs": [{"system": "loinc", "code": "718-7"}],
+     "properties": {"unit": "g/dL", "specimen": "blood", "group": "Haematology",
+                    "ranges": [{"sex": "female", "age_min": 18, "age_max": null, "low": 12.0, "high": 15.5},
+                               {"sex": "male", "age_min": 18, "age_max": null, "low": 13.5, "high": 17.5}],
+                    "critical": {"low": 7.0, "high": 20.0}, "fasting": false,
+                    "explain": {"en": "Carries oxygen in the blood.", "bn": "রক্তে অক্সিজেন বহন করে।", "hi": "खून में ऑक्सीजन ले जाता है।"}}},
+    {"code": "TST_GLU_F", "display": "Fasting blood glucose", "labels": {"bn": "খালি পেটে রক্তে শর্করা", "hi": "खाली पेट रक्त शर्करा"},
+     "refs": [{"system": "loinc", "code": "1558-6"}],
+     "properties": {"unit": "mg/dL", "specimen": "plasma", "group": "Biochemistry", "fasting": true,
+                    "ranges": [{"sex": null, "age_min": null, "age_max": null, "low": 70, "high": 99}],
+                    "critical": {"low": 40, "high": 400}}},
+    {"code": "TST_PLT", "display": "Platelet count", "labels": {"bn": "প্লেটলেট", "hi": "प्लेटलेट"},
+     "refs": [{"system": "loinc", "code": "777-3"}],
+     "properties": {"unit": "10*3/uL", "specimen": "blood", "group": "Haematology",
+                    "ranges": [{"sex": null, "age_min": null, "age_max": null, "low": 150, "high": 410}]}}
+  ]
+}
