@@ -18,7 +18,7 @@ services:
     depends_on: { db: { condition: service_healthy } }
     # Load schema + sample data on first start only; later restarts keep the data.
     command: >
-      sh -c "python -c 'from sqlalchemy import text; from app.db import engine;
+      sh -c "set -e; python -c 'from sqlalchemy import text; from app.db import engine;
       import sys; c=engine.connect(); sys.exit(0 if c.execute(text(\"select to_regclass(\x27core.organisation\x27)\")).scalar() else 1)'
       || python -m seeds.run; python -m seeds.run --indexes-only;
       exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2 --proxy-headers"
