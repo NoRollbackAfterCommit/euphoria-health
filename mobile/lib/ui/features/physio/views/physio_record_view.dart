@@ -368,10 +368,11 @@ class _RecordExerciseScreenState extends State<RecordExerciseScreen> {
                           '"${name.text}" व्यायाम सूची में मसौदे के रूप में है। लिखने से पहले फ़िज़ियोथेरेपिस्ट वेब पोर्टल पर मंज़ूरी देंगे।'),
                   style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600))),
           if (!queued && saved?['gif_url'] != null)
-            TextButton.icon(
-                onPressed: () => launchGif(repo.absoluteUrl('${saved!['gif_url']}')),
-                icon: const Icon(Icons.share_rounded),
-                label: Text(context.tr('Open the moving picture (GIF)', 'চলমান ছবি (GIF) খুলুন', 'चलती तस्वीर (GIF) खोलें'))),
+            Builder(
+                builder: (context) => TextButton.icon(
+                    onPressed: () => shareGif(context, url: repo.absoluteUrl('${saved!['gif_url']}'), name: name.text, repo: repo),
+                    icon: const Icon(Icons.share_rounded),
+                    label: Text(context.tr('Share the moving picture (GIF)', 'চলমান ছবি (GIF) পাঠান', 'चलती तस्वीर (GIF) भेजें')))),
         ]);
   }
 }

@@ -8,6 +8,8 @@ Jobs per tick:
 - calls   due aftercare check-in calls (app/modules/aftercare_calls.py), when the aftercare module is on and EH_CALL_SCHEDULER=on
 - library clinical library source checks (app/library/pipeline.py run_due): checks asked for on the Library screen, and
           with EH_LIBRARY_SYNC=on every source whose update_every_days (or EH_LIBRARY_CHECK_HOURS) has passed
+- verify  with EH_LIBRARY_SYNC=on, re-check pack items' official codes (loaded releases, else the publisher's online
+          service), oldest-checked first, a batch per tick, so each item is re-verified every EH_LIBRARY_CHECK_HOURS
 
 Every job claims its rows with Postgres `FOR UPDATE SKIP LOCKED` inside short transactions, so any number of workers can
 run side by side. AI calls are synchronous in the request (core.ai_job only records them), so there is no AI queue here.
@@ -33,12 +35,17 @@ def _library() -> int:
     return importlib.import_module("app.library.pipeline").run_due()
 
 
+def _verify() -> int:
+    return importlib.import_module("app.library.verify").verify_due()
+
+
 def jobs() -> dict[str, Callable[[], int]]:
     """The jobs this installation runs, by name."""
     out: dict[str, Callable[[], int]] = {"outbox": outbox.send_queued}
     if "aftercare" in settings.enabled_modules and telephony.cfg.call_scheduler.strip().lower() == "on":
         out["calls"] = _calls
     out["library"] = _library
+    out["verify"] = _verify
     return out
 
 

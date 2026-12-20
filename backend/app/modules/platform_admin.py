@@ -203,7 +203,8 @@ def _approvals(db: Connection, org, table: str, sid) -> list[dict]:
 
 
 @router.get("/rules")
-def rules(status: Literal["all", "draft", "in_review", "approved"] = "all", user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
+def rules(status: Literal["all", "draft", "in_review", "approved"] = "all", search: str | None = None,
+          user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
     packs = q(db, """select 'pack' as kind, p.id, p.module, p.key, p.name, p.status, p.updated_at,
                         (select max(version_no) from core.rule_pack_version v where v.rule_pack_id = p.id) as version,
                         (select u.full_name from core.rule_pack_version v join core.app_user u on u.id = v.approved_by_user_id
@@ -217,6 +218,9 @@ def rules(status: Literal["all", "draft", "in_review", "approved"] = "all", user
                         (select array_agg(distinct language) from core.template_version v where v.template_id = t.id) as languages
                      from core.template t where t.org_id = :o""", o=user.org_id)
     items = packs + tmpls
+    if search:  # the library adds ~75 message templates: find one by name, key or module
+        needle = search.strip().lower()
+        items = [i for i in items if needle in f"{i['name']} {i['key']} {i['module']}".lower()]
     counts = {"all": len(items)}
     for s in ("draft", "in_review", "approved"):
         counts[s] = sum(1 for i in items if i["status"] == s)

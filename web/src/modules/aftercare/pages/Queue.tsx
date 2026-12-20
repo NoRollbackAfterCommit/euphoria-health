@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { CalendarCheck, CircleHelp, Clock, HeartHandshake, Phone, PhoneCall, Siren, Stethoscope, UserPlus, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Async, Avatar, Button, Card, EmptyState, ModuleHero, SourceChip, Tabs, clsx } from '../../../components/ui'
+import { Async, Avatar, Button, Card, EmptyState, ModuleHero, SourceChip, Tabs, clsx, statusTone } from '../../../components/ui'
 import { api } from '../../../lib/api'
 import { fmtDate, fmtTime, mmss } from '../../../lib/format'
 import { AnswerGrid, HeardBubble, KIND, KindChip, LangChip, Waveform, Fact, ConditionIcon, waiting, type CallDetail, type QueueItem } from '../lib'
@@ -79,7 +79,7 @@ function Row({ i, active, onClick }: { i: QueueItem; active: boolean; onClick: (
         <div className="truncate text-[14px]" style={{ color: i.kind === 'red_flag' ? '#be123c' : undefined }}>{i.title}</div>
         <div className="mt-0.5 flex items-center gap-1.5 text-[12.5px] text-text3"><ConditionIcon condition={i.condition} className="size-3.5" />Day {i.call.day} · {i.condition}</div>
       </div>
-      <span className={clsx('inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-[12.5px] font-semibold', i.waiting_min > 30 && i.kind === 'red_flag' ? 'bg-critical text-white' : 'bg-mist text-text2')}>
+      <span className={clsx('inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-[12.5px] font-semibold', i.waiting_min > 30 && i.kind === 'red_flag' ? clsx('border', statusTone.critical) : 'bg-mist text-text2')}>
         <Clock className="size-3.5" />{waiting(i.waiting_min)}
       </span>
     </div>

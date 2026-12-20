@@ -475,27 +475,7 @@ class _SessionDoneScreenState extends State<SessionDoneScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(context.tr('How much pain now?', 'এখন ব্যথা কতটা?', 'अभी दर्द कितना है?'), style: ehHeading(19)),
             const SizedBox(height: 12),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              for (var i = 0; i <= 10; i++)
-                InkWell(
-                    borderRadius: BorderRadius.circular(10),
-                    onTap: () => setState(() => pain = i),
-                    child: Container(
-                        width: 48,
-                        height: 48,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                            color: pain == i ? EhColors.midnight : Colors.white,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: pain == i ? EhColors.midnight : EhColors.lineStrong)),
-                        child: Text(context.n(i), style: ehHeading(18, color: pain == i ? Colors.white : EhColors.midnight))))
-            ]),
-            const SizedBox(height: 8),
-            Row(children: [
-              Text(context.tr('0 no pain', '০ মানে ব্যথা নেই', '0 मतलब दर्द नहीं'), style: const TextStyle(color: EhColors.text3, fontSize: 13)),
-              const Spacer(),
-              Text(context.tr('10 very bad', '১০ মানে খুব বেশি', '10 मतलब बहुत ज़्यादा'), style: const TextStyle(color: EhColors.text3, fontSize: 13))
-            ])
+            PainScale(value: pain, onChanged: (i) => setState(() => pain = i))
           ])),
           EhCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -10,6 +10,9 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://postgres@localhost:5432/euphoria"
     jwt_secret: str = "dev-only-change-me-use-a-long-random-secret"  # >= 32 bytes (HS256); set EH_JWT_SECRET in prod
     jwt_ttl_minutes: int = 60 * 12
+    # Where this server runs: "hospital" (default; the hospital's own server, nothing leaves its network) or "cloud"
+    # (a hosted staging or demo server). Sign-in and the shell only claim "nothing leaves the hospital" for "hospital".
+    deployment: str = "hospital"
     # "dev" (default) or "prod". Only in dev is the fixed code below accepted as well as the real one.
     env: str = "dev"
     # Development only: this code always signs in (demos, tests, e2e, the mobile app). Rejected when env != "dev".
@@ -72,6 +75,9 @@ class Settings(BaseSettings):
     library_packs_dir: str = ""  # default backend/library/packs
     library_check_hours: int = 24  # how often the pack feed (and sources without their own cadence) is checked
     library_timeout_seconds: float = 30.0
+    # Starter catalogue: every library item is adopted into each organisation's module catalogues (existing rows are kept;
+    # python -m app.library adopt-all). Also applied to new organisations and to new items after a pack publish.
+    library_auto_adopt: str = "on"  # on | off
     loinc_user: str = ""
     loinc_password: str = ""
     loinc_fhir_url: str = "https://fhir.loinc.org"
@@ -87,6 +93,11 @@ class Settings(BaseSettings):
         return self.env.strip().lower() == "dev"
 
     @property
+    def deployment_kind(self) -> str:
+        """'cloud' or 'hospital'; anything unrecognised counts as hospital."""
+        return "cloud" if self.deployment.strip().lower() == "cloud" else "hospital"
+
+    @property
     def enabled_modules(self) -> list[str]:
         want = {m.strip().lower() for m in self.modules.split(",") if m.strip()}
         return list(MODULES) if not want or "all" in want else [m for m in MODULES if m in want]
@@ -94,6 +105,10 @@ class Settings(BaseSettings):
     @property
     def library_sync_on(self) -> bool:
         return self.library_sync.strip().lower() in ("on", "true", "1", "yes")
+
+    @property
+    def library_auto_adopt_on(self) -> bool:
+        return self.library_auto_adopt.strip().lower() in ("on", "true", "1", "yes")
 
     @property
     def otp_rate_limited(self) -> bool:

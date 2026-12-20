@@ -6,13 +6,13 @@ import { ApprovalBar, Async, Avatar, BackLink, Button, Card, EmptyState, Input, 
 import { api, post } from '../../../lib/api'
 import { useAuth } from '../../../lib/auth'
 import { fmtDateTime } from '../../../lib/format'
+import { chartPalette, chartTintStyle } from '../../theme'
 import { ClaimHeader, Flash, KIND, ReadyChip, SchemeChip, dischargeLabel, type Header } from '../lib'
 
 type Pack = Header & { documents: { n: number; doc_type: string; label: string; state: string; pages: number; changed: boolean }[]; pages: number; changed: number
   check: { verdict: string; at: string } | null; fixed: { title: string; kind: string; resolved_at: string; by: string | null }[]; found: number
   last_decision: { decision: string; by: string; at: string; reason: string | null } | null; can_approve: boolean }
 
-const DOC_COLORS = ['#D48806', '#D9822B', '#B5527A', '#7A5AC8', '#3A7CC0', '#108A80', '#17A05D', '#3B5BDB']
 
 export function ApproveList() {
   const nav = useNavigate()
@@ -71,11 +71,11 @@ export function ApproveFile() {
               </div>
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
                 {p.documents.map((d, i) => {
-                  const col = DOC_COLORS[i % DOC_COLORS.length]
+                  const col = chartPalette[i % chartPalette.length]
                   return (
                     <div key={d.n} className={clsx('relative overflow-hidden rounded-lg border bg-white p-3', d.changed ? 'border-[#7A5AC8] ring-2 ring-[#7A5AC8]/20' : 'border-line')}>
                       <div className="absolute inset-y-0 left-0 w-1" style={{ background: col }} />
-                      <div className="flex items-center gap-2"><span className="inline-flex size-6 items-center justify-center rounded-md text-[11px] font-semibold text-white" style={{ background: col }}>{d.n}</span>
+                      <div className="flex items-center gap-2"><span className="inline-flex size-6 items-center justify-center rounded-md text-[11px] font-semibold" style={chartTintStyle(i)}>{d.n}</span>
                         {d.state === 'present' ? <CheckCircle2 className="ml-auto size-4 text-good" /> : <span className="ml-auto text-[11px] font-semibold text-critical">{d.state}</span>}</div>
                       <div className="mt-2 line-clamp-2 text-[12.5px] font-semibold leading-4">{d.label}</div>
                       <div className="mt-1 text-[11.5px] text-text3">{d.pages} p.{d.changed && <span className="ml-1 font-semibold text-[#5E43A3]">· new</span>}</div>

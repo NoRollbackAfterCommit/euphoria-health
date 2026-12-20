@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -446,85 +448,113 @@ class _ReportExplainedScreenState extends State<ReportExplainedScreen> {
 }
 
 /// Coloured bar with the normal band in green and a marker for the value.
+///
+/// Three rows that never share space: the value label sits above the marker,
+/// the bar in the middle, and the two limit labels under the bar at the band's
+/// ends. Every label is measured and clamped inside the bar's width; if the two
+/// limit labels would touch they are pushed apart, and as a last resort the
+/// high one is hidden (the legend below still says what the band means).
 class RangeBar extends StatelessWidget {
   const RangeBar({super.key, required this.value, required this.low, required this.high, required this.color, this.big = false});
   final double value, low, high;
   final Color color;
   final bool big;
 
+  static const valueKey = ValueKey('range-value'), lowKey = ValueKey('range-low'), highKey = ValueKey('range-high');
+  static const _gap = 6.0;
+
   @override
   Widget build(BuildContext context) {
-    final span = high - low;
+    final span = (high - low).abs() < 1e-9 ? 1.0 : high - low;
     final min = low - span * 0.6, max = high + span * 0.6;
     double pos(double v) => ((v - min) / (max - min)).clamp(0.02, 0.98);
+    final scaler = MediaQuery.textScalerOf(context);
+    final dir = Directionality.of(context);
+    const limitStyle = TextStyle(fontSize: 12.5, color: EhColors.text2, fontWeight: FontWeight.w700);
+    final valueStyle = TextStyle(fontSize: big ? 14 : 12.5, fontWeight: FontWeight.w700, color: color);
+    final lowText = context.n(_fmt(low)), highText = context.n(_fmt(high)), valueText = context.n(_fmt(value));
+    Size measure(String s, TextStyle st) {
+      final tp = TextPainter(text: TextSpan(text: s, style: DefaultTextStyle.of(context).style.merge(st)), textDirection: dir, textScaler: scaler, maxLines: 1)
+        ..layout();
+      final size = tp.size;
+      tp.dispose();
+      return size;
+    }
+
+    final lowSize = measure(lowText, limitStyle), highSize = measure(highText, limitStyle), valueSize = measure(valueText, valueStyle);
+
+    final barH = big ? 18.0 : 12.0, marker = big ? 26.0 : 20.0;
+    const valueTop = 0.0;
+    final markerTop = valueSize.height + 2;
+    final barTop = markerTop + (marker - barH) / 2;
+    final limitTop = markerTop + marker + 4;
+    final height = limitTop + math.max(lowSize.height, highSize.height);
+
     return Padding(
-      padding: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.only(top: 10, bottom: 4),
       child: LayoutBuilder(
         builder: (context, c) {
           final w = c.maxWidth;
-          final h = big ? 18.0 : 12.0;
+          double centred(double x, double width) => (x - width / 2).clamp(0.0, math.max(0.0, w - width)).toDouble();
+          // Limit labels: centred on the band's ends, kept inside, pushed apart if they meet.
+          var lowLeft = centred(w * pos(low), lowSize.width);
+          var highLeft = centred(w * pos(high), highSize.width);
+          var showHigh = true;
+          final overlap = lowLeft + lowSize.width + _gap - highLeft;
+          if (overlap > 0) {
+            lowLeft = math.max(0.0, lowLeft - overlap / 2);
+            highLeft = math.min(w - highSize.width, lowLeft + lowSize.width + _gap);
+            if (highLeft < lowLeft + lowSize.width + _gap) showHigh = false;
+          }
+          final valueLeft = centred(w * pos(value), valueSize.width);
+          final markerLeft = (w * pos(value) - marker / 2).clamp(0.0, math.max(0.0, w - marker)).toDouble();
           return SizedBox(
-            height: big ? 74 : 50,
+            height: height,
             child: Stack(
               clipBehavior: Clip.none,
               children: [
                 Positioned(
-                  top: 18,
+                  top: barTop,
                   left: 0,
                   right: 0,
                   child: Container(
-                    height: h,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(999),
-                      color: const Color(0xFFE9EBF0)
-                    )
+                    height: barH,
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), color: const Color(0xFFE9EBF0))
                   )
                 ),
                 Positioned(
-                  top: 18,
+                  top: barTop,
                   left: w * pos(low),
                   width: w * (pos(high) - pos(low)),
                   child: Container(
-                    height: h,
+                    height: barH,
                     decoration: BoxDecoration(color: const Color(0xFFBFE3CF), borderRadius: BorderRadius.circular(2))
                   )
                 ),
                 Positioned(
-                  top: 18 + h + 4,
-                  left: w * pos(low) - 14,
-                  child: Text(
-                    context.n(_fmt(low)),
-                    style: const TextStyle(fontSize: 12.5, color: EhColors.text2, fontWeight: FontWeight.w700)
-                  )
+                  top: limitTop,
+                  left: lowLeft,
+                  child: Text(lowText, key: lowKey, maxLines: 1, softWrap: false, style: limitStyle)
                 ),
+                if (showHigh)
+                  Positioned(
+                    top: limitTop,
+                    left: highLeft,
+                    child: Text(highText, key: highKey, maxLines: 1, softWrap: false, style: limitStyle)
+                  ),
                 Positioned(
-                  top: 18 + h + 4,
-                  left: w * pos(high) - 14,
-                  child: Text(
-                    context.n(_fmt(high)),
-                    style: const TextStyle(fontSize: 12.5, color: EhColors.text2, fontWeight: FontWeight.w700)
-                  )
-                ),
-                Positioned(
-                  top: 18 - (big ? 12 : 9),
-                  left: w * pos(value) - (big ? 13 : 10),
+                  top: markerTop,
+                  left: markerLeft,
                   child: Container(
-                    width: big ? 26 : 20,
-                    height: big ? 26 : 20,
-                    decoration: BoxDecoration(
-                      color: color,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 3)
-                    )
+                    width: marker,
+                    height: marker,
+                    decoration: BoxDecoration(color: color, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3))
                   )
                 ),
                 Positioned(
-                  top: -4,
-                  left: (w * pos(value) - 20).clamp(0, w - 40),
-                  child: Text(
-                    context.n(_fmt(value)),
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: color)
-                  )
+                  top: valueTop,
+                  left: valueLeft,
+                  child: Text(valueText, key: valueKey, maxLines: 1, softWrap: false, style: valueStyle)
                 )
               ]
             )
@@ -534,7 +564,7 @@ class RangeBar extends StatelessWidget {
     );
   }
 
-  String _fmt(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+  static String _fmt(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
 }
 
 // ============================================================================ A03 one test

@@ -665,10 +665,14 @@ def wording_status(vs: list[dict]) -> dict:
 
 
 @router.get("/catalogue/tests")
-def catalogue(user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
+def catalogue(search: str | None = None, limit: int | None = Query(None, ge=1, le=2000), offset: int = Query(0, ge=0),
+              user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
+    """The lab's test catalogue (the whole library once adopted, ~460 tests); optional search on code / name and paging."""
     tests = q(db, """select t.*, (select json_agg(json_build_object('sex', rr.sex, 'low', rr.low, 'high', rr.high, 'critical_low', rr.critical_low,
                             'critical_high', rr.critical_high)) from reports.reference_range rr where rr.lab_test_id = t.id) as ranges
-                     from reports.lab_test t where t.org_id = :o order by t.specimen, t.name""", o=user.org_id)
+                     from reports.lab_test t where t.org_id = :o
+                       and (cast(:q as text) is null or t.code ilike '%'||:q||'%' or t.name ilike '%'||:q||'%')
+                     order by t.specimen, t.name offset :off limit :lim""", o=user.org_id, q=search or None, off=offset, lim=limit)
     wording = wording_versions(db, user.org_id)
     out = []
     for t in tests:

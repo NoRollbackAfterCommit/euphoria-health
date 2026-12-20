@@ -397,10 +397,15 @@ def antibiogram(ward: uuid.UUID | None = None, sample: str | None = None, first_
         select iso.organism_id, s.antibiotic_id, count(*) n, count(*) filter (where s.result='S') s
         from iso join infection.susceptibility s on s.isolate_id=iso.id
         where (not :fi or iso.rn=1) group by 1,2""", o=org, m=months, ward=ward, sample=sample, fi=first_isolate)
-    organisms = q(db, """select o.id, o.name, o.gram, o.is_watchlisted, (select count(distinct i.id) from infection.isolate i join infection.culture c on c.id=i.culture_id
+    # Only organisms isolated and antibiotics tested in the period: the catalogue holds the whole library (~140 x 140).
+    organisms = q(db, """select * from (select o.id, o.name, o.gram, o.is_watchlisted, (select count(distinct i.id) from infection.isolate i
+                         join infection.culture c on c.id=i.culture_id
                          where i.organism_id=o.id and c.collected_at > now() - make_interval(months => :m)) isolates
-                         from infection.organism o where o.org_id=:o order by o.name""", o=org, m=months)
-    abx = q(db, "select id, code, name, drug_class from infection.antibiotic where org_id=:o order by drug_class, name", o=org)
+                         from infection.organism o where o.org_id=:o) x where isolates > 0 order by name""", o=org, m=months)
+    abx = q(db, """select a.id, a.code, a.name, a.drug_class from infection.antibiotic a where a.org_id=:o and exists (
+                     select 1 from infection.susceptibility s join infection.isolate i on i.id=s.isolate_id join infection.culture c on c.id=i.culture_id
+                     where s.antibiotic_id=a.id and c.org_id=:o and c.collected_at > now() - make_interval(months => :m))
+                   order by a.drug_class, a.name""", o=org, m=months)
     cell = {(r["organism_id"], r["antibiotic_id"]): r for r in rows}
     matrix = []
     for o in organisms:

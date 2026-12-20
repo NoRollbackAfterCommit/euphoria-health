@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, Baby, Bone, CheckCircle2, Droplets, Ear, FileText, LayoutTemplate, Plus, Save, Star, Stethoscope, Trash2, type LucideIcon } from 'lucide-react'
+import { ArrowDown, ArrowUp, Baby, Bone, CheckCircle2, Droplets, Ear, FileText, LayoutTemplate, Plus, Save, Search, Star, Stethoscope, Trash2, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Async, Button, Card, EmptyState, Field, Input, Modal, ModuleHero, Panel, StatusChip, Toggle, clsx } from '../../../components/ui'
 import { useResetOn } from '../../../lib/hooks'
@@ -21,6 +21,7 @@ export function Templates() {
   const q = useQuery({ queryKey: ['scribe', 'templates'], queryFn: () => api<T[]>('/scribe/templates') })
   const [sel, setSel] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
+  const [find, setFind] = useState('')
   const current = sel ?? q.data?.find((t) => t.is_default)?.id ?? q.data?.[0]?.id ?? null
   return (
     <div className="space-y-5">
@@ -30,7 +31,8 @@ export function Templates() {
       <Async q={q}>{(list) => (
         <div className="grid gap-5 lg:grid-cols-[340px_1fr]">
           <div className="space-y-2">
-            {list.map((t) => {
+            {list.length > 12 && <div className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text3" /><Input className="pl-9" placeholder={`Find a template (${list.length})`} value={find} onChange={(e) => setFind(e.target.value)} /></div>}
+            {list.filter((t) => !find || `${t.name} ${t.specialty}`.toLowerCase().includes(find.toLowerCase())).map((t) => {
               const [Icon, hex] = look(t.specialty)
               return (
                 <button key={t.id} type="button" onClick={() => setSel(t.id)}

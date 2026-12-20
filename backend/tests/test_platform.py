@@ -43,7 +43,7 @@ def test_task_visibility_scoped(client):
 def test_alerts_and_read_all(client, admin):
     a = client.get("/api/platform/alerts", headers=admin).json()
     assert a["counts"]["unread"] >= 1 and a["counts"]["urgent"] >= 1 and a["earlier"]
-    first = a["today"][0]
+    first = (a["today"] or a["earlier"])[0]  # seeded alerts can fall on yesterday in India time just after midnight
     assert client.post(f"/api/platform/alerts/{first['id']}/read", headers=admin).json()["read"]
     client.post("/api/platform/alerts/read-all", headers=admin)
     assert client.get("/api/platform/alerts?filter=unread", headers=admin).json()["counts"]["unread"] == 0

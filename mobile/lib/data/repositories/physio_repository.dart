@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../device/pose.dart';
 import '../../ui/core/i18n.dart';
 import '../../ui/core/widgets/figure_anim.dart';
@@ -279,6 +281,19 @@ class PhysioRepository extends Repository {
   String gifUrl(PhysioExercise e) => absoluteUrl(e.gifUrl.isNotEmpty
       ? e.gifUrl
       : '/api/library/figures/${e.drawing.isEmpty || e.drawing.startsWith('rec:') ? 'generic' : e.drawing}.gif');
+
+  /// Downloads an exercise GIF to share as a file; null when it cannot be had
+  /// (offline, server error, or the answer is not a GIF).
+  Future<Uint8List?> gifBytes(String url) async {
+    try {
+      final b = await api.download(url);
+      // "GIF87a" / "GIF89a"
+      final isGif = b.length > 6 && b[0] == 0x47 && b[1] == 0x49 && b[2] == 0x46 && b[3] == 0x38;
+      return isGif ? b : null;
+    } catch (_) {
+      return null;
+    }
+  }
 
   // ------------------------------------------------------------------ record a new exercise (staff)
   /// Sends a recorded exercise (stick-figure keyframes and numbers only, never

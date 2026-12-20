@@ -25,5 +25,19 @@ export const moduleTheme: Record<ModuleKey, {
  */
 export const chartPalette = ['#3B5BDB', '#D9822B', '#109B8E', '#C9A227', '#B5527A', '#7A5AC8', '#3F8F5A', '#4C8BD6']
 
+/**
+ * Quiet badge colours for each chartPalette slot: [tint background, same-hue text, hairline border].
+ * Text on tint is ≥ 5.5:1 (WCAG AA). Use for categorical labels (groups, numbered parts), never for status.
+ */
+export const chartTints: [bg: string, fg: string, border: string][] = [
+  ['#EBEFFB', '#3654C9', '#C8D1F5'], ['#FBF2EA', '#8D541C', '#F4DCC4'], ['#E7F5F4', '#0B6C63', '#BCE3DF'], ['#FAF6E9', '#776017', '#F0E5C3'],
+  ['#F8EEF2', '#964465', '#EACFDA'], ['#F2EEFA', '#6A4EAE', '#DAD1F0'], ['#ECF4EE', '#306D44', '#C9E0D1'], ['#EDF3FB', '#366398', '#CDDFF4'],
+]
+/** Inline style for a categorical badge in palette slot `i`. */
+export const chartTintStyle = (i: number) => {
+  const [background, color, border] = chartTints[((i % chartTints.length) + chartTints.length) % chartTints.length]
+  return { background, color, boxShadow: `inset 0 0 0 1px ${border}` }
+}
+
 /** Neutral ink for chart axes, gridlines and tooltips. */
 export const chartInk = { axis: '#667085', grid: '#EEF0F3', tooltipBorder: '#E4E7EC' }

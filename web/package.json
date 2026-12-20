@@ -8,9 +8,10 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types --no-warnings --test scripts/figures.test.mjs"
+    "test": "node --experimental-strip-types --no-warnings --test scripts/figures.test.mjs scripts/recording.test.mjs"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "^1.5.0",
     "@tanstack/react-query": "^5.108.9",
     "clsx": "^2.1.1",
     "lucide-react": "^1.94.0",

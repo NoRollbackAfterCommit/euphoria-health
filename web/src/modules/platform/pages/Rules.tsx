@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowRight, BookText, CheckCircle2, FilePlus2, GitBranch, Languages, ListChecks, Send, Settings2 } from 'lucide-react'
+import { ArrowRight, BookText, CheckCircle2, FilePlus2, GitBranch, Languages, ListChecks, Search, Send, Settings2 } from 'lucide-react'
 import { useState } from 'react'
 import {
   ApprovalBar, Async, Avatar, Button, Card, EmptyState, Field, Input, Modal, PageTitle, Select, StatusChip, Steps, Tabs, Textarea, clsx,
@@ -23,10 +23,14 @@ type StatusF = 'all' | 'draft' | 'in_review' | 'approved'
 const ruleStatus = (s: string) =>
   s === 'approved' ? <StatusChip status="good">Approved</StatusChip> : s === 'in_review' ? <StatusChip status="watch">In review</StatusChip> : <StatusChip status="neutral">Draft</StatusChip>
 
+const RULES_PAGE = 40 // the library adds ~75 message templates
+
 export function Rules() {
   const [status, setStatus] = useState<StatusF>('all')
   const [sel, setSel] = useState<Item | null>(null)
   const [creating, setCreating] = useState(false)
+  const [find, setFind] = useState('')
+  const [shown, setShown] = useState(RULES_PAGE)
   const list = useQuery({ queryKey: ['platform', 'rules', status], queryFn: () => api<{ counts: Record<StatusF, number>; items: Item[] }>(`/platform/rules?status=${status}`) })
   const current = sel ?? list.data?.items.find((i) => i.kind === 'template' && i.status === 'in_review') ?? list.data?.items[0]
   return (
@@ -38,7 +42,10 @@ export function Rules() {
       <Async q={list}>{(d) => d.items.length === 0 ? <Card><EmptyState icon={BookText} title="Nothing here" /></Card> : (
         <div className="grid gap-5 xl:grid-cols-[420px_minmax(0,1fr)]">
           <div className="space-y-2">
-            {d.items.map((i) => {
+            {d.items.length > 12 && <div className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text3" /><Input className="pl-9" placeholder="Find by name or module" value={find} onChange={(e) => { setFind(e.target.value); setShown(RULES_PAGE) }} /></div>}
+            {(() => { const hits = d.items.filter((i) => !find || `${i.name} ${i.key} ${(moduleName[asModule(i.module)] ?? i.module)}`.toLowerCase().includes(find.toLowerCase())); return (<>
+            {hits.length === 0 && <p className="py-4 text-center text-[13px] text-text3">Nothing matches</p>}
+            {hits.slice(0, shown).map((i) => {
               const on = current?.id === i.id
               return (
                 <button key={i.id} onClick={() => setSel(i)}
@@ -57,6 +64,8 @@ export function Rules() {
                 </button>
               )
             })}
+            {hits.length > shown && <div className="flex items-center justify-center gap-3 pt-1 text-[13px] text-text3">Showing {shown} of {hits.length}<Button variant="secondary" size="sm" onClick={() => setShown(shown + RULES_PAGE)}>Show more</Button></div>}
+            </>) })()}
           </div>
           {current && (current.kind === 'template' ? <TemplateDetail id={current.id} /> : <PackDetail id={current.id} />)}
         </div>

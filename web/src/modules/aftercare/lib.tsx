@@ -5,7 +5,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useResetOn } from '../../lib/hooks'
-import { clsx, IconBubble, type Status, MetaChip } from '../../components/ui'
+import { clsx, IconBubble, type Status, MetaChip, statusTone } from '../../components/ui'
 import { LANG_LABEL, mmss } from '../../lib/format'
 import type { Patient } from '../../lib/types'
 
@@ -68,7 +68,7 @@ export function waiting(min: number) {
 
 /** A reply shown as a coloured pill: red flag, unclear, or the matched answer. */
 export function AnswerPill({ a, lang = 'en' }: { a: Pick<Answer, 'is_red_flag' | 'is_unclear' | 'matched_label' | 'matched_label_bn' | 'matched_key'>; lang?: string }) {
-  if (a.is_red_flag) return <span className="inline-flex h-7 items-center gap-1.5 rounded-md bg-[#D92D20] px-2 text-[12.5px] font-semibold text-white"><Siren className="size-3.5" />{a.matched_label ?? 'Yes'} · red flag</span>
+  if (a.is_red_flag) return <span className={clsx('inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[12.5px] font-semibold', statusTone.critical)}><Siren className="size-3.5" />{a.matched_label ?? 'Yes'} · red flag</span>
   if (a.is_unclear) return <span className="inline-flex h-7 items-center gap-1.5 rounded-md bg-watch-bg px-2 text-[12.5px] font-semibold text-watch"><CircleHelp className="size-3.5" />Unclear</span>
   const label = lang === 'bn' ? a.matched_label_bn ?? a.matched_label : a.matched_label
   const good = ['no', 'yes_all', 'yes'].includes(a.matched_key ?? '')
@@ -181,8 +181,7 @@ export function DayDots({ calls }: { calls: { day: number; status: string; flag?
         return (
           <div key={c.day} className="flex items-center">
             {i > 0 && <span className="h-0.5 w-5 bg-line" />}
-            <span title={`Day ${c.day}: ${s.label}`} className="inline-flex size-7 items-center justify-center rounded-full text-[11.5px] font-semibold text-white"
-              style={{ background: c.flag ? '#D92D20' : s.hex }}>{c.flag ? <Siren className="size-3.5" /> : `D${c.day}`}</span>
+            <span title={`Day ${c.day}: ${c.flag ? 'red flag' : s.label}`} className={clsx('inline-flex size-7 items-center justify-center rounded-full border text-[11.5px] font-semibold', statusTone[c.flag ? 'critical' : s.status])}>{c.flag ? <Siren className="size-3.5" /> : `D${c.day}`}</span>
           </div>
         )
       })}

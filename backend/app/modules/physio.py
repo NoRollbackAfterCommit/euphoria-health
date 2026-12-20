@@ -7,7 +7,7 @@ import uuid
 from datetime import date, datetime, timedelta
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.engine import Connection
 
@@ -343,21 +343,27 @@ def send_programme(prog_id: uuid.UUID, body: SendIn, user: CurrentUser = Depends
 # ============================================================================ P04/P05 Exercise library & set-up
 
 @router.get("/exercises")
-def exercises(joint: str | None = None, search: str | None = None, user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
+def exercises(joint: str | None = None, search: str | None = None, region: str | None = None, limit: int | None = Query(None, ge=1, le=1000),
+              offset: int = Query(0, ge=0), user: CurrentUser = Depends(staff_only), db: Connection = Depends(get_db)):
+    """The organisation's exercise library (the whole Euphoria library once adopted, ~225). `limit`/`offset` page it."""
     rows = q(db, """select e.id, e.key, e.name, e.name_bn, e.body_region, e.joints_measured, e.drawing_key, e.is_active,
                            s.angle_min, s.angle_max, s.default_target_angle, s.default_hold_seconds, s.camera_position,
                            (select count(distinct pr.patient_id) from physio.programme_exercise pe join physio.programme pr on pr.id=pe.programme_id
                             where pe.exercise_id=e.id and pr.status='active' and cardinality(pe.days_of_week)>0) patients
                     from physio.exercise e left join physio.exercise_setting s on s.exercise_id=e.id
                     where e.org_id=:o and (cast(:j as text) is null or :j = any(e.joints_measured))
-                      and (cast(:q as text) is null or e.name ilike '%'||:q||'%' or e.name_bn ilike '%'||:q||'%')
-                    order by e.body_region, e.name""", o=str(user.org_id), j=joint, q=search)
+                      and (cast(:q as text) is null or e.name ilike '%'||:q||'%' or e.name_bn ilike '%'||:q||'%' or e.key ilike '%'||:q||'%')
+                      and (cast(:r as text) is null or e.body_region = :r)
+                    order by e.body_region, e.name""", o=str(user.org_id), j=joint, q=search, r=region)
+    total = len(rows)
+    if limit is not None or offset:
+        rows = rows[offset: offset + limit if limit is not None else None]
     for r in rows:
         r["state"] = "limits_not_set" if r["angle_max"] is None else ("not_in_use" if not r["is_active"] or not r["patients"] else "ready")
         r["recorded"] = (r["drawing_key"] or "").startswith("rec:")
         r["gif_url"] = gif_url(r["id"])
     joints = sorted({j for r in q(db, "select unnest(joints_measured) j from physio.exercise where org_id=:o", o=str(user.org_id)) for j in [r["j"]]})
-    return {"items": rows, "joints": joints}
+    return {"items": rows, "joints": joints, "total": total}
 
 
 @router.get("/exercises/{eid}")

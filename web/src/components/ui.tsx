@@ -142,6 +142,15 @@ export function StatusChip({ status, children, icon }: { status: Status; childre
   )
 }
 
+/**
+ * Classes for small status badges (counters, scores, day dots): status tint, same-hue text (AA), hairline border.
+ * Pair with the `border` class. Status colours are for status only; categorical labels use chartTintStyle.
+ */
+export const statusTone: Record<Status, string> = {
+  critical: 'border-[#FECDCA] bg-critical-bg text-critical', watch: 'border-[#F7D9A8] bg-watch-bg text-watch',
+  good: 'border-[#ABEFC6] bg-good-bg text-good', info: 'border-[#C7D0FB] bg-info-bg text-info', neutral: 'border-line bg-neutral-bg text-neutral',
+}
+
 /** Status chip straight from a module's state map entry (label + status, optional icon). */
 export type StatusMeta = { label: string; status: Status; icon?: LucideIcon }
 export const MetaChip = ({ m }: { m: StatusMeta }) => <StatusChip status={m.status} icon={m.icon}>{m.label}</StatusChip>

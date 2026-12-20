@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, CheckCircle2, FlaskConical, Lock, Plus, Send, Siren, Trash2, Volume2 } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ApprovalBar, Async, BackLink, Button, Card, Input, LocalAIBadge, Panel, Select, StatusChip, Textarea, Toggle, clsx } from '../../../components/ui'
+import { ApprovalBar, Async, BackLink, Button, Card, Input, LocalAIBadge, Panel, Select, StatusChip, Textarea, Toggle, clsx, statusTone } from '../../../components/ui'
 import { api, post, put } from '../../../lib/api'
 import { useAuth } from '../../../lib/auth'
 
@@ -105,7 +105,7 @@ function Editor({ d }: { d: Q }) {
             <Button disabled={!reply} loading={test.isPending} onClick={() => test.mutate()}>Test</Button>
           </div>
           {test.data && (
-            <div className={clsx('mt-3 flex items-center gap-3 rounded-lg p-3', test.data.result === 'red_flag' ? 'bg-[#D92D20] text-white' : test.data.result === 'no_match' ? 'bg-watch-bg' : 'bg-good-bg')}>
+            <div className={clsx('mt-3 flex items-center gap-3 rounded-lg p-3', test.data.result === 'red_flag' ? clsx('border', statusTone.critical) : test.data.result === 'no_match' ? 'bg-watch-bg' : 'bg-good-bg')}>
               {test.data.result === 'red_flag' ? <Siren className="size-6" /> : test.data.result === 'no_match' ? <AlertTriangle className="size-6 text-watch" /> : <CheckCircle2 className="size-6 text-good" />}
               <div><div className="font-semibold">{test.data.matched ? `Matched “${test.data.matched.label_en}”` : 'No answer matched'}</div><div className="text-[13px] opacity-90">{test.data.what_happens}</div></div>
             </div>

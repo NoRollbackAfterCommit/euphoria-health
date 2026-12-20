@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, Bot, CheckCircle2, Hourglass, Inbox, MessageSquareReply, Paperclip, Pencil, Plus, Sparkles, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ApprovalBar, Async, Avatar, Button, Card, EmptyState, LocalAIBadge, ModuleHero, Select, Textarea, clsx } from '../../../components/ui'
+import { ApprovalBar, Async, Avatar, Button, Card, EmptyState, LocalAIBadge, ModuleHero, Select, Textarea, clsx, statusTone } from '../../../components/ui'
 import { api, post, put } from '../../../lib/api'
 import { useAuth } from '../../../lib/auth'
 import { fmtDate, fmtDateTime } from '../../../lib/format'
@@ -41,9 +41,8 @@ export function Queries() {
 
 function Countdown({ d }: { d: number | null }) {
   if (d == null) return null
-  const col = d <= 1 ? '#D92D20' : d <= 2 ? '#D9822B' : '#17A05D'
   return (
-    <span className="inline-flex flex-col items-center justify-center rounded-lg px-2.5 py-1 text-white" style={{ background: col }}>
+    <span className={clsx('inline-flex flex-col items-center justify-center rounded-lg border px-2.5 py-1', statusTone[d <= 1 ? 'critical' : d <= 2 ? 'watch' : 'good'])}>
       <span className="text-[19px] font-semibold leading-7">{Math.max(d, 0)}</span><span className="text-[10px] font-semibold uppercase">{d === 1 ? 'day' : 'days'}</span>
     </span>
   )

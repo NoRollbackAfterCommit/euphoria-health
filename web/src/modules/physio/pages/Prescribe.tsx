@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, CheckCircle2, Minus, Plus, Save, Send, Smartphone } from 'lucide-react'
+import { Bell, CheckCircle2, Minus, Plus, Save, Search, Send, Smartphone } from 'lucide-react'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { Async, BackLink, Button, Card, StickyBar, Field, Input, Modal, PageTitle, Panel, SampleDataChip, Select, StatusChip, Textarea, Toggle, clsx } from '../../../components/ui'
@@ -10,6 +10,7 @@ import { ExerciseFigure } from '../lib'
 import type { ProgrammeEdit, ProgrammeSaved, ProgrammeSent } from '../types'
 
 type Row = { exercise_id: string; name: string; name_bn: string | null; drawing_key: string | null; sets: number; repetitions: number; hold_seconds: number | null; target_angle: number | null; side: string; days_of_week: number[]; enabled: boolean; changed?: boolean }
+const LIB_MAX = 60 // exercises listed at once in "Add from the library" (~225 in all)
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 const bnNum = (n: number | string) => String(n).replace(/\d/g, (x) => '০১২৩৪৫৬৭৮৯'[+x])
 
@@ -34,6 +35,7 @@ export function Prescribe() {
   const [reminder, setReminder] = useState('08:30')
   const [msg, setMsg] = useState('')
   const [lib, setLib] = useState(false)
+  const [find, setFind] = useState('')
   useResetOn([q.data], () => {
     if (!q.data) return
     setRows(q.data.exercises.map((e) => ({ ...e, enabled: (e.days_of_week ?? []).length > 0, days_of_week: (e.days_of_week ?? []).length ? e.days_of_week : [1, 2, 3, 4, 5, 6] })))
@@ -117,14 +119,23 @@ export function Prescribe() {
           </div>
         </div>
         <Modal open={lib} onClose={() => setLib(false)} title="Add from the library" wide>
+          {(() => {
+            const left = d.library.filter((e) => !rows.some((r) => r.exercise_id === e.id))
+            const hits = left.filter((e) => !find || [e.name, e.name_bn ?? '', e.body_region ?? ''].some((x) => x.toLowerCase().includes(find.toLowerCase())))
+            return (<>
+          <div className="relative mb-3"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text3" /><Input className="pl-9" autoFocus placeholder={`Find an exercise (${left.length} in the library)`} value={find} onChange={(e) => setFind(e.target.value)} /></div>
+          {hits.length > LIB_MAX && <p className="mb-2 text-[12.5px] text-text3">Showing {LIB_MAX} of {hits.length}. Type to narrow the list.</p>}
+          {hits.length === 0 && <p className="py-6 text-center text-[13px] text-text3">No exercise matches</p>}
           <div className="grid gap-3 sm:grid-cols-2">
-            {d.library.filter((e) => !rows.some((r) => r.exercise_id === e.id)).map((e) => (
+            {hits.slice(0, LIB_MAX).map((e) => (
               <button key={e.id} className="flex items-center gap-3 rounded-lg border border-line p-3 text-left hover:border-physio-500 cursor-pointer"
                 onClick={() => { setRows((r) => [...r, { exercise_id: e.id, name: e.name, name_bn: e.name_bn, drawing_key: e.drawing_key, sets: 2, repetitions: 10, hold_seconds: e.default_hold_seconds, target_angle: e.default_target_angle, side: 'both', days_of_week: [1, 2, 3, 4, 5, 6], enabled: true, changed: true }]); setLib(false) }}>
                 <ExerciseFigure drawing={e.drawing_key} size={52} /><div><div className="font-semibold">{e.name}</div><div className="text-[12.5px] text-text3">{e.body_region} · {e.name_bn}</div></div>
               </button>
             ))}
           </div>
+            </>)
+          })()}
         </Modal>
       </div>
     )}</Async>

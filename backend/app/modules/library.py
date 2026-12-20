@@ -222,6 +222,24 @@ def adopt(body: AdoptIn, user: CurrentUser = Depends(EDIT), db: Connection = Dep
     return {"adopted": len(done), "items": results}
 
 
+class AdoptAllIn(BaseModel):
+    kinds: list[str] | None = Field(default=None, max_length=10)
+
+
+@router.post("/adopt-all")
+def adopt_all(body: AdoptAllIn | None = None, user: CurrentUser = Depends(EDIT), db: Connection = Depends(get_db)):
+    """Starter catalogue: adopt every library item not yet in this hospital's catalogue (idempotent; existing rows kept)."""
+    kinds = (body.kinds if body else None) or None
+    bad = [k for k in kinds or [] if k not in adoption.ADOPTABLE]
+    if bad:
+        raise HTTPException(422, f"Not adoptable: {', '.join(bad)}")
+    out = adoption.adopt_all(db, user.org_id, kinds, user.id)
+    total = sum(v["adopted"] + v["linked"] for v in out.values())
+    if total:
+        audit(db, user, "platform", "library.adopt_all", "library.adoption", None, after={"kinds": out})
+    return {"adopted": sum(v["adopted"] for v in out.values()), "linked": sum(v["linked"] for v in out.values()), "kinds": out}
+
+
 @router.get("/updates")
 def updates(user: CurrentUser = Depends(VIEW), db: Connection = Depends(get_db)):
     items = adoption.updates(db, user.org_id)

@@ -7,7 +7,7 @@ import { useResetOn } from '../../../lib/hooks'
 import { api, post } from '../../../lib/api'
 import { IfCan, useAuth } from '../../../lib/auth'
 import { fmtDateTime, fmtTime, LANG_LABEL, mmss } from '../../../lib/format'
-import { chartPalette } from '../../theme'
+import { chartTintStyle } from '../../theme'
 import { ReportStatusChip, who, type Patient, type ReportStatus } from '../lib'
 
 type Exp = {
@@ -56,7 +56,7 @@ export function ExplanationPreview() {
                 <div className="space-y-2">
                   {d.parts.map((p) => (
                     <div key={p.position} className="flex items-center gap-3 rounded-lg border border-line px-3 py-2.5">
-                      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg font-semibold text-white" style={{ background: chartPalette[(p.position + 3) % chartPalette.length] }}>{p.position}</span>
+                      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg font-semibold" style={chartTintStyle(p.position + 3)}>{p.position}</span>
                       <div className="min-w-0 flex-1 leading-tight">
                         <div className="truncate font-semibold text-[14px]">{p.template ?? 'Wording'}</div>
                         <div className="truncate text-[12.5px] text-text3">v{p.version} · {p.approved_by ?? '—'}</div>
@@ -129,7 +129,7 @@ function Phone({ d }: { d: Exp }) {
           {d.parts.map((p) => (
             <div key={p.position} className="relative rounded-lg bg-[#DCF8C6] px-3 py-2 pr-8 text-[14.5px] leading-6 shadow-sm">
               {p.text}
-              <span className="absolute right-2 top-2 inline-flex size-5 items-center justify-center rounded-full text-[11px] font-semibold text-white" style={{ background: chartPalette[(p.position + 3) % chartPalette.length] }}>{p.position}</span>
+              <span className="absolute right-2 top-2 inline-flex size-5 items-center justify-center rounded-full text-[11px] font-semibold" style={chartTintStyle(p.position + 3)}>{p.position}</span>
             </div>
           ))}
         </div>

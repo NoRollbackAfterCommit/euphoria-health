@@ -23,6 +23,8 @@ if [ ! -f .env ]; then
   sudo cp env.example .env
   sudo sed -i \"s#^SITE_ADDRESS=.*#SITE_ADDRESS=$SITE#; s#^DB_PASSWORD=.*#DB_PASSWORD=\$(openssl rand -hex 16)#; s#^EH_JWT_SECRET=.*#EH_JWT_SECRET=\$(openssl rand -hex 32)#\" .env
 fi
+# A Google Cloud VM is a cloud deployment: older .env files predate this setting.
+grep -q '^EH_DEPLOYMENT=' .env || echo 'EH_DEPLOYMENT=cloud' | sudo tee -a .env >/dev/null
 sudo docker compose -f docker-compose.yml --env-file .env up -d --build
 sudo docker compose -f docker-compose.yml ps"
 echo "Staging: https://$SITE   (demo sign-in 9000000000, code 123456)"

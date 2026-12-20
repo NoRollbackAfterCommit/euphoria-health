@@ -4,8 +4,9 @@
     python -m seeds.run --only reports,claims # core + just these seed modules
     python -m seeds.run --indexes-only        # apply db/indexes.sql + db/library.sql to an existing database (no reset)
 Seeds: seeds/core.py first, then every other seeds/<module>.py in name order, then the clinical library content packs
-(backend/library/packs/*.json, published as the first `euphoria` release; nothing is adopted into the demo hospital, whose
-own sample catalogue comes from the module seeds).
+(backend/library/packs/*.json, published as the first `euphoria` release), then the starter catalogue: every library item
+is adopted into the demo hospital (app/library/adopt.py adopt_all; rows the module seeds created under the same key are
+kept as they are, so the sample data and tests keep their own units, exercises and templates).
 Each seed module defines `seed(db, ctx)`; ctx is a dict of shared ids (org, users, patients, wards...).
 All names are sample data (Meghna Hospital, Kolkata is invented).
 """
@@ -57,6 +58,12 @@ def load_library() -> None:
     print(f"library packs: {out['status']}" + (f" ({counts.get('items', 0)} items in {len(counts.get('packs') or {})} packs)" if rel else ""))
     for pack, errs in (out.get("skipped_packs") or {}).items():
         print(f"  left out pack {pack}: {errs[0]}" + (f" (+{len(errs) - 1} more)" if len(errs) > 1 else ""))
+    from app.library.adopt import adopt_all_orgs
+    with engine.begin() as db:
+        res = adopt_all_orgs(db)
+    for org, kinds in res.items():
+        print(f"starter catalogue ({org}): " + ", ".join(f"{k} {v['adopted'] + v['already']}" for k, v in kinds.items())
+              + f" items adopted; kept as seeded: {sum(v['kept'] for v in kinds.values())}")
 
 
 def main() -> None:

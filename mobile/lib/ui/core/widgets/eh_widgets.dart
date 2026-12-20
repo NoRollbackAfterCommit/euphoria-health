@@ -1163,3 +1163,78 @@ class AppMark extends StatelessWidget {
     return Row(mainAxisSize: MainAxisSize.min, children: [mark, const SizedBox(width: 10), Text('Euphoria Health', style: ehHeading(17, weight: FontWeight.w700))]);
   }
 }
+
+// ---------------------------------------------------------------------------
+// Pain scale (0–10). Muted severity bands from the status palette: 0–3 calm
+// (good), 4–6 moderate (watch), 7–10 severe (critical). Colour is never the
+// only cue: each box carries its number, and the chosen score is repeated
+// with its band word underneath.
+// ---------------------------------------------------------------------------
+
+Tone painTone(int score) => score <= 3 ? Tone.good : (score <= 6 ? Tone.watch : Tone.critical);
+
+String painWord(BuildContext c, int score) => score == 0
+    ? c.tr('No pain', 'ব্যথা নেই', 'दर्द नहीं')
+    : score <= 3
+        ? c.tr('Mild', 'হালকা', 'हल्का')
+        : score <= 6
+            ? c.tr('Moderate', 'মাঝারি', 'मध्यम')
+            : c.tr('Severe', 'তীব্র', 'तेज़');
+
+class PainScale extends StatelessWidget {
+  const PainScale({super.key, required this.value, required this.onChanged});
+  final int? value;
+  final ValueChanged<int> onChanged;
+
+  static Key boxKey(int i) => ValueKey('pain-$i');
+
+  @override
+  Widget build(BuildContext context) {
+    final sel = value;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Wrap(spacing: 6, runSpacing: 6, children: [
+        for (var i = 0; i <= 10; i++)
+          Builder(builder: (context) {
+            final t = painTone(i), on = sel == i;
+            return Semantics(
+              button: true,
+              selected: on,
+              label: '${context.n(i)}, ${painWord(context, i)}',
+              excludeSemantics: true,
+              child: InkWell(
+                key: boxKey(i),
+                borderRadius: BorderRadius.circular(10),
+                onTap: () => onChanged(i),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  width: 48,
+                  height: 48,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    // Unselected: the band's pale tint with its dark ink (AA ≥ 4.5:1).
+                    // Selected: solid band colour, white number, dark outline ring.
+                    color: on ? t.fg : t.bg,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: on ? EhColors.midnight : t.fg.withValues(alpha: 0.28), width: on ? 2.5 : 1),
+                    boxShadow: on ? [BoxShadow(color: t.fg.withValues(alpha: 0.25), blurRadius: 6, offset: const Offset(0, 2))] : null,
+                  ),
+                  child: Text(context.n(i), style: ehHeading(18, color: on ? Colors.white : t.fg, weight: on ? FontWeight.w700 : FontWeight.w600)),
+                ),
+              ),
+            );
+          }),
+      ]),
+      const SizedBox(height: 8),
+      Row(children: [
+        Text(context.tr('0 no pain', '০ মানে ব্যথা নেই', '0 मतलब दर्द नहीं'), style: const TextStyle(color: EhColors.text3, fontSize: 13)),
+        const Spacer(),
+        Text(context.tr('10 very bad', '১০ মানে খুব বেশি', '10 मतलब बहुत ज़्यादा'), style: const TextStyle(color: EhColors.text3, fontSize: 13)),
+      ]),
+      if (sel != null) ...[
+        const SizedBox(height: 10),
+        StatusChip('${context.tr('Your answer', 'আপনার উত্তর', 'आपका जवाब')}: ${context.n(sel)} · ${painWord(context, sel)}',
+            tone: painTone(sel), big: true),
+      ],
+    ]);
+  }
+}

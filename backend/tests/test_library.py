@@ -578,3 +578,20 @@ def test_verify_flags_keep_items_unchecked_and_ddd_only_in_grams(client, admin):
                                                      i=[str(i["target_id"]) for i in out["items"]])}
         run(db, "delete from infection.antibiotic where code like 'TST\\_%'")
     assert ddd["TST_COLISTIN"] is None and float(ddd["TST_AMOX"]) == 1.5
+
+
+def test_worker_verifies_stale_items_in_batches(monkeypatch):
+    monkeypatch.setattr(settings, "library_sync", "off")
+    assert verify.verify_due() == 0  # off unless library sync is on
+    monkeypatch.setattr(settings, "library_sync", "on")
+    with engine.begin() as db:
+        run(db, "update library.concept set verified_at = null where source_key = 'euphoria'")
+    calls = []
+    monkeypatch.setattr(verify, "verify_concepts", lambda db, ids=None, online=None, **_: calls.append((len(ids), online)) or {})
+    assert verify.verify_due(batch=7) == 7 and calls == [(7, True)]
+    with engine.connect() as other:  # another worker holds the lock: this one skips
+        tx = other.begin()
+        other.exec_driver_sql("select pg_advisory_xact_lock(%s)", (verify.VERIFY_LOCK,))
+        assert verify.verify_due(batch=7) == 0
+        tx.rollback()
+    assert "verify" in worker.jobs()

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, Ban, Building2, CheckCircle2, Landmark, Scissors, Send, TrendingDown, Undo2 } from 'lucide-react'
 import { useState } from 'react'
-import { Async, Card, Chip, ModuleHero } from '../../../components/ui'
+import { Async, Card, Chip, ModuleHero, clsx, statusTone } from '../../../components/ui'
 import { BarsChart, Donut } from '../../../components/charts'
 import { api } from '../../../lib/api'
 
@@ -10,7 +10,8 @@ type Out = { period: number; payer: string; sent: number; came_back: number; rea
   focus: Dept | null; amount_at_risk: string; open_to_appeal: number; split: { settled: number; deducted: number; rejected: number } }
 
 const REASON_COLOR: Record<string, string> = { missing_doc: '#D92D20', mismatch: '#7A5AC8', outside_package: '#D9822B', signature: '#B5527A', late_query: '#3A7CC0' }
-const rateColor = (r: number) => (r >= 20 ? '#D92D20' : r >= 15 ? '#D9822B' : r >= 10 ? '#D48806' : '#17A05D')
+/** Share of claims sent back: 20%+ critical, 10–19% watch, under 10% good. */
+const rateTone = (r: number) => statusTone[r >= 20 ? 'critical' : r >= 10 ? 'watch' : 'good']
 
 export function Outcomes() {
   const [period, setPeriod] = useState(90)
@@ -73,7 +74,7 @@ export function Outcomes() {
             <div className="mt-4 grid gap-2 md:grid-cols-2 xl:grid-cols-3">
               {o.departments.map((x) => (
                 <div key={x.department} className="flex items-center gap-3 rounded-lg border border-line p-3">
-                  <span className="inline-flex h-12 w-14 flex-col items-center justify-center rounded-lg text-white" style={{ background: rateColor(x.rate) }}>
+                  <span className={clsx('inline-flex h-12 w-14 flex-col items-center justify-center rounded-lg border', rateTone(x.rate))}>
                     <span className="text-[15px] font-semibold leading-5">{x.rate}%</span><span className="text-[10px]">back</span></span>
                   <div className="min-w-0 flex-1"><div className="font-semibold">{x.department}</div><div className="truncate text-[12.5px] text-text2">{x.main_reason}</div></div>
                   <div className="text-right text-[12px] text-text3">{x.came_back}/{x.sent}<div>{x.amount_at_risk}</div></div>

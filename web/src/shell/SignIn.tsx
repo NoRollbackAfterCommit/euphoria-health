@@ -1,14 +1,24 @@
 import { useQuery } from '@tanstack/react-query'
-import { Building2, KeyRound, Lock, RotateCw, Server, ShieldCheck, UserCheck } from 'lucide-react'
+import { Building2, FlaskConical, KeyRound, Lock, RotateCw, Server, ShieldCheck, UserCheck, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Field, Input, Select, clsx } from '../components/ui'
 import { api, post, tokenStore } from '../lib/api'
+import { type Deployment, useDeployment } from '../lib/deployment'
 
-const trust = [
-  { icon: Server, title: 'Data stays on your hospital server', text: 'AI runs inside the hospital network. No cloud calls.' },
-  { icon: UserCheck, title: 'A person signs off', text: 'Every AI draft is reviewed and approved by staff.' },
-  { icon: KeyRound, title: 'No passwords', text: 'One-time codes to your registered phone or email.' },
-]
+type Cue = { icon: LucideIcon; title: string; text: string }
+const signOff: Cue = { icon: UserCheck, title: 'A person signs off', text: 'Every AI draft is reviewed and approved by staff.' }
+const noPasswords: Cue = { icon: KeyRound, title: 'No passwords', text: 'One-time codes to your registered phone or email.' }
+
+/** Where-the-data-lives claims follow the server (EH_DEPLOYMENT, AI engines): only a hospital server with real engines says "no cloud". */
+function trustCues(d: Deployment): Cue[] {
+  if (!d.known) return [signOff, noPasswords]
+  const where: Cue = d.cloud
+    ? { icon: FlaskConical, title: 'Staging environment', text: d.demoAI ? 'Hosted test server with sample data. AI: demonstration mode.' : 'Hosted test server with sample data.' }
+    : d.demoAI
+      ? { icon: Server, title: 'Data stays on your hospital server', text: 'AI: demonstration mode until the local models are installed.' }
+      : { icon: Server, title: 'Data stays on your hospital server', text: 'AI runs inside the hospital network. No cloud calls.' }
+  return [where, signOff, noPasswords]
+}
 
 type Lang = 'en' | 'bn' | 'hi'
 const T: Record<Lang, { title: string; login: string; send: string; code: string; signIn: string; other: string; resend: string; hospital: string }> = {
@@ -45,6 +55,7 @@ export function SignIn() {
   const [err, setErr] = useState<string>()
   const [busy, setBusy] = useState(false)
   const [lang, setLang] = useState<Lang>((localStorage.getItem('eh_lang') as Lang) || 'en')
+  const deployment = useDeployment()
   const orgs = useQuery({ queryKey: ['orgs'], queryFn: () => api<{ id: string; name: string; city: string }[]>('/auth/organisations'), retry: false })
   const [org, setOrg] = useState('')
   const t = T[lang]
@@ -74,7 +85,7 @@ export function SignIn() {
           <h1 className="text-[30px] leading-[38px] font-semibold tracking-[-0.02em]">Clinical operations, reviewed by your people.</h1>
           <p className="mt-3 text-[15px] leading-6 text-white/70">Lab reports, claims, aftercare, documentation, infection control, physiotherapy and elder care in one hospital system.</p>
           <ul className="mt-10 space-y-5">
-            {trust.map(({ icon: I, title, text }) => (
+            {trustCues(deployment).map(({ icon: I, title, text }) => (
               <li key={title} className="flex gap-3.5">
                 <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-white/15 text-[#a9b8ff]"><I className="size-4" strokeWidth={1.9} aria-hidden /></span>
                 <div><div className="text-[14px] font-medium">{title}</div><div className="text-[13px] text-white/60">{text}</div></div>
@@ -83,8 +94,13 @@ export function SignIn() {
           </ul>
         </div>
         <div className="flex items-center gap-4 text-[12px] text-white/50">
-          <span className="inline-flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-[#12b76a]" aria-hidden />Local AI running</span>
-          <span>Nothing leaves the hospital</span>
+          {deployment.known && (deployment.hospitalAI ? <>
+            <span className="inline-flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-[#12b76a]" aria-hidden />Local AI running</span>
+            <span>Nothing leaves the hospital</span>
+          </> : <>
+            <span className="inline-flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-[#fdb022]" aria-hidden />{deployment.cloud ? 'Staging environment' : 'Hospital server'}</span>
+            <span>{deployment.demoAI ? 'AI: demonstration mode' : 'AI engines on this server'}</span>
+          </>)}
         </div>
       </div>
 

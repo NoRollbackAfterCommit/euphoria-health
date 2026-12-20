@@ -152,6 +152,30 @@ def verify_concepts(db: Connection, ids: list | None = None, system: str | None 
     return counts
 
 
+VERIFY_LOCK = 7_418_221  # pg advisory lock: one worker verifies at a time
+
+
+def verify_due(batch: int = ONLINE_LIMIT // 2) -> int:
+    """Worker job (EH_LIBRARY_SYNC=on): re-verify the clinical items checked longest ago (never checked first), a batch per
+    tick, so every item is re-checked against the official sources about every EH_LIBRARY_CHECK_HOURS. A batch stays under
+    the online call budget, so items not reached keep their last result instead of falling back to unchecked."""
+    if not settings.library_sync_on:
+        return 0
+    from ..db import engine
+    with engine.begin() as db:
+        if not scalar(db, "select pg_try_advisory_xact_lock(:k)", k=VERIFY_LOCK):
+            return 0
+        ids = [r["id"] for r in q(db, """
+            select id from library.concept c
+            where source_key in (select key from library.source where kind = 'clinical') and status = 'active'
+              and (jsonb_array_length(refs) > 0 or (jsonb_typeof(properties->'verify') = 'array' and jsonb_array_length(properties->'verify') > 0))
+              and (verified_at is null or verified_at < now() - make_interval(hours => :h))
+            order by verified_at nulls first limit :n""", h=settings.library_check_hours, n=batch)]
+        if ids:
+            verify_concepts(db, ids=ids, online=True)
+    return len(ids)
+
+
 def review_tasks(db: Connection) -> int:
     """Keep one open "Library check" task per organisation while clinical items have mismatched or retired codes."""
     n = scalar(db, """select count(*) from library.concept where status = 'active' and verification in ('mismatch','retired')

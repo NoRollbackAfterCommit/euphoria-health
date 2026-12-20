@@ -62,7 +62,7 @@ export function Delivery() {
                 { key: 'r', header: 'Report', render: (x) => <span className="text-[13.5px]">{x.panel}</span> },
                 { key: 'c', header: 'Sent by', render: (x) => (
                   <span className="inline-flex items-center gap-1.5 text-[13px]">
-                    <span className={`inline-flex size-7 items-center justify-center rounded-lg text-white ${x.channel === 'whatsapp' ? 'bg-[#25D366]' : 'bg-[#7A5AC8]'}`}>{x.channel === 'whatsapp' ? <MessageCircle className="size-4" /> : <Smartphone className="size-4" />}</span>
+                    <span title={x.channel === 'whatsapp' ? 'WhatsApp' : 'Text message'} className={`inline-flex size-7 items-center justify-center rounded-lg border ${x.channel === 'whatsapp' ? 'border-[#BFE8CF] bg-[#EDF8F1] text-[#146C3A]' : 'border-[#DAD1F0] bg-reports-100 text-reports-700'}`}>{x.channel === 'whatsapp' ? <MessageCircle className="size-4" /> : <Smartphone className="size-4" />}</span>
                     {LANG_NAME[x.language] ?? '—'}
                   </span>) },
                 { key: 'a', header: 'Approved by', render: (x) => x.approved_by ? <div className="leading-tight text-[13px]"><b>{x.approved_by}</b><div className="text-text3">{x.released ? 'Released' : 'Approved'} {fmtTime(x.approved_at)}</div></div> : '—' },

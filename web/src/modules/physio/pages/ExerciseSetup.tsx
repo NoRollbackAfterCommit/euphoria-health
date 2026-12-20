@@ -38,7 +38,7 @@ export function ExerciseSetup() {
         {e.recorded && !e.is_active && (
           <IfCan module="physio" action="approve" waitingFor="a physiotherapist">
             <div className="flex flex-wrap items-center gap-3 rounded-[10px] border border-claims-500/40 bg-claims-100 px-5 py-3.5 text-[14px]">
-              <Video className="size-5 text-claims-700" /><span>Recorded on a phone. Check the movement, limits and cues, then approve it so it can be prescribed.</span>
+              <Video className="size-5 text-claims-700" /><span>Recorded with a camera (phone app or portal). Check the movement, limits and cues, then approve it so it can be prescribed.</span>
               <Button className="ml-auto" icon={BadgeCheck} loading={approve.isPending} onClick={() => approve.mutate()}>Approve for use</Button>
             </div>
           </IfCan>

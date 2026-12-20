@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { ApprovalBar, Async, Avatar, BackLink, Button, Card, LocalAIBadge, Panel, SourceChip, StatusChip, Textarea, Toggle, clsx } from '../../../components/ui'
 import { useAuth } from '../../../lib/auth'
+import { useDeployment } from '../../../lib/deployment'
 import { api, post } from '../../../lib/api'
 import { fmtDate, fmtDateTime, fmtTime, mmss } from '../../../lib/format'
 import { AnswerPill, KIND, KindChip, LangChip, Waveform, Fact, ConditionIcon, waiting, type CallDetail, type QueueItem, Choice } from '../lib'
@@ -45,6 +46,7 @@ export function RedFlagTask() {
 }
 
 function Body({ d }: { d: Task }) {
+  const dep = useDeployment()
   const qc = useQueryClient()
   const { me } = useAuth()
   const k = KIND[d.kind] ?? KIND.routine
@@ -85,7 +87,7 @@ function Body({ d }: { d: Task }) {
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <Panel title="Recording and transcript" color="aftercare" icon={PhoneCall} action={<LocalAIBadge label="Transcribed on hospital server" />}>
+        <Panel title="Recording and transcript" color="aftercare" icon={PhoneCall} action={<LocalAIBadge label={dep.hospitalAI ? 'Transcribed on hospital server' : 'Transcript: demonstration mode'} />}>
           {call?.duration_s ? (
             <Waveform duration={call.duration_s} seed={call.id} startAt={jump}
               markers={[{ at: d.consent_line.at_s, color: '#17A05D', label: 'Consent' },

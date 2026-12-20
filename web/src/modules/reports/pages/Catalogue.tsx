@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Async, Button, Card, Chip, DataTable, EmptyState, Field, IconButton, Input, Modal, ModuleHero, StatusChip, clsx } from '../../../components/ui'
 import { api, post } from '../../../lib/api'
-import { chartPalette } from '../../theme'
+import { chartTintStyle } from '../../theme'
 
 type Test = {
   id: string; code: string; name: string; group: string; unit: string; range: string; critical: string | null
@@ -38,7 +38,7 @@ export function Catalogue() {
         </div>
       </div>
       <Async q={q}>{(all) => {
-        const rows = all.filter((t) => (f === 'all' || t.wording.state === f) && (!term || t.name.toLowerCase().includes(term.toLowerCase())))
+        const rows = all.filter((t) => (f === 'all' || t.wording.state === f) && (!term || `${t.code} ${t.name} ${t.group ?? ''}`.toLowerCase().includes(term.toLowerCase())))
         const pages = Math.max(1, Math.ceil(rows.length / PER))
         return (
           <Card className="p-2">
@@ -47,7 +47,7 @@ export function Catalogue() {
               columns={[
                 { key: 'name', header: 'Test', render: (t) => (
                   <div className="flex items-center gap-3">
-                    <span className="inline-flex size-9 items-center justify-center rounded-lg text-[12px] font-semibold text-white" style={{ background: chartPalette[groups.indexOf(t.group) % chartPalette.length] }}>{t.code.slice(0, 3)}</span>
+                    <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-[12px] font-semibold" style={chartTintStyle(groups.indexOf(t.group))}>{t.code.slice(0, 3)}</span>
                     <div className="leading-tight"><div className="font-semibold">{t.name}</div><div className="text-[12.5px] text-text3">{t.group}</div></div>
                   </div>) },
                 { key: 'unit', header: 'Unit', render: (t) => <span className="rounded-md bg-mist px-2 py-0.5 text-[13px] font-medium">{t.unit}</span> },

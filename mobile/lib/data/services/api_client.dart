@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:http/http.dart' as http;
@@ -57,6 +58,16 @@ class ApiClient {
       ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
     final streamed = await _http.send(req).timeout(const Duration(seconds: 20));
     return _decode(await http.Response.fromStream(streamed));
+  }
+
+  /// Raw bytes of a file (for example an exercise GIF). [url] is a full link or
+  /// an API path; the sign-in token is only sent to this API's own host.
+  Future<Uint8List> download(String url, {Duration timeout = const Duration(seconds: 20)}) async {
+    final uri = url.startsWith('http') ? Uri.parse(url) : _uri(url);
+    final own = uri.host == Uri.parse(baseUrl).host;
+    final r = await _http.get(uri, headers: {if (token != null && own) 'Authorization': 'Bearer $token'}).timeout(timeout);
+    if (r.statusCode >= 400) throw ApiException(r.statusCode, 'Download failed');
+    return r.bodyBytes;
   }
 
   /// Any JSON call (GET, POST, PUT, PATCH, DELETE); the outbox replays actions through this.

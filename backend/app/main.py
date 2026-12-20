@@ -28,9 +28,14 @@ def create_app() -> FastAPI:
                        allow_methods=["*"], allow_headers=["*"])
 
     @api.get("/api/health")
-    def health() -> dict:
-        engines = ai.health()
-        return {"ok": True, "ai": engines["note_model"], "engines": engines, "modules": settings.enabled_modules}
+    def health(probe: bool = True) -> dict:
+        """Public. `deployment` (hospital | cloud) and `ai_mode` (local | partial | stub) let the sign-in page word its
+        claims honestly; `probe=false` skips contacting the engines, for pages that only need those two."""
+        out = {"ok": True, "deployment": settings.deployment_kind, "ai_mode": ai.mode(), "modules": settings.enabled_modules}
+        if probe:
+            engines = ai.health()
+            out.update(ai=engines["note_model"], engines=engines)
+        return out
 
     # A module that fails to import is reported and skipped, so one broken module never takes the API down.
     for name in enabled_files():

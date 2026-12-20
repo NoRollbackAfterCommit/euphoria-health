@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, ArrowRight, CheckCircle2, CloudOff, Cpu, Inbox, LayoutGrid, UserCheck } from 'lucide-react'
+import { AlertTriangle, ArrowRight, CheckCircle2, CloudOff, Cpu, FlaskConical, Inbox, LayoutGrid, UserCheck } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Async, Button, clsx, EmptyState, ModuleHero, Panel, Sparkline, StatusChip, Tabs } from '../../../components/ui'
 import { Donut } from '../../../components/charts'
 import { api } from '../../../lib/api'
 import { useAuth } from '../../../lib/auth'
+import { useDeployment } from '../../../lib/deployment'
 import { moduleByKey } from '../../registry'
 import { moduleTheme } from '../../theme'
 import type { ModuleKey } from '../../types'
@@ -26,6 +27,7 @@ export function SuiteHome() {
 function HomeBody({ h }: { h: Home }) {
   const nav = useNavigate()
   const { can } = useAuth()
+  const { hospitalAI } = useDeployment()
   return (
     <div className="space-y-6">
       <ModuleHero module="platform" icon={LayoutGrid} title={`${h.greeting}, ${h.first_name}`}
@@ -48,8 +50,8 @@ function HomeBody({ h }: { h: Home }) {
             const body = (
               <>
                 <div className="flex items-center gap-2 text-[13.5px] font-medium">
-                  <Cpu className="size-4 text-[#0b6a62]" strokeWidth={1.9} aria-hidden /><span className="flex-1">Local AI</span>
-                  <span className="inline-flex items-center gap-1 text-[12px] font-normal text-text3"><CloudOff className="size-3.5" aria-hidden />0 cloud calls</span>
+                  <Cpu className="size-4 text-[#0b6a62]" strokeWidth={1.9} aria-hidden /><span className="flex-1">{hospitalAI ? 'Local AI' : 'AI engines'}</span>
+                  <AiWhere hospital="0 cloud calls" className="font-normal" />
                 </div>
                 <div className="mt-3 flex items-baseline gap-1.5">
                   <span className="text-[26px] leading-8 font-semibold tabular-nums">{h.engines.length}</span>
@@ -134,11 +136,19 @@ function QueuePanel({ counts }: { counts: Counts }) {
   )
 }
 
+/** "No cloud" only on a hospital's own server with real engines; otherwise say what this server really is. */
+function AiWhere({ hospital, className }: { hospital: string; className?: string }) {
+  const d = useDeployment()
+  if (!d.known) return null
+  const [Icon, text] = d.hospitalAI ? [CloudOff, hospital] : [FlaskConical, d.demoAI ? 'Demonstration mode' : 'Staging environment']
+  return <span className={clsx('inline-flex items-center gap-1 text-[12px] text-text3', className)}><Icon className="size-3.5" aria-hidden />{text}</span>
+}
+
 function EnginesStrip({ engines }: { engines: Engine[] }) {
   const main = engines.filter((e) => e.runs_on === 'server' || e.runs_on === 'desktop')
+  const { hospitalAI } = useDeployment()
   return (
-    <Panel title="Local AI engines" icon={Cpu} color="scribe"
-      action={<span className="inline-flex items-center gap-1 text-[12px] text-text3"><CloudOff className="size-3.5" aria-hidden />No cloud</span>}>
+    <Panel title={hospitalAI ? 'Local AI engines' : 'AI engines'} icon={Cpu} color="scribe" action={<AiWhere hospital="No cloud" />}>
       <div className="-mx-5 divide-y divide-line border-y border-line">
         {main.map((e) => (
           <div key={e.id} className="flex items-center gap-3 px-5 py-2.5">

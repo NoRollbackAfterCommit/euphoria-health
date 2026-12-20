@@ -77,10 +77,12 @@ check (worker, daily)  ->  fetch  ->  stage + validate  ->  diff against the cur
   request per entity) only when the release id changes; uploading the tabulation file is faster.
 * Online verification (LOINC `$lookup`, WHO ICD codeinfo, MeSH lookup) is used for refs whose source is not loaded
   locally, when credentials are set, from `python -m app.library verify --online` or after the worker publishes packs
-  with sync on. At most 300 lookups per run.
+  with sync on. At most 300 lookups per run. With `EH_LIBRARY_SYNC=on` the worker's `verify` job also re-checks pack
+  items continuously, oldest-checked first, 150 per tick (one worker at a time, advisory lock), so every item is
+  re-verified about every `EH_LIBRARY_CHECK_HOURS`.
 * CLI: `python -m app.library sync [--source KEY]`, `load-packs [--if-empty] [--dir] [--publish|--stage]`,
-  `verify [--online]`. Seeding (`python -m seeds.run`) loads all packs as the first published release and adopts nothing
-  into the demo hospital (its catalogue stays the module seeds').
+  `verify [--online]`, `adopt-all [--org ID|--all] [--kinds a,b] [--if-auto]`. Seeding (`python -m seeds.run`) loads all
+  packs as the first published release, then adopts the starter catalogue into the demo hospital (below).
 
 ## Pack file format (`backend/library/packs/<pack>.json`)
 
@@ -125,6 +127,43 @@ organism / antibiotic -> `infection.organism` / `infection.antibiotic`; message_
 `template_version`. `term`, `investigation`, `exam` are used straight from the library (dictionary search, Scribe
 suggestions).
 
+### Starter catalogue (adopt everything)
+
+A hospital should not start with an empty catalogue, so by default every active `euphoria` item of the adoptable kinds
+is adopted into each organisation (`adopt_all` in `backend/app/library/adopt.py`; about 1,700 items in well under a
+second, set-based). It runs:
+
+* when seeding (`python -m seeds.run`, demo hospital);
+* on every API start of a deployment (`python -m app.library adopt-all --all --if-auto` in `deploy/staging/docker-compose.yml`,
+  after `load-packs`; a failure is logged and the API still starts);
+* after every publish of a `euphoria` release (items new in that release reach every hospital; worker sync, approval
+  on the Library page, `load-packs`);
+* by hand: `python -m app.library adopt-all [--org ID] [--kinds lab_test,exercise]`, or `POST /api/library/adopt-all`
+  (platform edit) from the Library page.
+
+The automatic runs follow `EH_LIBRARY_AUTO_ADOPT` (on/off, default on); the command without `--if-auto`, the API call and
+seeding always run. Organisations are only created by seeding / SQL today; a new organisation gets its catalogue at the
+next API start (or by running the command).
+
+It is idempotent (items already adopted are skipped; running twice adds nothing), and **a row the hospital already
+has under the same key is never changed**. Such rows are linked (a `library.adoption` with the library item's snapshot,
+so later library versions arrive as Library updates for review) only when it is clearly the same thing:
+
+| kind | same key | linked when | otherwise |
+|---|---|---|---|
+| lab_test | code | units match (case, spaces and µ/u ignored) | kept unlinked (e.g. the demo's WBC in /µL vs the library's 10*3/uL) |
+| exercise | key (`lower(code)`) | always | - |
+| note_template | specialty | name matches too | kept unlinked (the hospital's own template for that specialty stays the only one) |
+| drug | generic name (case-insensitive) | exactly one formulary row has it | kept unlinked (e.g. separate tablet and syrup rows) |
+| organism, antibiotic | code | always | - |
+| message_template | module + key | always | - |
+
+Unlinked rows never change; explicitly adopting that item later (Library page) does update the row, as before.
+New rows: lab tests (with reference ranges), exercises (with camera settings and voice cues), medicines (with aliases),
+organisms and antibiotics are active; their clinical review state stays visible on the Library pages (pack review status,
+verification). Note templates are created as `draft` (doctors approve them in Scribe > Templates); message templates as
+`in_review` (approved per organisation).
+
 ## API (all under `/api/library`, platform permissions: view to read, edit to adopt, approve to publish)
 
 * `GET /sources` - sources with status, version, item count, last check, last error.
@@ -133,7 +172,7 @@ suggestions).
 * `GET /releases?source=` , `GET /releases/{id}` (with change list), `POST /releases/{id}/publish`, `POST /releases/{id}/reject`.
 * `GET /search?q=&kind=&source=&limit=` - dictionary and catalogue search (Bengali and Hindi labels too).
 * `GET /concepts/{id}` - item with refs and verification.
-* `POST /adopt`, `GET /updates` (adopted items with a newer version), `POST /updates/{adoption_id}/accept`.
+* `POST /adopt`, `POST /adopt-all {kinds?}` (starter catalogue, idempotent), `GET /updates` (adopted items with a newer version), `POST /updates/{adoption_id}/accept`.
 * `GET /feed` (public: manifest of packs with version + sha256), `GET /feed/{pack}.json`.
 * Also `GET /kinds` (counts by kind and source); `POST /sources/{key}/check?run_now=true` runs the check in the request.
 
@@ -141,7 +180,7 @@ suggestions).
 
 `EH_LIBRARY_SYNC` (on/off, worker), `EH_LIBRARY_FEED_URL` (central feed to pull; empty = this server publishes its
 own packs), `EH_LIBRARY_CHECK_HOURS` (24), `EH_LIBRARY_PACKS_DIR` (default `backend/library/packs`),
-`EH_LIBRARY_TIMEOUT_SECONDS` (30), `EH_LOINC_USER`, `EH_LOINC_PASSWORD`, `EH_WHO_ICD_CLIENT_ID`, `EH_WHO_ICD_CLIENT_SECRET`
+`EH_LIBRARY_TIMEOUT_SECONDS` (30), `EH_LIBRARY_AUTO_ADOPT` (on/off, default on: starter catalogue above), `EH_LOINC_USER`, `EH_LOINC_PASSWORD`, `EH_WHO_ICD_CLIENT_ID`, `EH_WHO_ICD_CLIENT_SECRET`
 (endpoints overridable: `EH_LOINC_FHIR_URL`, `EH_WHO_ICD_TOKEN_URL`, `EH_WHO_ICD_API_URL`, `EH_MESH_API_URL`,
 `EH_MESH_FILES_URL`). Full endpoint list: `docs/api/library.md`.
 

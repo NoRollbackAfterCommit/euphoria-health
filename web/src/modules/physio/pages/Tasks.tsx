@@ -2,10 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Activity, Check, CheckCircle2, Phone, PhoneOff, SlidersHorizontal, TrendingUp } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Async, Avatar, Button, Card, Chip, EmptyState, PageTitle, Panel, SampleDataChip, SourceChip, StatusChip, Tabs, clsx, MetaChip } from '../../../components/ui'
+import { Async, Avatar, Button, Card, Chip, EmptyState, PageTitle, Panel, SampleDataChip, SourceChip, StatusChip, Tabs, clsx, MetaChip, statusTone } from '../../../components/ui'
 import { api, post } from '../../../lib/api'
 import { ago, fmtDateTime, fmtDay } from '../../../lib/format'
-import { flagMeta, painColor, taskMeta } from '../lib'
+import { flagMeta, taskMeta } from '../lib'
 import type { Tasks as TasksData } from '../types'
 
 export function Tasks() {
@@ -62,7 +62,7 @@ export function Tasks() {
                     <Panel title="Last four sessions" icon={Activity} color="physio" action={<Button size="sm" variant="ghost" icon={TrendingUp} onClick={() => nav(`/physio/patients/${t.patient_id}`)}>Progress</Button>} bodyClass="space-y-2">
                       {t.last_sessions.map((s) => (
                         <button key={s.id} onClick={() => nav(`/physio/sessions/${s.id}`)} className="flex w-full items-center gap-3 rounded-lg border border-line px-3 py-2 text-left hover:bg-mist cursor-pointer">
-                          <span className="inline-flex size-9 items-center justify-center rounded-lg font-semibold text-white" style={{ background: painColor(s.pain_score) }}>{s.pain_score}</span>
+                          <span title={`Pain ${s.pain_score ?? '—'}/10`} className={clsx('inline-flex size-9 items-center justify-center rounded-lg border font-semibold tabular-nums', painTone(s.pain_score))}>{s.pain_score ?? '—'}</span>
                           <span className="flex-1 text-[14px]">{fmtDay(s.started_at)}</span>
                           {s.status === 'completed' ? <StatusChip status="good">Completed</StatusChip> : <StatusChip status="critical">Ended early</StatusChip>}
                         </button>
@@ -78,4 +78,9 @@ export function Tasks() {
       }}</Async>
     </div>
   )
+}
+
+/** Pain after the session on the status tints: 7+ critical, 4–6 watch, 0–3 good. */
+function painTone(p?: number | null) {
+  return statusTone[p == null ? 'neutral' : p >= 7 ? 'critical' : p >= 4 ? 'watch' : 'good']
 }

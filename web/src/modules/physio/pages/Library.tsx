@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BadgeCheck, Camera, CheckCircle2, CircleSlash, Plus, Search, Settings2, Smartphone, TriangleAlert, Users, Video } from 'lucide-react'
+import { BadgeCheck, Camera, CheckCircle2, CircleSlash, Plus, Search, Settings2, TriangleAlert, Users, Video } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Async, Button, Card, Chip, EmptyState, Field, Input, Modal, PageTitle, SampleDataChip, MetaChip } from '../../../components/ui'
@@ -7,6 +7,8 @@ import { api, post } from '../../../lib/api'
 import { useAuth } from '../../../lib/auth'
 import { ExerciseFigure } from '../lib'
 import type { Library } from '../types'
+
+const PAGE = 48 // cards drawn at a time: the library holds ~225 exercises
 
 const stateMeta = {
   ready: { label: 'Ready', status: 'good' as const, icon: CheckCircle2 },
@@ -20,30 +22,30 @@ export function Library() {
   const [joint, setJoint] = useState('')
   const [state, setState] = useState('')
   const [search, setSearch] = useState('')
+  const [shown, setShown] = useState(PAGE)
   const [adding, setAdding] = useState(false)
   const [nw, setNw] = useState({ name: '', name_bn: '', body_region: '' })
-  const [recordHelp, setRecordHelp] = useState(false)
   const { can } = useAuth()
   const q = useQuery({ queryKey: ['physio', 'exercises'], queryFn: () => api<Library>('/physio/exercises') })
   const add = useMutation({ mutationFn: () => post<{ id: string }>('/physio/exercises', { ...nw, joints_measured: [] }), onSuccess: (r) => { qc.invalidateQueries({ queryKey: ['physio', 'exercises'] }); nav(`/physio/exercises/${r.id}`) } })
   const approve = useMutation({ mutationFn: (id: string) => post(`/physio/exercises/${id}/approve`, {}), onSuccess: () => qc.invalidateQueries({ queryKey: ['physio'] }) })
   return (
     <div className="space-y-5">
-      <PageTitle title="Exercise library" subtitle="Line drawings, joints measured and camera position" actions={<><SampleDataChip /><Button variant="secondary" icon={Video} onClick={() => setRecordHelp(true)}>Record an exercise</Button><Button  icon={Plus} onClick={() => setAdding(true)}>Add an exercise</Button></>} />
+      <PageTitle title="Exercise library" subtitle="Line drawings, joints measured and camera position" actions={<><SampleDataChip />{can('physio', 'edit') && <Button variant="secondary" icon={Video} onClick={() => nav('/physio/exercises/record')}>Record an exercise</Button>}<Button  icon={Plus} onClick={() => setAdding(true)}>Add an exercise</Button></>} />
       <Async q={q}>{(d) => {
-        const items = d.items.filter((e) => (!joint || e.joints_measured.includes(joint)) && (!state || e.state === state || (state === 'draft' && e.recorded && !e.is_active)) && (!search || e.name.toLowerCase().includes(search.toLowerCase())))
+        const items = d.items.filter((e) => (!joint || e.joints_measured.includes(joint)) && (!state || e.state === state || (state === 'draft' && e.recorded && !e.is_active)) && (!search || [e.name, e.name_bn ?? '', e.body_region ?? ''].some((x) => x.toLowerCase().includes(search.toLowerCase()))))
         return (
           <>
             <div className="flex flex-wrap items-center gap-2">
-              <Chip color="physio" active={!joint && !state} onClick={() => { setJoint(''); setState('') }}>All {d.items.length}</Chip>
-              {d.joints.map((j: string) => <Chip key={j} color="physio" active={joint === j} onClick={() => setJoint(joint === j ? '' : j)}>{j[0].toUpperCase() + j.slice(1)}</Chip>)}
+              <Chip color="physio" active={!joint && !state} onClick={() => { setJoint(''); setState(''); setShown(PAGE) }}>All {d.items.length}</Chip>
+              {d.joints.map((j: string) => <Chip key={j} color="physio" active={joint === j} onClick={() => { setJoint(joint === j ? '' : j); setShown(PAGE) }}>{j[0].toUpperCase() + j.slice(1)}</Chip>)}
               {d.items.some((e) => e.recorded && !e.is_active) && <Chip color="eldercare" icon={Video} active={state === 'draft'} onClick={() => setState(state === 'draft' ? '' : 'draft')}>Recorded drafts {d.items.filter((e) => e.recorded && !e.is_active).length}</Chip>}
               <Chip color="claims" icon={TriangleAlert} active={state === 'limits_not_set'} onClick={() => setState(state === 'limits_not_set' ? '' : 'limits_not_set')}>Limits not set</Chip>
-              <div className="relative ml-auto w-64"><Search className="absolute left-3 top-3 size-4 text-text3" /><Input className="pl-9" placeholder="Find an exercise" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+              <div className="relative ml-auto w-64"><Search className="absolute left-3 top-3 size-4 text-text3" /><Input className="pl-9" placeholder="Find an exercise" value={search} onChange={(e) => { setSearch(e.target.value); setShown(PAGE) }} /></div>
             </div>
             {items.length === 0 && <EmptyState icon={Search} color="physio" title="No exercise matches" />}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {items.map((e) => {
+              {items.slice(0, shown).map((e) => {
                 const m = stateMeta[e.state as keyof typeof stateMeta]
                 return (
                   <Card key={e.id} className="cursor-pointer overflow-hidden transition hover:border-strong-line" onClick={() => nav(`/physio/exercises/${e.id}`)}>
@@ -63,16 +65,10 @@ export function Library() {
                 )
               })}
             </div>
+            {items.length > shown && <div className="flex items-center justify-center gap-3 pt-1 text-[13px] text-text3">Showing {shown} of {items.length}<Button variant="secondary" onClick={() => setShown(shown + PAGE)}>Show more</Button></div>}
           </>
         )
       }}</Async>
-      <Modal open={recordHelp} onClose={() => setRecordHelp(false)} title="Record an exercise" footer={<Button onClick={() => setRecordHelp(false)}>Got it</Button>}>
-        <div className="space-y-3 text-[14px] text-text2">
-          <div className="flex items-start gap-3 rounded-lg bg-physio-100 p-3"><Smartphone className="mt-0.5 size-5 shrink-0 text-physio-700" /><span>Open the Euphoria app on a phone: <b>Physio › Record exercise</b>. Stand the phone up, show the movement 2–3 times (3–15 s).</span></div>
-          <p>The phone turns the movement into a stick figure on the device: no video is kept or sent. The new exercise comes here as a <b>Recorded draft</b>; a physiotherapist checks it and approves it before it can be prescribed.</p>
-          <p className="text-[12.5px] text-text3">Recording from this computer's camera is not available yet: the portal has no on-device pose model.</p>
-        </div>
-      </Modal>
       <Modal open={adding} onClose={() => setAdding(false)} title="Add an exercise" footer={<><Button variant="secondary" onClick={() => setAdding(false)}>Cancel</Button><Button disabled={!nw.name} loading={add.isPending} onClick={() => add.mutate()}>Add and set up</Button></>}>
         <div className="space-y-3">
           <Field label="Name"><Input value={nw.name} onChange={(e) => setNw({ ...nw, name: e.target.value })} /></Field>

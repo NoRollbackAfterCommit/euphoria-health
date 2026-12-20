@@ -48,6 +48,10 @@ The client asked for the original "midnight and cobalt" design to be **more colo
 - Module switches: `EH_MODULES=all` (default) or a comma list (`reports,claims,...`). Only those module routers mount
   (`app/modules/<module>[_part].py`; platform and auth are always on); `GET /api/auth/me` and `GET /api/health` return `modules`
   so the web and phone apps can hide the rest. The canonical list is `app.config.MODULES`.
+- Deployment claims: `EH_DEPLOYMENT=hospital` (default, the hospital's own server) or `cloud` (hosted staging/demo).
+  Public `GET /api/health?probe=false` returns `deployment` and `ai_mode` (`local` | `partial` | `stub`, from the engine
+  settings, no probing). The web sign-in page, shell footer and home say "nothing leaves the hospital" / "no cloud" only
+  for `hospital` with real engines (`web/src/lib/deployment.ts`); otherwise "Staging environment" / "AI: demonstration mode".
 - AI calls only through `app/ai/` (see `docs/AI.md`): `gateway.generate/draft/generate_json`, `documents.read_document`,
   `speech.transcribe/synthesize`. Stub by default; real local engines by `EH_*` env vars, always falling back to the stub.
   Pass `ctx=Ctx(db, org, module, table, id)` so the call is tracked in `core.ai_job`.

@@ -5,6 +5,24 @@ def test_health(client):
     assert client.get("/api/health").json()["ok"]
 
 
+def test_health_reports_deployment_and_ai_mode(client, monkeypatch):
+    """Public, so the sign-in page can word "nothing leaves the hospital" honestly."""
+    from app.config import settings
+    h = client.get("/api/health").json()
+    assert h["deployment"] == "hospital" and h["ai_mode"] == "stub" and "engines" in h
+    brief = client.get("/api/health?probe=false").json()
+    assert brief["deployment"] == "hospital" and brief["ai_mode"] == "stub" and "engines" not in brief
+    monkeypatch.setattr(settings, "deployment", " Cloud ")
+    assert client.get("/api/health?probe=false").json()["deployment"] == "cloud"
+    monkeypatch.setattr(settings, "deployment", "somewhere")  # unknown values count as hospital
+    assert client.get("/api/health?probe=false").json()["deployment"] == "hospital"
+    monkeypatch.setattr(settings, "stt_backend", "whisper")
+    assert client.get("/api/health?probe=false").json()["ai_mode"] == "partial"
+    for k, v in {"ai_backend": "ollama", "doc_backend": "paddleocr", "tts_backend": "http"}.items():
+        monkeypatch.setattr(settings, k, v)
+    assert client.get("/api/health?probe=false").json()["ai_mode"] == "local"
+
+
 def test_sign_in_and_me(client):
     h = login(client, "9000000010")
     me = client.get("/api/auth/me", headers=h).json()

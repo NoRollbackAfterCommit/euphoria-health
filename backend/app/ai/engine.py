@@ -142,5 +142,12 @@ def _finish(ctx: Ctx, job: dict, res: Result, ms: int, real: bool) -> None:
             s="down" if res.error else "ready", e=job["engine_id"])
 
 
+def mode() -> str:
+    """From settings alone (no probing): 'stub' when every engine is on its stub, 'local' when all have a real backend,
+    'partial' otherwise. A real backend that is down still falls back to the stub; /api/health engines shows that."""
+    stub = [e.backend == "stub" for e in REGISTRY.values()]
+    return "stub" if all(stub) else "local" if not any(stub) else "partial"
+
+
 def health() -> dict:
     return {k: e.status() for k, e in REGISTRY.items()}

@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { Async, Button, Card, DataTable, Modal, PageTitle, Panel, ProgressRing, StatusChip } from '../../../components/ui'
 import { BarsChart } from '../../../components/charts'
 import { api, post } from '../../../lib/api'
+import { useDeployment } from '../../../lib/deployment'
 import { ago, fmtDateTime, fmtTime } from '../../../lib/format'
 import { EngineChip, ModuleIcon, where, type Engine } from '../lib'
 
@@ -28,10 +29,12 @@ export function LocalAI() {
   const restart = useMutation({ mutationFn: (id: string) => post(`/platform/ai/engines/${id}/restart`), onSuccess: () => qc.invalidateQueries({ queryKey: ['platform'] }) })
   const backup = useMutation({ mutationFn: () => post('/platform/ai/backup'), onSuccess: () => qc.invalidateQueries({ queryKey: ['platform', 'ai'] }) })
   const [activity, setActivity] = useState(false)
+  const dep = useDeployment()
+  const place = dep.cloud ? 'on this staging server' : 'inside the hospital'
 
   return (
     <div className="space-y-5">
-      <PageTitle title="Local AI and system" subtitle="Engines that read, listen and draft, inside the hospital"
+      <PageTitle title="Local AI and system" subtitle={`Engines that read, listen and draft, ${place}${dep.demoAI ? ' (demonstration mode: built-in sample output, no models installed)' : ''}`}
         actions={<Button variant="secondary" icon={Activity} onClick={() => setActivity(true)}>What the engines did today</Button>} />
       <Async q={q}>{(s) => (
         <>
@@ -72,7 +75,7 @@ export function LocalAI() {
             </Panel>
             <Card className="p-5">
               <div className="flex items-center gap-3"><span className="inline-flex size-9 items-center justify-center rounded-lg bg-scribe-100 text-[#0b6a62]"><CloudOff className="size-[18px]" /></span>
-                <div><h2 className="text-[16px]">No cloud AI is called</h2><p className="text-[13px] text-text3">Everything runs in the hospital server room</p></div></div>
+                <div><h2 className="text-[16px]">No cloud AI is called</h2><p className="text-[13px] text-text3">{dep.cloud ? 'Everything runs on this staging server; no external AI service is used' : 'Everything runs in the hospital server room'}</p></div></div>
               <div className="mt-5 grid grid-cols-3 gap-3">
                 {[{ i: CloudOff, k: 'Cloud calls', v: String(s.cloud_calls) }, { i: WifiOff, k: 'Works offline', v: s.works_offline ? 'Yes' : 'No' }, { i: ShieldCheck, k: 'Model updates', v: 'Manual' }].map((f) => (
                   <div key={f.k} className="rounded-lg bg-subtle border border-line p-3 text-center"><f.i className="mx-auto size-5 text-[#0b6a62]" /><div className="mt-1.5 text-[20px] font-semibold tabular-nums">{f.v}</div><div className="text-[12px] text-text3">{f.k}</div></div>

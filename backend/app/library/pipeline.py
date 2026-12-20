@@ -19,6 +19,7 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
+from ..config import settings
 from ..db import engine, q, q1, run, scalar
 from . import packs as packfiles
 
@@ -345,6 +346,13 @@ def publish_release(db: Connection, release_id: Any, user_id: Any = None) -> dic
                where kind = 'library_release' and subject_id = :r and status in ('open','in_progress')""", r=release_id)
     touched = [r["id"] for r in q(db, "select id from library.concept where last_release_id = :r", r=release_id)]
     adopt.flag_updates(db, touched, rel["version"])
+    if rel["source_key"] == "euphoria" and settings.library_auto_adopt_on:
+        # starter catalogue: items new in this release join every organisation's catalogue (existing rows are never touched)
+        try:
+            with db.begin_nested():
+                adopt.adopt_all_orgs(db)
+        except Exception:  # adoption must never block a publish; `python -m app.library adopt-all --all` retries
+            log.exception("library auto-adopt after publish failed")
     src_kind = scalar(db, "select kind from library.source where key = :s", s=rel["source_key"])
     if src_kind == "clinical":
         verify.verify_concepts(db, ids=touched, online=False)

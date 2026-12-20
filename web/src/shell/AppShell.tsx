@@ -3,6 +3,7 @@ import { Suspense, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Avatar, clsx, IconButton, Loading, SampleDataChip } from '../components/ui'
 import { accessModuleForPath, useAuth } from '../lib/auth'
+import { useDeployment } from '../lib/deployment'
 import { MODULES } from '../modules/registry'
 import { DictionaryButton } from '../modules/platform/library/Dictionary'
 import { moduleTheme } from '../modules/theme'
@@ -17,6 +18,7 @@ export function AppShell() {
   const { me, signOut, can } = useAuth()
   const { pathname } = useLocation()
   const [collapsed, setCollapsed] = useState(false)
+  const deployment = useDeployment()
   const mod = currentModule(pathname)
   // Rail and tabs show only what the user's roles allow; direct links to anything else show "No access".
   const allowed = (path: string, key: string) => { const m = accessModuleForPath(path, key); return m === null || can(m) }
@@ -61,13 +63,20 @@ export function AppShell() {
             })}
           </div>
         </nav>
-        {/* Local AI is visible on every page */}
-        <div className={clsx('border-t border-line', collapsed ? 'px-2 py-3' : 'px-4 py-3')}>
-          <div className={clsx('flex items-center gap-2', collapsed && 'justify-center')} title="Local AI is running inside the hospital">
-            <span className="relative inline-flex size-2 shrink-0"><span className="absolute inset-0 rounded-full bg-[#12b76a]" /><span className="absolute -inset-1 rounded-full bg-[#12b76a]/20" /></span>
-            {!collapsed && <div className="min-w-0 text-[12px] leading-tight"><div className="font-medium text-midnight">Local AI running</div><div className="text-text3">Inside the hospital network</div></div>}
-          </div>
-        </div>
+        {/* Where AI runs is visible on every page, worded from the server's own deployment and engine settings */}
+        {deployment.known && (() => {
+          const [line1, line2] = deployment.hospitalAI ? ['Local AI running', 'Inside the hospital network']
+            : [deployment.demoAI ? 'AI: demonstration mode' : 'AI engines on this server', deployment.cloud ? 'Staging environment' : 'Hospital server']
+          const dot = deployment.hospitalAI ? 'bg-[#12b76a]' : 'bg-[#fdb022]'
+          return (
+            <div className={clsx('border-t border-line', collapsed ? 'px-2 py-3' : 'px-4 py-3')}>
+              <div className={clsx('flex items-center gap-2', collapsed && 'justify-center')} title={`${line1}. ${line2}.`}>
+                <span className="relative inline-flex size-2 shrink-0"><span className={clsx('absolute inset-0 rounded-full', dot)} /><span className={clsx('absolute -inset-1 rounded-full opacity-20', dot)} /></span>
+                {!collapsed && <div className="min-w-0 text-[12px] leading-tight"><div className="font-medium text-midnight">{line1}</div><div className="text-text3">{line2}</div></div>}
+              </div>
+            </div>
+          )
+        })()}
         <button onClick={() => setCollapsed(!collapsed)} className="flex h-10 items-center justify-center border-t border-line text-[#667085] hover:bg-subtle hover:text-midnight cursor-pointer" aria-label={collapsed ? 'Expand menu' : 'Collapse menu'}>
           {collapsed ? <ChevronsRight className="size-4" /> : <ChevronsLeft className="size-4" />}
         </button>
