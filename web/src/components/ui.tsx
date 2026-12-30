@@ -11,6 +11,7 @@ import {
 import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { Link } from 'react-router-dom'
 import { initials } from '../lib/format'
+import { useDeployment } from '../lib/deployment'
 import { moduleTheme } from '../modules/theme'
 import type { ModuleKey } from '../modules/types'
 
@@ -175,8 +176,20 @@ export function Chip({ children, icon: Icon, active, onClick }: { children: Reac
   )
 }
 
+/**
+ * Marks the demo hospital on hosted staging/demo servers. The records come
+ * from the server (they are live; actions are saved), but the hospital, staff
+ * and patients are invented. Hidden on a hospital's own server.
+ */
 export function SampleDataChip() {
-  return <span className="inline-flex h-6 items-center gap-1.5 rounded-md border border-[#f3d9b1] bg-watch-bg px-2 text-[12px] font-medium text-watch"><span className="size-1.5 rounded-full bg-[#d97706]" aria-hidden />Sample data</span>
+  const dep = useDeployment()
+  if (!dep.known || !dep.cloud) return null
+  return (
+    <span title="The hospital, staff and patients are sample records. The data is live from the server and actions are saved."
+      className="inline-flex h-6 items-center gap-1.5 rounded-md border border-[#f3d9b1] bg-watch-bg px-2 text-[12px] font-medium text-watch">
+      <span className="size-1.5 rounded-full bg-[#d97706]" aria-hidden />Demo hospital
+    </span>
+  )
 }
 
 export function LocalAIBadge({ label = 'Runs on local AI' }: { label?: string }) {
