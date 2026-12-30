@@ -3,7 +3,10 @@ import 'dart:typed_data';
 import '../../device/pose.dart';
 import '../../ui/core/i18n.dart';
 import '../../ui/core/widgets/figure_anim.dart';
+import '../services/outbox.dart';
 import 'repository.dart';
+
+export '../services/outbox.dart' show Delivery;
 
 /// One exercise in today's programme.
 class PhysioExercise {
@@ -58,6 +61,10 @@ class PhysioSession {
   /// Set when the session was created offline: the outbox creates it later and
   /// its sets refer to it as `@ref:<localRef>` until then.
   String? localRef;
+
+  /// Started from bundled sample exercises (no programme from the server, for
+  /// example signed in as staff): counted on the phone but never sent.
+  bool practice = false;
   int index = 0, setNo = 1, repsCounted = 0, repsPlanned = 0, bestAngle = 0;
   final DateTime started = DateTime.now();
 
@@ -120,18 +127,21 @@ class PhysioRepository extends Repository {
       };
 
   // ------------------------------------------------------------------ session
-  Future<PhysioSession> startSession(List<PhysioExercise> exercises) async {
+  Future<PhysioSession> startSession(List<PhysioExercise> exercises, {bool live = true}) async {
     final todo = exercises.where((e) => !e.done).toList();
-    final s = PhysioSession(todo.isEmpty ? exercises : todo);
+    final s = PhysioSession(todo.isEmpty ? exercises : todo)..practice = !live;
     // Demo: start on the changed exercise so the knee-bend screen shows first.
     final changed = s.exercises.indexWhere((e) => e.changed);
     if (!online) s.index = changed < 0 ? 0 : changed;
     session = s;
+    if (s.practice) return s;
     s.id = await attempt(() async => '${asJson(await api.post('/physio/me/sessions', {'started_at': DateTime.now().toUtc().toIso8601String()}))['id']}', null);
     return s;
   }
 
-  PhysioSession ensureSession() => session ??= (PhysioSession((demoToday()['exercises'] as List).cast<PhysioExercise>())..index = 2);
+  PhysioSession ensureSession() => session ??= (PhysioSession((demoToday()['exercises'] as List).cast<PhysioExercise>())
+    ..index = 2
+    ..practice = true);
 
   /// Uploads one set: numbers only (peak angle and hold per rep), never video.
   Future<bool> uploadSet(List<Rep> reps) async {
@@ -141,6 +151,7 @@ class PhysioRepository extends Repository {
     for (final r in reps) {
       if (r.peak > s.bestAngle) s.bestAngle = r.peak;
     }
+    if (s.practice) return false;
     final body = {
       'programme_exercise_id': s.current.id,
       'set_no': s.setNo,
@@ -181,18 +192,18 @@ class PhysioRepository extends Repository {
     return true;
   }
 
-  Future<bool> finish(int pain, String difficulty, {String status = 'completed'}) async {
+  /// Sends the end of the session. Null for a practice session (nothing is sent).
+  Future<Delivery?> finish(int pain, String difficulty, {String status = 'completed'}) async {
     final s = session;
     final body = {'pain_score': pain, 'difficulty': difficulty, 'status': status};
     session = null;
-    if (s == null) return false;
+    if (s == null || s.practice) return null;
     if (s.id == null) {
-      // Nothing recorded offline means there is nothing to report.
-      if (s.localRef == null) return false;
+      // The session could not be created on the server just now: queue it with its sets.
       await outbox.queue('POST', '${await _offlineSessionPath(s)}/done', body, 'Session done');
-      return false;
+      return Delivery.queued;
     }
-    return outbox.send('POST', '/physio/me/sessions/${s.id}/done', body, label: 'Session done');
+    return outbox.deliver('POST', '/physio/me/sessions/${s.id}/done', body, label: 'Session done');
   }
 
   // ------------------------------------------------------------------ A07

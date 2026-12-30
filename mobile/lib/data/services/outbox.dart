@@ -15,6 +15,9 @@ import 'local_store.dart';
 /// Items created offline can be referred to by later items: queue the first
 /// with a `localRef`, and write `@ref:<localRef>` in a later path or body.
 /// When the first is sent, the `id` the server answers replaces the token.
+/// What happened to an action sent with [Outbox.deliver].
+enum Delivery { sent, queued, refused }
+
 class Outbox extends ChangeNotifier {
   Outbox(this.api, this.store, {DateTime Function()? clock}) : _now = clock ?? DateTime.now;
 
@@ -124,22 +127,28 @@ class Outbox extends ChangeNotifier {
 
   /// Try to send now; when the server is out of reach keep it for later.
   /// Returns true when the server accepted the action.
-  Future<bool> send(String method, String path, Map<String, dynamic> body, {required String label}) async {
+  Future<bool> send(String method, String path, Map<String, dynamic> body, {required String label}) async =>
+      await deliver(method, path, body, label: label) == Delivery.sent;
+
+  /// Like [send], but says what happened: sent now, waiting in the outbox, or
+  /// refused by the server (for example 403: this account may not do it).
+  Future<Delivery> deliver(String method, String path, Map<String, dynamic> body, {required String label}) async {
     // Keep each module's actions in order: if older ones wait, wait behind them.
     final module = OutboxRecord.moduleOf(path);
     if (items.any((i) => i.module == module && !i.failed)) {
       await queue(method, path, body, label);
-      return false;
+      return Delivery.queued;
     }
     try {
       await api.send(method, path, body);
-      return true;
+      return Delivery.sent;
     } on ApiException catch (e) {
-      if (_isTransient(e)) await queue(method, path, body, label);
-      return false;
+      if (!_isTransient(e)) return Delivery.refused;
+      await queue(method, path, body, label);
+      return Delivery.queued;
     } catch (_) {
       await queue(method, path, body, label);
-      return false;
+      return Delivery.queued;
     }
   }
 

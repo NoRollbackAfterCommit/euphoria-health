@@ -233,6 +233,10 @@ abstract class PoseTracker {
 
   /// The camera picture with [overlay] drawn exactly on top of it.
   Widget preview(Widget overlay);
+
+  /// True for the real camera: one tracker is kept open across the session
+  /// screens (A03 → A04 → A05) instead of each screen opening the camera again.
+  bool get shared;
 }
 
 /// Moves the measured joint between rest and just past the target, so the
@@ -267,4 +271,7 @@ class SimulatedPoseTracker implements PoseTracker {
 
   @override
   Widget preview(Widget overlay) => overlay;
+
+  @override
+  bool get shared => false;
 }

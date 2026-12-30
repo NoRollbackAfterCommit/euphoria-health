@@ -35,8 +35,11 @@ Widget _preview(ValueListenable<CameraController?> c, [Widget? overlay]) => Valu
 class MlKitPoseTracker implements PoseTracker {
   final _ctrl = ValueNotifier<CameraController?>(null);
   final _out = StreamController<BodyPose?>.broadcast();
-  final _detector = PoseDetector(options: PoseDetectorOptions(mode: PoseDetectionMode.stream));
+  PoseDetector? _detector;
   bool _busy = false;
+
+  @override
+  bool get shared => true;
 
   @override
   Stream<BodyPose?> get poses => _out.stream;
@@ -47,13 +50,15 @@ class MlKitPoseTracker implements PoseTracker {
     final c = await _open(CameraLensDirection.front, ResolutionPreset.medium,
         format: Platform.isAndroid ? ImageFormatGroup.nv21 : ImageFormatGroup.bgra8888);
     if (c == null) return false;
+    _detector ??= PoseDetector(options: PoseDetectorOptions(mode: PoseDetectionMode.stream));
     _ctrl.value = c;
     await c.startImageStream((frame) => _process(c, frame));
     return true;
   }
 
   Future<void> _process(CameraController c, CameraImage frame) async {
-    if (_busy) return; // drop frames while the model is working
+    final detector = _detector;
+    if (_busy || detector == null) return; // drop frames while the model is working
     _busy = true;
     try {
       final rotation = InputImageRotationValue.fromRawValue(c.description.sensorOrientation) ?? InputImageRotation.rotation0deg;
@@ -66,7 +71,8 @@ class MlKitPoseTracker implements PoseTracker {
         bytes: bytes,
         metadata: InputImageMetadata(size: Size(frame.width.toDouble(), frame.height.toDouble()), rotation: rotation, format: format, bytesPerRow: frame.planes.first.bytesPerRow),
       );
-      final found = await _detector.processImage(input);
+      final found = await detector.processImage(input);
+      if (_ctrl.value != c) return; // stopped meanwhile
       // Landmarks come in the upright image; normalise and mirror like the front preview.
       final turned = rotation == InputImageRotation.rotation90deg || rotation == InputImageRotation.rotation270deg;
       final w = (turned ? frame.height : frame.width).toDouble(), h = (turned ? frame.width : frame.height).toDouble();
@@ -93,7 +99,9 @@ class MlKitPoseTracker implements PoseTracker {
       if (c.value.isStreamingImages) await c.stopImageStream();
       await c.dispose();
     }
-    await _detector.close();
+    final d = _detector;
+    _detector = null;
+    await d?.close();
   }
 
   @override

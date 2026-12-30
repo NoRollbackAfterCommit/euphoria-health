@@ -210,6 +210,19 @@ void main() {
     });
   });
 
+  test('a practice session (sample exercises, no plan from the server) sends and queues nothing', () async {
+    final api = server.client(token: 't');
+    final outbox = outboxFor(api);
+    final repo = PhysioRepository(api, outbox);
+    final ex = (PhysioRepository.demoToday()['exercises'] as List).cast<PhysioExercise>();
+    final s = await repo.startSession(ex, live: false);
+    expect(s.practice, isTrue);
+    expect(await repo.uploadSet(const [Rep(88, 0)]), isFalse);
+    expect(await repo.finish(2, 'ok'), isNull);
+    expect(server.requests, isEmpty);
+    expect(outbox.items, isEmpty);
+  });
+
   test('physio sets recorded offline are queued and uploaded with the new session id', () async {
     final api = server.client(token: null); // offline
     final outbox = outboxFor(api);
@@ -219,7 +232,7 @@ void main() {
     expect(await repo.uploadSet(const [Rep(88, 0), Rep(91, 0)]), isFalse);
     repo.advance();
     expect(await repo.uploadSet(const [Rep(93, 0)]), isFalse);
-    expect(await repo.finish(3, 'ok'), isFalse);
+    expect(await repo.finish(3, 'ok'), Delivery.queued);
     expect(outbox.items.map((i) => i.label), ['Exercise session', 'Exercise set', 'Exercise set', 'Session done']);
     expect(server.requests, isEmpty);
 

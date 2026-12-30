@@ -68,7 +68,7 @@ class PhysioTodayScreen extends StatelessWidget {
                 FilledButton.icon(
                     style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(58)),
                     onPressed: () async {
-                      await r.startSession(ex);
+                      await r.startSession(ex, live: live);
                       if (context.mounted) unawaited(context.push('/physio/session/phone-setup'));
                     },
                     icon: const Icon(Icons.play_arrow_rounded, size: 30),
@@ -79,6 +79,20 @@ class PhysioTodayScreen extends StatelessWidget {
                         context.tr('Runs on this phone. No video is stored.', 'এই ফোনেই চলে। ভিডিও জমা হয় না।', 'इसी फ़ोन पर चलता है। वीडियो सेव नहीं होता।'))
               ]),
               children: [
+                if (!live)
+                  EhCard(
+                      color: EhColors.watchTint,
+                      child: Row(children: [
+                        const Icon(Icons.info_outline_rounded, color: EhColors.amber),
+                        const SizedBox(width: 10),
+                        Expanded(
+                            child: Text(
+                                context.tr(
+                                    'Practice routine: this account has no exercise plan from the hospital, so results are not sent. Sign in as the patient to record sessions.',
+                                    'অনুশীলনের রুটিন: এই অ্যাকাউন্টে হাসপাতালের ব্যায়াম পরিকল্পনা নেই, তাই ফল পাঠানো হবে না। সেশন রেকর্ড করতে রোগীর অ্যাকাউন্টে ঢুকুন।',
+                                    'अभ्यास रूटीन: इस खाते में अस्पताल की व्यायाम योजना नहीं है, इसलिए नतीजे नहीं भेजे जाएँगे। सेशन रिकॉर्ड करने के लिए मरीज़ के खाते से लॉग इन करें।'),
+                                style: const TextStyle(fontWeight: FontWeight.w600)))
+                      ])),
                 if (msg != null)
                   EhCard(
                       color: EhColors.goodTint,

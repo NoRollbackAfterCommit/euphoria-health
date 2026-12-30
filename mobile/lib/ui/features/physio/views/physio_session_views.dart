@@ -439,38 +439,72 @@ class _SessionDoneScreenState extends State<SessionDoneScreen> {
   String feel = 'ok';
   final s = repos.physio.session;
 
+  bool sending = false;
+
+  Future<void> _send() async {
+    setState(() => sending = true);
+    final who = repos.physio.physio;
+    final result = await repos.physio.finish(pain!, feel);
+    if (!mounted) return;
+    switch (result) {
+      case Delivery.sent:
+        toast(context, context.tr('Sent to $who', '$who-কে পাঠানো হয়েছে', '$who को भेजा'));
+      case Delivery.queued:
+        toast(context, context.tr('Saved on this phone. It is sent to $who when the internet is back.', 'ফোনে রাখা আছে। নেট এলে $who-কে যাবে।', 'फ़ोन में सेव है। नेट आने पर $who को जाएगा।'),
+            icon: Icons.cloud_upload_rounded, color: EhColors.aqua);
+      case Delivery.refused:
+        toast(context, context.tr('The server did not accept this session. Please tell $who.', 'সার্ভার এই সেশন নেয়নি। $who-কে জানান।', 'सर्वर ने यह सेशन नहीं लिया। $who को बताएँ।'),
+            icon: Icons.error_outline_rounded, color: EhColors.rose);
+      case null:
+        toast(context, context.tr('Practice finished. Nothing was sent.', 'অনুশীলন শেষ। কিছু পাঠানো হয়নি।', 'अभ्यास पूरा। कुछ नहीं भेजा गया।'),
+            icon: Icons.info_outline_rounded, color: EhColors.amber);
+    }
+    context.go('/physio/progress');
+  }
+
   @override
   Widget build(BuildContext context) {
-    final count = s?.exercises.length ?? 4;
-    final minutes = s?.minutes ?? 16;
-    final best = (s?.bestAngle ?? 0) > 0 ? s!.bestAngle : 93;
-    final counted = (s?.repsCounted ?? 0) > 0 ? s!.repsCounted : 96;
-    final planned = (s?.repsPlanned ?? 0) > 0 ? s!.repsPlanned : 100;
+    final who = repos.physio.physio;
+    final practice = s?.practice ?? true;
+    final count = s?.exercises.where((e) => e.done).length ?? 0;
+    final minutes = s?.minutes ?? 0;
+    final best = s?.bestAngle ?? 0;
+    final counted = s?.repsCounted ?? 0;
+    final planned = s?.repsPlanned ?? 0;
     return ModulePage(
         module: _m,
         showLang: true,
         back: false,
         icon: Icons.emoji_events_rounded,
         title: context.tr('Exercises done', 'ব্যায়াম শেষ', 'व्यायाम पूरा'),
-        subtitle: context.tr('You did all $count exercises today, in $minutes minutes.',
-            'আজ ${context.n(count)}টি ব্যায়ামই করেছেন, ${context.n(minutes)} মিনিটে।', 'आज सभी $count व्यायाम $minutes मिनट में किए।'),
+        subtitle: context.tr('You did $count exercises today, in $minutes minutes.',
+            'আজ ${context.n(count)}টি ব্যায়াম করেছেন, ${context.n(minutes)} মিনিটে।', 'आज $count व्यायाम $minutes मिनट में किए।'),
         stats: [
-          HeroStat(context.n('$best°'), context.tr('knee bend', 'হাঁটুর ভাঁজ', 'घुटने का मोड़'), icon: Icons.straighten_rounded),
+          HeroStat(context.n('$best°'), context.tr('best angle', 'সেরা কোণ', 'सबसे अच्छा कोण'), icon: Icons.straighten_rounded),
           HeroStat('${context.n(counted)}/${context.n(planned)}', context.tr('reps counted', 'বার গোনা হয়েছে', 'बार गिने'), icon: Icons.repeat_rounded)
         ],
         bottom: FilledButton.icon(
             style: _bigGreen(),
-            onPressed: pain == null
-                ? null
-                : () async {
-                    final ok = await repos.physio.finish(pain!, feel);
-                    if (!context.mounted) return;
-                    actionResult(context, ok, context.tr('Sent to Debjani Mitra', 'দেবযানী মিত্রকে পাঠানো হয়েছে', 'देबजानी मित्रा को भेजा'));
-                    context.go('/physio/progress');
-                  },
-            icon: const Icon(Icons.send_rounded),
-            label: Text(context.tr('Send to Debjani Mitra', 'দেবযানী মিত্রকে পাঠান', 'देबजानी मित्रा को भेजें'))),
+            onPressed: pain == null || sending ? null : _send,
+            icon: Icon(practice ? Icons.check_rounded : Icons.send_rounded),
+            label: Text(practice
+                ? context.tr('Finish practice', 'অনুশীলন শেষ', 'अभ्यास पूरा')
+                : context.tr('Send to $who', '$who-কে পাঠান', '$who को भेजें'))),
         children: [
+          if (practice)
+            EhCard(
+                color: EhColors.watchTint,
+                child: Row(children: [
+                  const Icon(Icons.info_outline_rounded, color: EhColors.amber),
+                  const SizedBox(width: 10),
+                  Expanded(
+                      child: Text(
+                          context.tr(
+                              'Practice only: this account has no exercise plan, so nothing is sent. Sign in as the patient to record a session for the physiotherapist.',
+                              'শুধু অনুশীলন: এই অ্যাকাউন্টে ব্যায়ামের পরিকল্পনা নেই, তাই কিছু পাঠানো হবে না। ফিজিওথেরাপিস্টের কাছে পাঠাতে রোগীর অ্যাকাউন্টে ঢুকুন।',
+                              'सिर्फ़ अभ्यास: इस खाते में व्यायाम योजना नहीं है, इसलिए कुछ नहीं भेजा जाएगा। फ़िज़ियोथेरेपिस्ट को भेजने के लिए मरीज़ के खाते से लॉग इन करें।'),
+                          style: const TextStyle(fontWeight: FontWeight.w600)))
+                ])),
           EhCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(context.tr('How much pain now?', 'এখন ব্যথা কতটা?', 'अभी दर्द कितना है?'), style: ehHeading(19)),
@@ -511,8 +545,7 @@ class _SessionDoneScreenState extends State<SessionDoneScreen> {
             const SizedBox(width: 6),
             Expanded(
                 child: Text(
-                    context.tr('If the pain is high, Debjani Mitra is told.', 'ব্যথা বেশি হলে দেবযানী মিত্র খবর পাবেন।',
-                        'दर्द ज़्यादा होने पर देबजानी मित्रा को खबर मिलेगी।'),
+                    context.tr('If the pain is high, $who is told.', 'ব্যথা বেশি হলে $who খবর পাবেন।', 'दर्द ज़्यादा होने पर $who को खबर मिलेगी।'),
                     style: const TextStyle(color: EhColors.text2, fontSize: 13.5)))
           ])
         ]);

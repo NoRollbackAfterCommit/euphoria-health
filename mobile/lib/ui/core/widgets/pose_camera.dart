@@ -5,12 +5,61 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../data/services/locator.dart';
 import '../../../device/pose.dart';
+import '../i18n.dart';
 import '../theme/app_theme.dart';
 import 'camera_stage.dart';
 
+/// Keeps the real camera open while the patient moves between the session
+/// screens. Each screen used to open the front camera itself while the
+/// previous screen still held it; on many phones the hand-over froze the
+/// picture and stopped the pose frames. Now the screens share one tracker and
+/// it closes only when no screen has used it for a moment.
+class _SharedCamera {
+  static PoseTracker? _tracker;
+  static Future<bool>? _started;
+  static int _users = 0;
+  static Timer? _closing;
+
+  static (PoseTracker, Future<bool>) take(Joint joint, double target) {
+    final t = _tracker ?? devices.pose(joint, target);
+    if (!t.shared) return (t, t.start());
+    _closing?.cancel();
+    _closing = null;
+    _users++;
+    if (_tracker == null) {
+      _tracker = t;
+      _started = t.start();
+    }
+    return (t, _started!);
+  }
+
+  static void give(PoseTracker t) {
+    if (!t.shared) {
+      t.stop();
+      return;
+    }
+    if (t != _tracker || --_users > 0) return;
+    _closing = Timer(const Duration(seconds: 2), () async {
+      _tracker = null;
+      _started = null;
+      await t.stop();
+    });
+  }
+
+  /// Closes and reopens the camera: used when frames stop arriving.
+  static Future<bool> restart(PoseTracker t) async {
+    await t.stop();
+    if (!t.shared) return t.start();
+    if (t != _tracker) return false;
+    return _started = t.start();
+  }
+}
+
 /// The Physio camera: the picture (or the midnight stand-in on web/tests) with
-/// the aqua line drawing made from the pose landmarks. [onPose] gets every
-/// frame; [onUnavailable] is called when the camera cannot be opened.
+/// the aqua line drawing made from the pose landmarks, drawn live on every
+/// frame. [onPose] gets every frame; [onUnavailable] is called when the camera
+/// cannot be opened. A small "Live" sign shows the camera is following; when
+/// frames stop the camera is reopened and the sign says so.
 class PoseCamera extends StatefulWidget {
   const PoseCamera({super.key, required this.joint, this.target = 90, this.side = 'both', required this.onPose, this.onUnavailable, this.children = const []});
   final Joint joint;
@@ -24,28 +73,78 @@ class PoseCamera extends StatefulWidget {
   State<PoseCamera> createState() => _PoseCameraState();
 }
 
-class _PoseCameraState extends State<PoseCamera> {
-  late final PoseTracker tracker = devices.pose(widget.joint, widget.target);
+/// Frames older than this mean the camera has stopped.
+const _stale = Duration(milliseconds: 2500);
+
+class _PoseCameraState extends State<PoseCamera> with WidgetsBindingObserver {
+  late final PoseTracker tracker;
   StreamSubscription<BodyPose?>? _sub;
+  Timer? _watch;
   BodyPose? pose;
+  final _clock = Stopwatch()..start();
+  Duration _lastFrame = Duration.zero;
+  bool _live = false, _ready = false, _reopening = false;
 
   @override
   void initState() {
     super.initState();
-    _sub = tracker.poses.listen((p) {
+    WidgetsBinding.instance.addObserver(this);
+    final (t, started) = _SharedCamera.take(widget.joint, widget.target);
+    tracker = t;
+    _sub = tracker.poses.listen(_onFrame);
+    started.then((ok) {
       if (!mounted) return;
-      setState(() => pose = p);
-      widget.onPose(p);
+      if (!ok) return widget.onUnavailable?.call();
+      _ready = true;
+      _lastFrame = _clock.elapsed;
     });
-    tracker.start().then((ok) {
+    _watch = Timer.periodic(const Duration(seconds: 1), (_) => _check());
+  }
+
+  void _onFrame(BodyPose? p) {
+    if (!mounted) return;
+    _lastFrame = _clock.elapsed;
+    setState(() {
+      pose = p;
+      _live = true;
+    });
+    widget.onPose(p);
+  }
+
+  Future<void> _check() async {
+    if (!mounted || !_ready || _reopening) return;
+    if (_clock.elapsed - _lastFrame < _stale) return;
+    // No frames: show it, and reopen the camera.
+    setState(() {
+      _live = false;
+      pose = null;
+    });
+    widget.onPose(null);
+    _reopening = true;
+    try {
+      final ok = await _SharedCamera.restart(tracker);
+      _lastFrame = _clock.elapsed; // give the camera time to start
       if (!ok && mounted) widget.onUnavailable?.call();
-    });
+    } finally {
+      _reopening = false;
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // The phone takes the camera away in the background; reopen it on return.
+    if (state == AppLifecycleState.resumed) {
+      _lastFrame = _clock.elapsed - _stale;
+      _check();
+    }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _watch?.cancel();
     _sub?.cancel();
-    tracker.stop();
+    _SharedCamera.give(tracker);
     super.dispose();
   }
 
@@ -56,8 +155,38 @@ class _PoseCameraState extends State<PoseCamera> {
         children: [
           Positioned.fill(child: tracker.preview(CustomPaint(painter: PosePainter(pose, widget.joint, widget.side)))),
           ...widget.children,
+          Positioned(left: 0, right: 0, bottom: 60, child: Center(child: _LiveSign(live: _live))),
         ],
       );
+}
+
+/// Green "Live" while frames arrive; amber "Camera starting" otherwise.
+class _LiveSign extends StatelessWidget {
+  const _LiveSign({required this.live});
+  final bool live;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = live ? const Color(0xFF4ADE80) : EhColors.amber;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(99)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(width: 9, height: 9, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              live ? context.tr('Live camera', 'ক্যামেরা চালু', 'कैमरा लाइव') : context.tr('Camera starting…', 'ক্যামেরা চালু হচ্ছে…', 'कैमरा शुरू हो रहा…'),
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
 }
 
 /// Draws the skeleton from landmarks, with an arc at the measured joint.
