@@ -133,7 +133,9 @@ final router = GoRouter(
     GoRoute(path: '/physio/session/in-view', builder: (_, _) => _lazy(physio_session.loadLibrary, () => physio_session.InViewScreen())),
     GoRoute(path: '/physio/session/exercise', builder: (_, _) => _lazy(physio_session.loadLibrary, () => physio_session.ExerciseScreen())),
     GoRoute(path: '/physio/session/rest', builder: (_, _) => _lazy(physio_session.loadLibrary, () => physio_session.RestScreen())),
-    GoRoute(path: '/physio/session/done', builder: (_, _) => _lazy(physio_session.loadLibrary, () => physio_session.SessionDoneScreen())),
+    GoRoute(
+        path: '/physio/session/done',
+        builder: (_, st) => _lazy(physio_session.loadLibrary, () => physio_session.SessionDoneScreen(partial: st.uri.queryParameters['partial'] == '1'))),
     GoRoute(path: '/physio/session/camera-problem', builder: (_, _) => _lazy(physio_session.loadLibrary, () => physio_session.CameraProblemScreen())),
     GoRoute(path: '/physio/progress', builder: (_, _) => _lazy(physio.loadLibrary, () => physio.PhysioProgressScreen())),
     GoRoute(path: '/physio/record', builder: (_, _) => _lazy(physio_record.loadLibrary, () => physio_record.RecordExerciseScreen())),

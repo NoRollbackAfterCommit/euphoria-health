@@ -24,8 +24,12 @@ class PhysioExercise {
       this.done = false,
       this.exerciseId = '',
       this.joints = const [],
-      this.gifUrl = ''});
+      this.gifUrl = '',
+      this.camera = ''});
   final String id;
+
+  /// physio.exercise_setting.camera_position, e.g. "Side, hip height, 2 m" (empty when not set).
+  final String camera;
 
   /// physio.exercise.id (the programme row is [id]).
   final String exerciseId;
@@ -99,6 +103,7 @@ class PhysioRepository extends Repository {
                 exerciseId: e.s('exercise_id'),
                 joints: [for (final j in (e['joints_measured'] as List? ?? const [])) '$j'],
                 gifUrl: e.s('gif_url'),
+                camera: e.s('camera_position'),
                 drawing: e.s('drawing_key'),
                 side: e.s('side', 'both'),
                 name: L(e.s('name'), e.s('name_bn', e.s('name'))),

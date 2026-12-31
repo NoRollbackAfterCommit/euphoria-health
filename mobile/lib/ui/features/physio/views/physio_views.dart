@@ -67,10 +67,12 @@ class PhysioTodayScreen extends StatelessWidget {
               bottom: Column(mainAxisSize: MainAxisSize.min, children: [
                 FilledButton.icon(
                     style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(58)),
-                    onPressed: () async {
-                      await r.startSession(ex, live: live);
-                      if (context.mounted) unawaited(context.push('/physio/session/phone-setup'));
-                    },
+                    onPressed: ex.isEmpty
+                        ? null
+                        : () async {
+                            await r.startSession(ex, live: live);
+                            if (context.mounted) unawaited(context.push('/physio/session/phone-setup'));
+                          },
                     icon: const Icon(Icons.play_arrow_rounded, size: 30),
                     label: Text(context.tr('Start', 'শুরু করুন', 'शुरू करें'), style: const TextStyle(fontSize: 18))),
                 const SizedBox(height: 8),
@@ -93,6 +95,17 @@ class PhysioTodayScreen extends StatelessWidget {
                                     'अभ्यास रूटीन: इस खाते में अस्पताल की व्यायाम योजना नहीं है, इसलिए नतीजे नहीं भेजे जाएँगे। सेशन रिकॉर्ड करने के लिए मरीज़ के खाते से लॉग इन करें।'),
                                 style: const TextStyle(fontWeight: FontWeight.w600)))
                       ])),
+                if (ex.isEmpty)
+                  EhCard(
+                      child: Row(children: [
+                    const Icon(Icons.event_available_rounded, color: EhColors.text3),
+                    const SizedBox(width: 10),
+                    Expanded(
+                        child: Text(
+                            context.tr('No exercises for today. Your physiotherapist will add them to your plan.', 'আজ কোনো ব্যায়াম নেই। ফিজিওথেরাপিস্ট পরিকল্পনায় যোগ করবেন।',
+                                'आज कोई व्यायाम नहीं है। फ़िज़ियोथेरेपिस्ट योजना में जोड़ेंगे।'),
+                            style: const TextStyle(fontWeight: FontWeight.w600)))
+                  ])),
                 if (msg != null)
                   EhCard(
                       color: EhColors.goodTint,

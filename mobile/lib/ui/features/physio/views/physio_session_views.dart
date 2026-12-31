@@ -81,7 +81,11 @@ class PhoneSetupScreen extends StatelessWidget {
                 n: 2,
                 color: EhColors.violet,
                 icon: Icons.open_with_rounded,
-                text: context.tr('Step back [DISTANCE] from the phone.', 'ফোন থেকে [DISTANCE] পিছিয়ে যান।', 'फ़ोन से [DISTANCE] पीछे हटें।')),
+                text: e.camera.isNotEmpty
+                    ? context.tr('Camera position: ${e.camera}. Your whole body must fit in the picture.', 'ক্যামেরার জায়গা: ${e.camera}। পুরো শরীর ছবিতে আসতে হবে।',
+                        'कैमरे की जगह: ${e.camera}। पूरा शरीर तस्वीर में आना चाहिए।')
+                    : context.tr('Step back about 2 metres, so your whole body fits in the picture.', 'ফোন থেকে প্রায় ২ মিটার পিছিয়ে যান, যাতে পুরো শরীর ছবিতে আসে।',
+                        'फ़ोन से लगभग 2 मीटर पीछे हटें, ताकि पूरा शरीर तस्वीर में आए।')),
             StepRow(
                 n: 3,
                 color: EhColors.amber,
@@ -387,7 +391,7 @@ class _RestScreenState extends State<RestScreen> {
               onPressed: () {
                 timer.cancel();
                 gone = true;
-                context.pushReplacement('/physio/session/done');
+                context.pushReplacement('/physio/session/done?partial=1');
               },
               child: Text(context.tr("That's all for today", 'আজ এ পর্যন্তই', 'आज इतना ही')))
         ]),
@@ -428,7 +432,10 @@ class _RestScreenState extends State<RestScreen> {
 
 // ============================================================================ A06 session done
 class SessionDoneScreen extends StatefulWidget {
-  const SessionDoneScreen({super.key});
+  const SessionDoneScreen({super.key, this.partial = false});
+
+  /// Ended early ("Do it later" / "That's all for today" mid-way): sent as status partial.
+  final bool partial;
 
   @override
   State<SessionDoneScreen> createState() => _SessionDoneScreenState();
@@ -444,7 +451,7 @@ class _SessionDoneScreenState extends State<SessionDoneScreen> {
   Future<void> _send() async {
     setState(() => sending = true);
     final who = repos.physio.physio;
-    final result = await repos.physio.finish(pain!, feel);
+    final result = await repos.physio.finish(pain!, feel, status: widget.partial ? 'partial' : 'completed');
     if (!mounted) return;
     switch (result) {
       case Delivery.sent:
@@ -566,7 +573,11 @@ class CameraProblemScreen extends StatelessWidget {
             icon: const Icon(Icons.refresh_rounded),
             label: Text(context.tr('Look again', 'আবার দেখুন', 'फिर देखें'))),
         TextButton(
-            onPressed: () => context.go('/physio/today'),
+            // Sets already done are kept: finish the session as "partial" so the
+            // physiotherapist gets the pain score; with nothing done, just leave.
+            onPressed: () => (repos.physio.session?.repsCounted ?? 0) > 0
+                ? context.go('/physio/session/done?partial=1')
+                : context.go('/physio/today'),
             child: Text(context.tr('Do it later', 'পরে করব', 'बाद में करूँगा'), style: const TextStyle(color: Colors.white70)))
       ]),
       child: ListView(children: [
