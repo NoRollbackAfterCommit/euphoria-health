@@ -181,7 +181,7 @@ Camera position for each exercise in Mitali's programme (set by the physiotherap
 | Straight leg raise | Side, floor level, 2.5 m away |
 | Heel slide | Side, bed height, 2 m away |
 
-From version 1.0.1, step 2 of the "Set up your phone" screen shows the camera position for the exercise, as in the table above. If the physiotherapist has not set one, it says to step back about 2 metres.
+From version 1.0.2, step 2 of the "Set up your phone" screen shows the camera position for the exercise, as in the table above. If the physiotherapist has not set one, it says to step back about 2 metres.
 
 ### Step by step
 

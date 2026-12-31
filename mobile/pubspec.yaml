@@ -2,7 +2,7 @@ name: euphoria_health
 description: "Euphoria Health app for Android and iOS: staff, patients and family."
 publish_to: 'none'
 # Also sent as app_version on device registration (lib/data/services/device_registration.dart).
-version: 1.0.1+2
+version: 1.0.2+3
 
 environment:
   sdk: ^3.14.3
